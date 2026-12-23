@@ -20,7 +20,7 @@ function ridge(heights: number[]) {
       points.push(Math.round(a));
       return;
     }
-    const mid = (a + b) / 2 + (rand() - 0.5) * width * 0.65;
+    const mid = (a + b) / 2 + (rand() - 0.5) * width * 0.4;
     split(a, mid, width / 2);
     split(mid, b, width / 2);
   }
@@ -28,42 +28,82 @@ function ridge(heights: number[]) {
   return 'M0 340 L' + points.map((y, i) => i + ',' + y).join(' ') + ' V340Z';
 }
 const hills = [
-  [298, 270, 255, 248, 220, 205, 186, 166, 180, 141, 117, 152, 123, 79, 119, 104, 68, 80, 58],
-  [310, 290, 278, 268, 240, 235, 208, 225, 190, 179, 161, 193, 171, 136, 159, 116, 150, 124, 113],
-  [315, 300, 297, 294, 271, 249, 262, 234, 218, 207, 236, 210, 196, 191, 172, 154, 136, 145, 110],
-  [340, 330, 329, 322, 300, 292, 283, 272, 258, 269, 253, 231, 238, 213, 194, 201, 177, 158, 143],
-  [350, 350, 350, 350, 340, 330, 327, 312, 310, 287, 299, 274, 267, 248, 257, 236, 206, 203, 177],
+  [240, 215, 196, 210, 148, 160, 142, 118, 101, 143, 120, 156, 179, 173, 152, 137, 111, 125, 102],
+  [266, 245, 218, 239, 190, 180, 161, 172, 145, 131, 157, 179, 199, 188, 169, 154, 145, 124, 110],
+  [292, 270, 250, 240, 196, 174, 161, 187, 178, 161, 184, 199, 216, 212, 188, 179, 154, 163, 145],
 ];
+// Group the engraved wave strokes to keep the static SVG small.
+function ripples(reflection: boolean) {
+  return Array.from({ length: reflection ? 75 : 190 }, () => {
+    const y = Math.floor(rand() * 118);
+    const x = reflection ? 812 + (rand() - 0.5) * (35 + y) : 410 + rand() * 742;
+    return (
+      'M' + Math.round(x) + ' ' + (y + 222) + 'h' + Math.round(3 + rand() * (reflection ? 25 : 62))
+    );
+  }).join('');
+}
 ---
 
 <section class="hero">
   <svg class="art" viewBox="0 0 1152 340" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="mist">
-        <stop stop-color="var(--sky)" offset=".2" />
-        <stop stop-color="var(--sky)" stop-opacity="0" offset=".72" />
+        <stop stop-color="var(--sky)" offset=".28" />
+        <stop stop-color="var(--sky)" stop-opacity="0" offset=".65" />
       </linearGradient>
       <linearGradient id="air" x2="0" y2="1">
-        <stop stop-color="#bbd7e5" />
-        <stop offset=".54" stop-color="#fff2db" />
+        <stop stop-color="var(--air)" />
+        <stop offset=".54" stop-color="var(--horizon)" />
         <stop offset="1" stop-color="#b7ccd1" />
+      </linearGradient>
+      <linearGradient id="sea" x2="0" y2="1">
+        <stop stop-color="#92b5bf" />
+        <stop offset="1" stop-color="#306177" />
       </linearGradient>
       <filter id="grain">
         <feTurbulence baseFrequency=".52" numOctaves="3" stitchTiles="stitch" />
       </filter>
     </defs>
     <rect width="100%" height="100%" fill="url(#air)" />
-    <circle cx="922" cy="86" r="39" fill="#ed9062" />
+    <circle cx="814" cy="115" r="46" fill="var(--sun)" />
     {hills.map((h, i) => (
-      <path d={ridge(h)} fill={['#b0c5cb', '#85a8b7', '#56839b', '#345f77', '#183e55'][i]} />
+      <path d={ridge(h)} fill={['#a8bec2', '#7497a6', '#456d82'][i]} />
     ))}
     <path
       d="M696 81q7 0 10 5 2-7 10-9m-44 22q5 0 7 3 2-5 7-6m40-30q4-1 7 2 2-4 6-5"
       fill="none"
-      stroke="#385669"
+      stroke="var(--birds)"
       stroke-width="2"
       stroke-linecap="round"
     />
+
+    <rect y="220" width="1152" height="120" fill="url(#sea)" />
+    <path d={ripples(false)} stroke="#eaf5ee" opacity=".34" />
+    <path d={ripples(true)} stroke="#ffe2ab" stroke-width="1.6" opacity=".8" />
+    <g fill="#1e4050">
+      <path d="M893 283l18-5 18-18 22-4 16-23 21-4 17-14 22 3 19-11 35 6 33-15 42-7v99z" />
+      <path
+        fill="#376071"
+        d="M946 256l22-23 21-3 15-15 21 3-18 14-12-1-27 22zM1021 261l20-34 37-11 27 2-32 11-20 22z"
+      />
+      <path d="M828 315l47-5 23-9 38-4 30-21 41-6 13-10 60-8 22-13 54-7v112H763z" />
+      <path d="M970 227v-25h54v25z" fill="#f7e8cf" />
+      <path d="M965 204l10-11h43l10 11z" fill="#a44831" />
+      <path d="M977 211h6v8h-6zm12 0h6v8h-6z" />
+      <path d="M1001 222l9-84h19l9 84z" fill="#fff1d8" />
+      <path d="M1020 138h9l9 84h-17z" fill="#acb8b2" />
+      <path d="M1007 164h25l2 20h-29z" fill="#b84f33" />
+      <path d="M1003 134h33l-6 9h-21zm5-3v-17h23v17zM1004 114l15-11 16 11z" />
+      <path d="M1011 117h17v11h-17z" fill="#ffda85" />
+      <path
+        stroke="#203c46"
+        stroke-width="2"
+        d="M1019 105v-10m0 21v14m-16 5v-9h33v9m-23 16v7m0 37v8"
+      />
+      <path d="M1015 222v-13q5-7 10 0v13z" />
+      <path d="M729 258h31l-6 5h-19z" />
+      <path d="M745 221v34h-15zM748 232l10 23h-10z" fill="#fff4d9" />
+    </g>
     <rect width="100%" height="100%" fill="url(#mist)" />
     <rect
       width="100%"
@@ -92,7 +132,11 @@ const hills = [
 </section>
 <style>
   .hero {
-    --sky: #eaf1f3;
+    --sky: #f1efe6;
+    --air: #b4d2dc;
+    --horizon: #ffeed1;
+    --sun: #ed8858;
+    --birds: #385669;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -112,12 +156,13 @@ const hills = [
   }
   h1 {
     font-size: clamp(36px, 4vw, 48px);
-    font-weight: 650;
+    font-family: var(--font-serif);
+    font-weight: 700;
     letter-spacing: 0.035em;
     line-height: 1.25;
   }
   span {
-    font: normal 23px var(--font-serif);
+    font: italic 23px var(--font-serif);
     letter-spacing: 0;
     color: var(--fg-muted);
     margin-left: 6px;
@@ -125,8 +170,8 @@ const hills = [
   p {
     margin: 18px 0 26px;
     line-height: 1.95;
-    max-width: 390px;
-    text-wrap: pretty;
+    max-width: 395px;
+    text-wrap: balance;
   }
   .links,
   a {
@@ -138,16 +183,23 @@ const hills = [
   }
   .links {
     gap: 26px;
+    a {
+      min-height: 38px;
+    }
   }
   :global([data-theme='dark']) .hero {
-    --sky: #152731;
+    --sky: #15232c;
+    --air: #183953;
+    --horizon: #bc8372;
+    --sun: #fff2ce;
+    --birds: #eff2ee;
   }
   :global([data-theme='dark']) .art {
-    opacity: 0.59;
+    opacity: 0.82;
   }
   @media (max-width: 950px) {
     .art {
-      mask-image: linear-gradient(to right, transparent 25%, black 85%);
+      mask-image: linear-gradient(to right, transparent 38%, black 78%);
     }
     .intro {
       max-width: 52%;
@@ -156,10 +208,10 @@ const hills = [
   @media (max-width: 700px) {
     .intro {
       max-width: none;
-      padding: 28px 24px 183px;
+      padding: 28px 24px clamp(183px, 40vw, 235px);
     }
     .art {
-      height: 195px;
+      height: clamp(195px, 42vw, 245px);
       top: auto;
       mask-image: linear-gradient(transparent, black 38%);
     }

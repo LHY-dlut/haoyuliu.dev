@@ -1,11 +1,41 @@
 .prose {
-  font-size: 17px;
-  line-height: 1.95;
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.9;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
   margin: 38px auto;
 }
 .reading:not(.notes) .prose {
-  font: 19px/2.1 var(--font-serif);
+  font: clamp(18px, 1.6vw, 21px)/2 var(--font-serif);
+  letter-spacing: 0.025em;
+}
+.reading:not(.notes) {
+  max-width: min(66ch, 40rem);
+}
+.reading .page-title {
+  text-wrap: balance;
+}
+.prose:lang(en) {
+  line-height: 1.75;
+  letter-spacing: normal;
+}
+.prose a {
+  text-underline-offset: 0.2em;
+}
+.prose .katex-display,
+.prose pre {
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.prose pre {
+  text-wrap: nowrap;
+  border: 1px solid var(--border);
+}
+.prose pre code {
+  white-space: pre;
+}
+.prose .katex {
+  font-size: 1.12em;
 }
 .prose :is(p, pre, blockquote, table, ul, ol) {
   margin: 1.35em 0;
