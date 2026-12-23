@@ -1,0 +1,94 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import Giscus from '../../../components/Giscus.astro';
+import { posts, postUrl } from '../../../lib/posts';
+import { labels } from '../../../config/site';
+import 'katex/dist/katex.min.css';
+import '../../../styles/typography.css';
+export async function getStaticPaths() {
+  const all = await posts();
+  const keys = new Set();
+  return all.map((post) => {
+    const { lang, translationKey } = post.data;
+    const section = post.collection;
+    const key = [lang, section, translationKey].join('/');
+    if (keys.has(key)) throw Error('Duplicate translation: ' + key);
+    keys.add(key);
+    const other = lang === 'zh' ? 'en' : 'zh';
+    const translated = all.find(
+      (p) =>
+        p.collection === section &&
+        p.data.translationKey === translationKey &&
+        p.data.lang === other,
+    );
+    return {
+      params: { lang, section, slug: post.id.split('/').at(-1)! },
+      props: {
+        post,
+        alternate: translated
+          ? postUrl(translated)
+          : '/' + other + '/' + section + '/untranslated/',
+      },
+    };
+  });
+}
+const { post, alternate } = Astro.props;
+const { lang, title, date, series } = post.data;
+const { Content, headings } = await render(post);
+const notes = post.collection === 'notes';
+---
+
+<Base lang={lang} title={title} alternate={alternate}>
+  <div class:list={['reading', { notes }]}>
+    <article>
+      <a href={'/' + lang + '/' + post.collection + '/'}>← {labels[lang][post.collection]}</a>
+      <h1 class="page-title">{title}</h1>
+      <p class="meta">
+        {date.toISOString().slice(0, 10)} {series && ' · ' + series}
+      </p>
+      <div class="prose">
+        <Content />
+      </div>
+      <Giscus lang={lang} />
+    </article>
+    {notes && (
+      <aside data-pagefind-ignore>
+        <b>{lang === 'zh' ? '目录' : 'On this page'}</b>
+        {headings.map((h) => (
+          <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
+            {h.text}
+          </a>
+        ))}
+      </aside>
+    )}
+  </div>
+</Base>
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const toc = document.querySelector('aside');
+    if (!toc) return;
+    const links = Array.from(toc.querySelectorAll('a'));
+    const headings = links.map((a) =>
+      document.getElementById(decodeURIComponent(a.hash.slice(1)))!,
+    );
+    function update() {
+      let active = 0;
+      headings.forEach((h, i) => {
+        if (h.getBoundingClientRect().top < 125) active = i;
+      });
+      if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
+        active = links.length - 1;
+      links.forEach((a, i) => a.classList.toggle('active', i === active));
+      const current = links[active];
+      if (current) toc!.scrollTop = current.offsetTop - toc!.clientHeight / 2;
+    }
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    document.addEventListener(
+      'astro:before-swap',
+      () => window.removeEventListener('scroll', update),
+      { once: true },
+    );
+  });
+</script>

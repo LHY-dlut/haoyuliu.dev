@@ -1,0 +1,26 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { labels, languages } from '../../../config/site';
+export function getStaticPaths() {
+  return languages.flatMap((lang) =>
+    (['notes', 'essays'] as const).map((section) => ({ params: { lang, section } })),
+  );
+}
+const { lang, section } = Astro.params,
+  zh = lang === 'zh';
+---
+
+<Base
+  lang={lang}
+  title={labels[lang][section]}
+  alternate={'/' + (zh ? 'en' : 'zh') + '/' + section + '/'}
+>
+  <div data-pagefind-ignore>
+    <h1 class="page-title">
+      {zh ? '该篇暂无中文版' : 'This article is not available in English yet.'}
+    </h1>
+    <a href={'/' + lang + '/' + section + '/'}>
+      ← {zh ? '返回列表' : 'Back to ' + labels[lang][section]}
+    </a>
+  </div>
+</Base>

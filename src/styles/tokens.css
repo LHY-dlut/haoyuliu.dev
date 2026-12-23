@@ -1,0 +1,27 @@
+:root {
+  color-scheme: light;
+  --bg: #fdfefd;
+  --bg-elevated: #f2f6f7;
+  --fg: #182f3d;
+  --fg-muted: #536974;
+  --border: #dce4e7;
+  --accent: #246282;
+  --accent-soft: #e7f1f6;
+  --font-sans: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-serif: Georgia, 'Songti SC', 'SimSun', serif;
+  --font-mono: Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 16px;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --duration-fast: 180ms;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #101b22;
+  --bg-elevated: #182931;
+  --fg: #ecf2f4;
+  --fg-muted: #b1c2cc;
+  --border: #384c57;
+  --accent: #98cee7;
+  --accent-soft: #223e4b;
+}

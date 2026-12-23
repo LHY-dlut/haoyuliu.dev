@@ -1,0 +1,53 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Rows from '../../../components/Rows.astro';
+import Gallery from '../../../components/Gallery.astro';
+import { labels, languages, sections, github } from '../../../config/site';
+import { posts } from '../../../lib/posts';
+import { getCollection } from 'astro:content';
+export function getStaticPaths() {
+  return languages.flatMap((lang) => sections.map((section) => ({ params: { lang, section } })));
+}
+const { lang, section } = Astro.params,
+  l = labels[lang],
+  zh = lang === 'zh';
+---
+
+<Base lang={lang} title={l[section]}>
+  <h1 class="page-title">{l[section]}</h1>
+  {(section === 'notes' || section === 'essays') && (
+    <Rows items={(await posts(lang)).filter((p) => p.collection === section)} />
+  )}
+  {section === 'projects' && (
+    <div class="projects">
+      {(await getCollection('projects'))
+        .sort((a, b) => a.data.order - b.data.order)
+        .map(({ data: p }) => (
+          <article>
+            <h2>{p.repo}</h2>
+            <p>{p[lang]}</p>
+            <div>
+              <a href={github + '/' + p.repo}>GitHub ↗</a> {p.demo && <a href={p.demo}>Demo ↗</a>}
+            </div>
+          </article>
+        ))}
+    </div>
+  )}
+  {section === 'gallery' && <Gallery lang={lang} />}
+  {section === 'about' && (
+    <article class="about">
+      <h2>{l.name}</h2>
+      <p>{l.bio}</p>
+      <h2>{zh ? '研究兴趣' : 'Research interests'}</h2>
+      <p>
+        {zh
+          ? '跨文档检索与引用核对、预算约束下的智能体决策、概率统计与解析几何。'
+          : 'Cross-document retrieval and citation verification, budget-constrained agents, probability and analytic geometry.'}
+      </p>
+      <h2>{zh ? '技术栈' : 'Tools'}</h2>
+      <p>Python · LangGraph · LaTeX / TikZ · Astro</p>
+      <h2>{zh ? '联系' : 'Contact'}</h2>
+      <a href={github}>GitHub · @LHY-dlut ↗</a>
+    </article>
+  )}
+</Base>

@@ -1,0 +1,48 @@
+---
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/Hero.astro';
+import Rows from '../../components/Rows.astro';
+import Icon from '../../components/Icon.astro';
+import { labels, languages, imageUrl } from '../../config/site';
+import { posts } from '../../lib/posts';
+import { getCollection } from 'astro:content';
+export function getStaticPaths() {
+  return languages.map((lang) => ({ params: { lang } }));
+}
+const { lang } = Astro.params,
+  l = labels[lang],
+  zh = lang === 'zh';
+const photos = (await getCollection('gallery'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
+---
+
+<Base lang={lang} title={l.name}>
+  <Hero lang={lang} title={l.name} subtitle={l.bio} />
+  <section class="block-section">
+    <h2>
+      {zh ? '最新文章' : 'Recent writing'}
+      {zh && <small>Writing</small>}
+    </h2>
+    <Rows items={(await posts(lang)).slice(0, 5)} />
+  </section>
+  <section class="block-section">
+    <div class="heading">
+      <h2>
+        {zh ? '摄影选集' : 'Selected photographs'}
+        {zh && <small>Gallery</small>}
+      </h2>
+      <a href={'/' + lang + '/gallery/'}>
+        {zh ? '查看全部' : 'View all'}
+        <Icon name="arrow" />
+      </a>
+    </div>
+    <div class="strip">
+      {photos.map(({ data: p }) => (
+        <a href={'/' + lang + '/gallery/#' + p.order}>
+          <img src={imageUrl(p.file)} alt={p[lang]} />
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>

@@ -1,0 +1,75 @@
+.prose {
+  font-size: 17px;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+  margin: 38px auto;
+}
+.reading:not(.notes) .prose {
+  font: 19px/2.1 var(--font-serif);
+}
+.prose :is(p, pre, blockquote, table, ul, ol) {
+  margin: 1.35em 0;
+}
+.prose :is(h2, h3, h4) {
+  font-weight: 650;
+  line-height: 1.4;
+  margin: 1.8em 0 0.8em;
+  scroll-margin-top: 40px;
+}
+.prose h2 {
+  font-size: 1.5em;
+}
+.prose h3 {
+  font-size: 1.22em;
+}
+.prose a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 1em;
+  color: var(--fg-muted);
+}
+.prose ul {
+  list-style: disc;
+}
+.prose ol {
+  list-style: decimal;
+}
+.prose :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.prose pre,
+.prose table,
+.prose .katex-display {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose .katex-display {
+  padding: 12px 0;
+}
+.prose .katex-display > .katex {
+  min-width: max-content;
+}
+.prose :is(td, th) {
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+}
+.prose code {
+  font: 0.9em/1.75 var(--font-mono);
+}
+.prose :not(pre) > code,
+.prose pre {
+  background: var(--bg-elevated) !important;
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+}
+.prose pre {
+  padding: 20px;
+}
+[data-theme='dark'] .astro-code,
+[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark) !important;
+}

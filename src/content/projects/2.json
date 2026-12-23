@@ -1,0 +1,6 @@
+{
+  "repo": "shopping-agent-budget-recovery",
+  "zh": "预算约束下购物 Agent 后训练",
+  "en": "Post-training shopping agents under budget constraints",
+  "order": 2
+}

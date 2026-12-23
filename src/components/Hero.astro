@@ -1,0 +1,174 @@
+---
+import type { Lang } from '../config/site';
+import { github } from '../config/site';
+import Icon from './Icon.astro';
+interface Props {
+  lang: Lang;
+  title: string;
+  subtitle: string;
+}
+const { lang, title, subtitle } = Astro.props;
+let seed = 187;
+function rand() {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+}
+function ridge(heights: number[]) {
+  const points: number[] = [];
+  function split(a: number, b: number, width: number) {
+    if (width === 1) {
+      points.push(Math.round(a));
+      return;
+    }
+    const mid = (a + b) / 2 + (rand() - 0.5) * width * 0.65;
+    split(a, mid, width / 2);
+    split(mid, b, width / 2);
+  }
+  heights.slice(1).forEach((b, i) => split(heights[i], b, 64));
+  return 'M0 340 L' + points.map((y, i) => i + ',' + y).join(' ') + ' V340Z';
+}
+const hills = [
+  [298, 270, 255, 248, 220, 205, 186, 166, 180, 141, 117, 152, 123, 79, 119, 104, 68, 80, 58],
+  [310, 290, 278, 268, 240, 235, 208, 225, 190, 179, 161, 193, 171, 136, 159, 116, 150, 124, 113],
+  [315, 300, 297, 294, 271, 249, 262, 234, 218, 207, 236, 210, 196, 191, 172, 154, 136, 145, 110],
+  [340, 330, 329, 322, 300, 292, 283, 272, 258, 269, 253, 231, 238, 213, 194, 201, 177, 158, 143],
+  [350, 350, 350, 350, 340, 330, 327, 312, 310, 287, 299, 274, 267, 248, 257, 236, 206, 203, 177],
+];
+---
+
+<section class="hero">
+  <svg class="art" viewBox="0 0 1152 340" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="mist">
+        <stop stop-color="var(--sky)" offset=".2" />
+        <stop stop-color="var(--sky)" stop-opacity="0" offset=".72" />
+      </linearGradient>
+      <linearGradient id="air" x2="0" y2="1">
+        <stop stop-color="#bbd7e5" />
+        <stop offset=".54" stop-color="#fff2db" />
+        <stop offset="1" stop-color="#b7ccd1" />
+      </linearGradient>
+      <filter id="grain">
+        <feTurbulence baseFrequency=".52" numOctaves="3" stitchTiles="stitch" />
+      </filter>
+    </defs>
+    <rect width="100%" height="100%" fill="url(#air)" />
+    <circle cx="922" cy="86" r="39" fill="#ed9062" />
+    {hills.map((h, i) => (
+      <path d={ridge(h)} fill={['#b0c5cb', '#85a8b7', '#56839b', '#345f77', '#183e55'][i]} />
+    ))}
+    <path
+      d="M696 81q7 0 10 5 2-7 10-9m-44 22q5 0 7 3 2-5 7-6m40-30q4-1 7 2 2-4 6-5"
+      fill="none"
+      stroke="#385669"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+    <rect width="100%" height="100%" fill="url(#mist)" />
+    <rect
+      width="100%"
+      height="100%"
+      filter="url(#grain)"
+      opacity=".14"
+      style="mix-blend-mode:multiply"
+    />
+  </svg>
+  <div class="intro">
+    <h1>
+      {title} <span>{lang === 'zh' ? 'Haoyu Liu' : '刘浩宇'}</span>
+    </h1>
+    <p>{subtitle}</p>
+    <div class="links">
+      <a href={github}>
+        <Icon name="github" />
+        GitHub ↗
+      </a>
+      <a href={'/' + lang + '/about/'}>
+        {lang === 'zh' ? '关于我' : 'About me'}
+        <Icon name="arrow" />
+      </a>
+    </div>
+  </div>
+</section>
+<style>
+  .hero {
+    --sky: #eaf1f3;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--sky);
+  }
+  .art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+  .intro {
+    padding: clamp(32px, 5vw, 60px);
+    max-width: 555px;
+  }
+  h1 {
+    font-size: clamp(36px, 4vw, 48px);
+    font-weight: 650;
+    letter-spacing: 0.035em;
+    line-height: 1.25;
+  }
+  span {
+    font: normal 23px var(--font-serif);
+    letter-spacing: 0;
+    color: var(--fg-muted);
+    margin-left: 6px;
+  }
+  p {
+    margin: 18px 0 26px;
+    line-height: 1.95;
+    max-width: 390px;
+    text-wrap: pretty;
+  }
+  .links,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 550;
+  }
+  .links {
+    gap: 26px;
+  }
+  :global([data-theme='dark']) .hero {
+    --sky: #152731;
+  }
+  :global([data-theme='dark']) .art {
+    opacity: 0.59;
+  }
+  @media (max-width: 950px) {
+    .art {
+      mask-image: linear-gradient(to right, transparent 25%, black 85%);
+    }
+    .intro {
+      max-width: 52%;
+    }
+  }
+  @media (max-width: 700px) {
+    .intro {
+      max-width: none;
+      padding: 28px 24px 183px;
+    }
+    .art {
+      height: 195px;
+      top: auto;
+      mask-image: linear-gradient(transparent, black 38%);
+    }
+    span {
+      font-size: 19px;
+    }
+    p {
+      font-size: 15px;
+      margin: 12px 0 18px;
+    }
+  }
+</style>

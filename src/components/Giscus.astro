@@ -1,0 +1,23 @@
+---
+import { giscus } from '../config/site';
+const { lang } = Astro.props;
+---
+
+{giscus.repoId && giscus.categoryId && (
+  <section data-pagefind-ignore>
+    <script is:inline define:vars={{ giscus, lang }}>
+      {
+        const embed = document.createElement('script');
+        embed.src = 'https://giscus.app/client.js';
+        Object.assign(embed.dataset, giscus, {
+          mapping: 'pathname',
+          theme: document.documentElement.dataset.theme,
+          lang: lang === 'zh' ? 'zh-CN' : 'en',
+        });
+        embed.crossOrigin = 'anonymous';
+        embed.async = true;
+        document.currentScript.parentNode.append(embed);
+      }
+    </script>
+  </section>
+)}

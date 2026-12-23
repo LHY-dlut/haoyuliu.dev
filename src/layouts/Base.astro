@@ -1,0 +1,104 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { labels, sections, github, type Lang } from '../config/site';
+import Icon from '../components/Icon.astro';
+import '../styles/base.css';
+import '../styles/motion.css';
+interface Props {
+  lang: Lang;
+  title: string;
+  alternate?: string;
+}
+const { lang, title, alternate } = Astro.props;
+const zh = lang === 'zh',
+  other = zh ? 'en' : 'zh',
+  l = labels[lang];
+const path = Astro.url.pathname,
+  search = zh ? '搜索' : 'Search';
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{title} · {zh?'Haoyu Liu':'刘浩宇'}</title>
+    <meta name="description" content={l.bio} />
+    <link rel="icon" href="/favicon.svg" />
+    <script is:inline>
+      function setInitialTheme(root) {
+        let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          theme = localStorage.getItem('theme') || theme;
+        } catch {}
+        root.dataset.theme = theme;
+      }
+      setInitialTheme(document.documentElement);
+      document.addEventListener('astro:before-swap', (e) => {
+        e.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme;
+      });
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href={'/' + lang + '/'}>
+          <img src="/favicon.svg" width="32" height="32" alt="" />
+          Haoyu Liu
+        </a>
+        <nav>
+          {(['home', ...sections] as const).map((s) => {
+            const href = '/' + lang + '/' + (s === 'home' ? '' : s + '/');
+            return (
+              <a
+                href={href}
+                aria-current={
+                  (s === 'home' ? path === href : path.startsWith(href)) ? 'page' : undefined
+                }
+              >
+                {l[s]}
+              </a>
+            );
+          })}
+        </nav>
+        <div class="tools">
+          <button id="find" aria-label={search}>
+            <Icon name="search" />
+          </button>
+          <a href={alternate ?? path.replace('/' + lang + '/', '/' + other + '/')} hreflang={other}>
+            {zh ? 'EN' : '中文'}
+          </a>
+          <button id="theme" aria-label={zh ? '切换主题' : 'Toggle theme'}>
+            <Icon name="moon" />
+            <Icon name="sun" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" data-pagefind-body>
+      <slot />
+    </main>
+    <footer class="wrap">
+      <span>© {new Date().getFullYear()} Haoyu Liu</span>
+      <a href={github}>
+        <Icon name="github" /> GitHub
+      </a>
+    </footer>
+    <dialog id="search" aria-label={search} data-dev={import.meta.env.DEV ? 'yes' : 'no'}>
+      <form method="dialog">
+        <input
+          type="search"
+          autofocus
+          placeholder={zh ? '搜索站内内容…' : 'Search this site…'}
+          aria-label={search}
+        />
+        <button aria-label={zh ? '关闭' : 'Close'}>×</button>
+      </form>
+      <div id="results" aria-live="polite"></div>
+    </dialog>
+    <script>
+      import '../lib/ui';
+    </script>
+  </body>
+</html>

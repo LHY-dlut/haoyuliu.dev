@@ -1,0 +1,62 @@
+---
+import { getCollection } from 'astro:content';
+import { imageUrl, type Lang } from '../config/site';
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props,
+  zh = lang === 'zh';
+const photos = (await getCollection('gallery')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<div class="photos">
+  {photos.map(({ data: p }) => (
+    <button id={String(p.order)}>
+      <img src={imageUrl(p.file)} alt={p[lang]} />
+      <span>
+        {p[lang]} · {p.ratio}
+      </span>
+    </button>
+  ))}
+</div>
+<dialog id="lightbox" aria-label={zh ? '摄影' : 'Gallery'}>
+  <img alt="" />
+  <div>
+    <button aria-label={zh ? '上一张' : 'Previous'}>←</button>
+    <span></span>
+    <button aria-label={zh ? '下一张' : 'Next'}>→</button>
+    <button aria-label={zh ? '关闭' : 'Close'}>×</button>
+  </div>
+</dialog>
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const dialog = document.querySelector<HTMLDialogElement>('#lightbox');
+    if (!dialog) return;
+    const photos = Array.from(document.querySelectorAll<HTMLImageElement>('.photos img'));
+    let i = 0;
+    function show(n: number) {
+      i = (n + photos.length) % photos.length;
+      const photo = photos[i];
+      const img = dialog!.querySelector('img')!;
+      img.src = photo.src;
+      img.alt = photo.alt;
+      dialog!.querySelector('span')!.textContent =
+        photo.alt + ' · ' + (i + 1) + ' / ' + photos.length;
+      if (!dialog!.open) dialog!.showModal();
+    }
+    photos.forEach((img, n) => (img.parentElement!.onclick = () => show(n)));
+    const [prev, next, close] = dialog.querySelectorAll('button');
+    prev.onclick = () => show(i - 1);
+    next.onclick = () => show(i + 1);
+    close.onclick = () => dialog.close();
+    dialog.onclick = (e) => {
+      if (e.target === dialog || e.target === dialog.querySelector('img')) dialog.close();
+    };
+    dialog.onkeydown = (e) => {
+      if (e.key === 'ArrowLeft') show(i - 1);
+      if (e.key === 'ArrowRight') show(i + 1);
+    };
+    const selected = photos.findIndex((img) => img.parentElement!.id === location.hash.slice(1));
+    if (selected >= 0) show(selected);
+  });
+</script>
