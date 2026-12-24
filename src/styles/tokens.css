@@ -186,6 +186,40 @@ dialog::backdrop {
 #results {
   font-family: var(--font-ui);
 }
+#search input:focus-visible {
+  outline: none;
+}
+#search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+#results a > span {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+#results a > strong {
+  display: block;
+  font-weight: 500;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+#results a > p {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--fg-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#results mark {
+  background: var(--accent-soft);
+  color: var(--fg);
+  border-radius: 2px;
+}
 aside {
   font: 13.5px/1.6 var(--font-ui);
 }
@@ -227,6 +261,11 @@ main .about {
 body footer.wrap {
   font: 13.5px var(--font-ui);
   padding: 32px 0;
+}
+.foot-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 @media (max-width: 800px) {
   body .wrap {

@@ -11,9 +11,16 @@ export function getStaticPaths() {
 const { lang, section } = Astro.params,
   l = labels[lang],
   zh = lang === 'zh';
+const descriptions = {
+  notes: zh ? '技术学习、LLM / Agent / RAG 与数学解题笔记。' : 'Notes on LLMs, agents, RAG, and mathematics.',
+  essays: zh ? '读书笔记与个人随记。' : 'Reading notes and personal essays.',
+  gallery: zh ? '日常摄影作品集。' : 'Selected photographs.',
+  projects: zh ? '开源项目与实验作品。' : 'Open-source projects and experiments.',
+  about: l.bio,
+};
 ---
 
-<Base lang={lang} title={l[section]}>
+<Base lang={lang} title={l[section]} description={descriptions[section]} index={section !== 'notes' && section !== 'essays'}>
   <h1 class="page-title">{l[section]}</h1>
   {(section === 'notes' || section === 'essays') && (
     <Rows items={(await posts(lang)).filter((p) => p.collection === section)} />

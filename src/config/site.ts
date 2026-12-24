@@ -28,7 +28,7 @@ export const IMAGE_BASE_URL = '/images/gallery/';
 export const imageUrl = (file: string) => IMAGE_BASE_URL.replace(/\/?$/, '/') + file;
 export const giscus = {
   // TODO: Enable Discussions and install Giscus, then fill in IDs from giscus.app.
-  repo: 'LHY-dlut/haoyuliu.me',
+  repo: 'LHY-dlut/haoyuliu.dev',
   repoId: '',
   category: 'Announcements',
   categoryId: '',

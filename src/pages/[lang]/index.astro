@@ -17,7 +17,7 @@ const photos = (await getCollection('gallery'))
   .slice(0, 3);
 ---
 
-<Base lang={lang} title={l.name}>
+<Base lang={lang} title={l.name} index={false}>
   <Hero lang={lang} title={l.name} subtitle={l.bio} />
   <section class="block-section">
     <h2>

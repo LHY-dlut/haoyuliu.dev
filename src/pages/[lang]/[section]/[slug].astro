@@ -30,43 +30,74 @@ export async function getStaticPaths() {
         alternate: translated
           ? postUrl(translated)
           : '/' + other + '/' + section + '/untranslated/',
+        hasTranslation: Boolean(translated),
       },
     };
   });
 }
-const { post, alternate } = Astro.props;
+const { post, alternate, hasTranslation } = Astro.props;
 const { lang, title, date, series } = post.data;
 const { Content, headings } = await render(post);
+const zh = lang === 'zh';
 const notes = post.collection === 'notes';
 const pdf = articlePdf(post.collection, lang, Astro.params.slug);
 const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
+// ~400 CJK chars or ~220 Latin words per minute.
+const body = post.body ?? '';
+const cjk = (body.match(/[\u4e00-\u9fff]/g) ?? []).length;
+const words = (body.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g) ?? []).length;
+const minutes = Math.max(1, Math.round(cjk / 400 + words / 220));
+const tocLabel = zh ? '目录' : 'On this page';
 ---
 
-<Base lang={lang} title={title} alternate={alternate}>
+<Base
+  lang={lang}
+  title={title}
+  description={post.data.description}
+  alternate={alternate}
+  alternates={hasTranslation}
+  ogType="article"
+  publishedTime={date.toISOString()}
+>
   <div class:list={['reading', { notes }]}>
-    <article>
+    <article data-pagefind-meta={'section:' + labels[lang][post.collection]}>
       <a href={'/' + lang + '/' + post.collection + '/'}>← {labels[lang][post.collection]}</a>
-      <h1 class="page-title">{title}</h1>
-      <p class="meta">
-        <span>{date.toISOString().slice(0, 10).replaceAll('-', '.')} {series && ' · ' + series}</span>
+      <h1 class="page-title" data-pagefind-weight="10">{title}</h1>
+      <p class="meta" data-pagefind-ignore>
+        <span>
+          {date.toISOString().slice(0, 10).replaceAll('-', '.')} {series && ' · ' + series}
+          {' · '}{zh ? '约 ' + minutes + ' 分钟阅读' : minutes + ' min read'}
+        </span>
         {pdf && (
-          <a class="pdf-download" href={pdf} download={downloadName} data-astro-reload data-pagefind-ignore>
+          <a class="pdf-download" href={pdf} download={downloadName} data-astro-reload>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
               stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4" />
             </svg>
-            {lang === 'zh' ? '下载 PDF' : 'Download PDF'}
+            {zh ? '下载 PDF' : 'Download PDF'}
           </a>
         )}
       </p>
-      <div class="prose">
+      {notes && headings.length > 0 && (
+        <details class="toc-inline" data-pagefind-ignore>
+          <summary>{tocLabel}</summary>
+          <div class="toc">
+            {headings.map((h) => (
+              <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
+                {h.text}
+              </a>
+            ))}
+          </div>
+        </details>
+      )}
+      <div class="prose" data-copy={zh ? '复制' : 'Copy'} data-copied={zh ? '已复制' : 'Copied'}>
         <Content />
       </div>
       <Giscus lang={lang} />
     </article>
     {notes && (
       <aside data-pagefind-ignore>
-        <b>{lang === 'zh' ? '目录' : 'On this page'}</b>
+        <b>{tocLabel}</b>
         <div class="toc">
           {headings.map((h) => (
             <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
@@ -77,32 +108,114 @@ const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
       </aside>
     )}
   </div>
+  <button class="to-top" type="button" aria-label={zh ? '返回顶部' : 'Back to top'} data-pagefind-ignore>
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10 17V4m-5 5 5-5 5 5" />
+    </svg>
+  </button>
 </Base>
 <script>
   document.addEventListener('astro:page-load', () => {
+    const prose = document.querySelector<HTMLElement>('.reading .prose');
+    if (!prose) return;
+    const cleanup: (() => void)[] = [];
+    const on = (t: EventTarget, type: string, fn: (e: Event) => void) => {
+      t.addEventListener(type, fn, { passive: true });
+      cleanup.push(() => t.removeEventListener(type, fn));
+    };
+    document.addEventListener('astro:before-swap', () => cleanup.forEach((f) => f()), { once: true });
+
+    // Copy buttons on code blocks.
+    const label = prose.dataset.copy!;
+    prose.querySelectorAll('pre').forEach((pre) => {
+      const box = document.createElement('div');
+      box.className = 'code';
+      pre.before(box);
+      box.append(pre);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'copy';
+      b.textContent = label;
+      b.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(pre.querySelector('code')?.textContent ?? pre.textContent!);
+          b.textContent = prose.dataset.copied!;
+        } catch {
+          b.textContent = '×';
+        }
+        setTimeout(() => (b.textContent = label), 1600);
+      };
+      box.append(b);
+    });
+
+    // Edge fade hints on horizontally scrollable formulas.
+    const formulas = Array.from(prose.querySelectorAll<HTMLElement>('.katex-display'));
+    const fade = () =>
+      formulas.forEach((el) => {
+        el.classList.toggle('fade-start', el.scrollLeft > 2);
+        el.classList.toggle('fade-end', el.scrollWidth - el.clientWidth - el.scrollLeft > 2);
+      });
+    formulas.forEach((el) => on(el, 'scroll', fade));
+    on(window, 'resize', fade);
+    fade();
+    document.fonts?.ready.then(fade);
+
+    // Back-to-top (shown on small screens via CSS).
+    const top = document.querySelector<HTMLButtonElement>('.to-top')!;
+    top.onclick = () =>
+      scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
+    // Inline (mobile) TOC closes after a jump.
+    const inline = document.querySelector('.toc-inline');
+    inline?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => inline.removeAttribute('open')));
+
+    // Scroll spy. A clicked TOC entry stays active until the user scrolls by hand.
     const toc = document.querySelector('aside');
-    if (!toc) return;
-    const links = Array.from(toc.querySelectorAll('a'));
-    const headings = links.map((a) =>
-      document.getElementById(decodeURIComponent(a.hash.slice(1)))!,
+    const links = toc ? Array.from(toc.querySelectorAll('a')) : [];
+    const headings = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let locked = -1;
+    const lock = (hash: string) => {
+      locked = links.findIndex((a) => a.hash === hash);
+    };
+    document.querySelectorAll<HTMLAnchorElement>('.toc a').forEach((a) =>
+      a.addEventListener('click', () => {
+        lock(a.hash);
+        requestAnimationFrame(update);
+      }),
     );
+    if (location.hash) lock(location.hash);
+    const release = () => {
+      locked = -1;
+    };
+    on(window, 'wheel', release);
+    on(window, 'touchmove', release);
+    on(window, 'keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes((e as KeyboardEvent).key))
+        release();
+    });
+    on(window, 'hashchange', () => {
+      lock(location.hash);
+      update();
+    });
     function update() {
+      top.classList.toggle('show', scrollY > 420);
+      if (!links.length) return;
       let active = 0;
       headings.forEach((h, i) => {
-        if (h.getBoundingClientRect().top < 125) active = i;
+        if (h && h.getBoundingClientRect().top < 125) active = i;
       });
-      if (window.innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
+      if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
         active = links.length - 1;
+      if (locked >= 0) {
+        const y = headings[locked]?.getBoundingClientRect().top ?? -999;
+        if (y > -40 && y < innerHeight) active = locked;
+        else locked = -1;
+      }
       links.forEach((a, i) => a.classList.toggle('active', i === active));
-      const current = links[active];
-      if (current) toc!.scrollTop = current.offsetTop - toc!.clientHeight / 2;
+      toc!.scrollTop = links[active].offsetTop - toc!.clientHeight / 2;
     }
     update();
-    window.addEventListener('scroll', update, { passive: true });
-    document.addEventListener(
-      'astro:before-swap',
-      () => window.removeEventListener('scroll', update),
-      { once: true },
-    );
+    on(window, 'scroll', update);
   });
 </script>

@@ -199,9 +199,101 @@
   font-weight: 500;
   letter-spacing: 0.02em;
 }
+/* Copy button: quiet until hover/focus; always visible on touch. */
+.prose .code {
+  position: relative;
+  margin: 1.35em 0;
+}
+.prose .code > pre {
+  margin: 0;
+}
+.prose .copy {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 9px;
+  font: 500 12px/1.6 var(--font-ui);
+  letter-spacing: 0.03em;
+  color: var(--fg-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transition: opacity var(--duration-fast), color var(--duration-fast);
+}
+.prose .code:hover .copy,
+.prose .copy:focus-visible {
+  opacity: 1;
+}
+@media (hover: none), (max-width: 800px) {
+  .prose .copy {
+    opacity: 0.78;
+  }
+}
+/* Fade the clipped edge of a scrollable formula. */
+.prose .katex-display.fade-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+.prose .katex-display.fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 32px);
+}
+.prose .katex-display.fade-start.fade-end {
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+.toc-inline,
+.to-top {
+  display: none;
+}
+@media (max-width: 800px) {
+  .notes > aside {
+    display: none;
+  }
+  .toc-inline {
+    display: block;
+    margin-top: 22px;
+    padding: 12px 0;
+    border-block: 1px solid var(--border);
+    font: 14px/1.6 var(--font-ui);
+  }
+  .toc-inline summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .toc-inline .toc {
+    margin: 6px 0 4px;
+  }
+  .toc-inline a {
+    display: block;
+    padding: 6px 0;
+    color: var(--fg-muted);
+  }
+  .to-top {
+    position: fixed;
+    right: 12px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: var(--fg);
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-fast);
+  }
+  .to-top.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
 @media (max-width: 600px) {
   .reading article .prose pre {
-    font-size: 12px;
+    font-size: 13.5px;
     padding: 12px 14px;
   }
 }

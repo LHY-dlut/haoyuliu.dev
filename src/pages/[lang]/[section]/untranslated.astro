@@ -13,6 +13,9 @@ const { lang, section } = Astro.params,
 <Base
   lang={lang}
   title={labels[lang][section]}
+  alternates={false}
+  noindex={true}
+  index={false}
   alternate={'/' + (zh ? 'en' : 'zh') + '/' + section + '/'}
 >
   <div data-pagefind-ignore>

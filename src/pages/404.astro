@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+  lang="zh"
+  title="404"
+  description="页面不存在 · Page not found"
+  alternate="/en/"
+  alternates={false}
+  noindex={true}
+  index={false}
+>
+  <section class="about" data-pagefind-ignore>
+    <p class="meta">404</p>
+    <h1 class="page-title">页面不存在</h1>
+    <p>你要访问的页面可能已移动或删除。The page you’re looking for doesn’t exist.</p>
+    <p>
+      <a href="/zh/">← 返回中文首页</a>
+      {' · '}
+      <a href="/en/">English home →</a>
+    </p>
+  </section>
+</Base>

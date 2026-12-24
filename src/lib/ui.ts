@@ -1,3 +1,22 @@
+function openSearch(dialog: HTMLDialogElement) {
+  dialog.showModal();
+  const input = dialog.querySelector('input');
+  input?.focus();
+  input?.select();
+}
+
+// Ctrl/⌘+K toggles search; registered once because document survives page swaps.
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'k') return;
+  const dialog = document.querySelector<HTMLDialogElement>('#search');
+  if (!dialog) return;
+  e.preventDefault();
+  if (dialog.open) dialog.close();
+  else openSearch(dialog);
+});
+
+type Hit = { url: string; excerpt: string; meta: { title: string; section?: string } };
+
 document.addEventListener('astro:page-load', () => {
   const html = document.documentElement;
   const zh = html.lang === 'zh';
@@ -14,7 +33,7 @@ document.addEventListener('astro:page-load', () => {
   const dialog = document.querySelector<HTMLDialogElement>('#search')!;
   const input = dialog.querySelector('input')!;
   const results = dialog.querySelector('#results')!;
-  document.querySelector('#find')!.addEventListener('click', () => dialog.showModal());
+  document.querySelector('#find')!.addEventListener('click', () => openSearch(dialog));
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog) dialog.close();
   });
@@ -22,6 +41,8 @@ document.addEventListener('astro:page-load', () => {
     if (e.submitter === null) e.preventDefault();
   };
   input.onkeydown = (e) => {
+    // Enter/Esc while an IME is composing belongs to the IME, not to us.
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       dialog.close();
@@ -57,17 +78,25 @@ document.addEventListener('astro:page-load', () => {
     try {
       const index = await (pending ??= loadIndex());
       const response = await index.search(query);
-      const hits = await Promise.all(
-        response.results
-          .slice(0, 10)
-          .map((r: { data: () => Promise<{ url: string; meta: { title: string } }> }) => r.data()),
+      const hits: Hit[] = await Promise.all(
+        response.results.slice(0, 8).map((r: { data: () => Promise<Hit> }) => r.data()),
       );
       if (id !== sequence) return;
       if (!hits.length) results.textContent = zh ? '未找到相关内容' : 'No results';
       for (const hit of hits) {
         const a = document.createElement('a');
         a.href = hit.url;
-        a.textContent = hit.meta.title;
+        if (hit.meta.section) {
+          const s = document.createElement('span');
+          s.textContent = hit.meta.section;
+          a.append(s);
+        }
+        const t = document.createElement('strong');
+        t.textContent = hit.meta.title;
+        const p = document.createElement('p');
+        p.innerHTML = hit.excerpt; // Pagefind escapes page text and only adds <mark>
+        a.append(t, p);
+        a.addEventListener('click', () => dialog.close());
         results.append(a);
       }
     } catch {

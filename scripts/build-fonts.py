@@ -1,5 +1,7 @@
 """Build self-hosted WOFF2 font subsets and src/styles/fonts.css.
 
+Requires: pip install fonttools brotli
+
 Generates:
 - Latin/UI/Mono subsets: EB Garamond (400/400i/500), Inter (400/500), JetBrains Mono (400)
 - CJK tiered unicode-range subsets for LXGW WenKai (300/400/500):
@@ -89,6 +91,7 @@ def make_woff2(src: Path, dst: Path, unicodes: set[int]) -> set[int]:
     sub = Subsetter(options=opts)
     sub.populate(unicodes=used)
     sub.subset(font)
+    font.flavor = "woff2"  # Options(flavor=) only applies to the CLI; set it on the font or save() writes raw TTF/OTF
     font.save(dst)
     font.close()
     return used
