@@ -52,8 +52,8 @@ const sections = Array.from({ length: 43 }, (_, i) => {
       <circle cx="220" cy="34" r="3.2" fill="var(--accent)" />
       <g
         fill="var(--accent)"
-        font-size="14"
-        font-family="Palatino Linotype, Palatino, Georgia, serif"
+        font-size="14.5"
+        font-family="'EB Garamond', Georgia, serif"
         font-style="italic"
         text-anchor="middle"
       >
@@ -77,11 +77,14 @@ const sections = Array.from({ length: 43 }, (_, i) => {
     gap: 4%;
   }
   h1 {
-    font: normal clamp(50px, 5.6vw, 72px)/1.18 var(--font-serif);
-    letter-spacing: -0.03em;
+    font: 300 clamp(50px, 5.6vw, 72px)/1.18 var(--font-serif);
+    letter-spacing: -0.025em;
+  }
+  h1:lang(en) {
+    font-weight: 400;
   }
   h1:lang(zh) {
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
   }
   h1 span,
   .plate i {

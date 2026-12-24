@@ -25,6 +25,10 @@ const path = Astro.url.pathname,
     <title>{title} · {zh?'Haoyu Liu':'刘浩宇'}</title>
     <meta name="description" content={l.bio} />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/eb-garamond-400.woff2" as="font" type="font/woff2" crossorigin />
+    {zh && (
+      <link rel="preload" href="/fonts/wenkai-400-site.woff2" as="font" type="font/woff2" crossorigin />
+    )}
     <script is:inline>
       function setInitialTheme(root) {
         let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

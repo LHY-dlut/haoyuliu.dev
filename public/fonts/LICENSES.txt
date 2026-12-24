@@ -1,0 +1,6 @@
+All self-hosted font subsets in this directory are licensed under the SIL Open Font License 1.1 (OFL-1.1):
+
+- LXGW WenKai (霞鹜文楷): https://github.com/lxgw/LxgwWenKai (Copyright 2020-2025 LXGW)
+- EB Garamond: https://github.com/octaviopardo/EBGaramond12 (Copyright Georg Duffner / Octavio Pardo)
+- Inter: https://github.com/rsms/inter (Copyright Rasmus Andersson)
+- JetBrains Mono: https://github.com/JetBrains/JetBrainsMono (Copyright JetBrains s.r.o.)

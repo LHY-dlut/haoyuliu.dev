@@ -12,9 +12,8 @@
     'Inter', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
   --font-sans: var(--font-ui);
   --font-serif:
-    'Palatino Linotype', Palatino, Georgia, 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
-    'STSong', 'Noto Serif CJK SC', serif;
-  --font-mono: 'Cascadia Mono', 'SFMono-Regular', Consolas, ui-monospace, monospace;
+    'EB Garamond', 'LXGW WenKai', 'LXGW WenKai Mono', Georgia, 'Noto Serif SC', 'Songti SC', serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, ui-monospace, monospace;
   --radius-sm: 4px;
   --radius-md: 4px;
   --duration-fast: 180ms;
@@ -50,7 +49,7 @@ header .bar {
   gap: 20px;
 }
 .bar .brand {
-  font: italic 400 24px/1.15 var(--font-serif);
+  font: italic 400 26px/1.15 var(--font-serif);
   letter-spacing: -0.01em;
 }
 .brand img,
@@ -136,7 +135,7 @@ main > .rows {
 main .row strong {
   grid-row: 1;
   grid-column: 1;
-  font: normal clamp(19px, 2vw, 22px)/1.5 var(--font-serif);
+  font: 400 clamp(19.5px, 2vw, 22.5px)/1.55 var(--font-serif);
 }
 .row time {
   font: 13.5px var(--font-ui);

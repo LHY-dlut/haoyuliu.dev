@@ -105,29 +105,44 @@
 }
 
 .reading article .prose {
-  font: clamp(17px, 1.45vw, 18.5px)/1.92 var(--font-serif);
+  font: 400 clamp(17.5px, 1.48vw, 19px)/1.98 var(--font-serif);
   hanging-punctuation: first allow-end;
 }
 .reading:not(.notes) article .prose {
-  font-size: clamp(18px, 1.55vw, 19.5px);
+  font-size: clamp(18.5px, 1.58vw, 20px);
+  line-height: 2.04;
 }
 .reading article .prose p {
   margin: 1.5em 0;
 }
 .reading article .prose:lang(en) {
-  line-height: 1.75;
+  font-size: clamp(18.5px, 1.55vw, 20px);
+  line-height: 1.78;
+}
+.reading article .prose:lang(en) .katex {
+  font-size: 1.02em;
+}
+.reading article .prose:lang(en) .katex-display .katex {
+  font-size: 1.12em;
+}
+.reading article .prose:lang(en) h3 {
+  font-weight: 500;
 }
 .reading article .prose h2 {
-  font-size: 1.42em;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-size: 1.4em;
+  font-weight: 500;
+  letter-spacing: 0.005em;
   margin: 2.15em 0 0.7em;
 }
 .reading article .prose h3 {
-  font-size: 1.12em;
-  font-weight: 500;
+  font-size: 1.15em;
+  font-weight: 400;
   color: var(--fg);
+  letter-spacing: 0.01em;
   margin: 1.65em 0 0.55em;
+}
+.reading article .prose strong {
+  font-weight: 500;
 }
 .reading article .prose blockquote {
   border-width: 1.5px;
@@ -172,6 +187,10 @@
 }
 .reading article .page-title {
   font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+}
+.reading article .page-title:lang(en) {
   font-weight: 400;
   letter-spacing: -0.015em;
 }
