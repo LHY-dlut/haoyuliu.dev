@@ -208,10 +208,11 @@ time {
   margin: 15px auto;
 }
 .notes {
-  max-width: 980px;
+  max-width: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 210px;
-  gap: 7%;
+  grid-template-columns: minmax(0, 680px) 210px;
+  justify-content: space-between;
+  gap: clamp(48px, 7vw, 72px);
 }
 .reading .page-title {
   margin-bottom: 12px;
@@ -223,12 +224,27 @@ aside {
   max-height: 75vh;
   overflow: auto;
   border-left: 1px solid var(--border);
-  padding-left: 22px;
+  padding-left: 20px;
   font-size: 14px;
 }
 aside a {
+  position: relative;
   display: block;
-  margin-top: 14px;
+  margin-top: 12px;
+  color: var(--fg-muted);
+}
+aside a.active {
+  font-weight: 500;
+}
+/* Thin accent tick sitting on the faint rail; stays inside the scroll box. */
+aside a.active::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 0.25em;
+  bottom: 0.25em;
+  width: 1.5px;
+  background: var(--accent);
 }
 footer {
   font-size: 14px;

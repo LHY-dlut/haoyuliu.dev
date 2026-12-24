@@ -30,9 +30,8 @@ button,
     text-decoration-color: currentColor;
   }
   .row:hover strong {
-    text-decoration: underline;
-    text-underline-offset: 6px;
-    text-decoration-thickness: 1px;
+    color: var(--accent);
+    transform: translateX(3px);
   }
   .plate:hover polyline:nth-child(21),
   .plate:hover polyline:nth-child(23) {
@@ -55,7 +54,8 @@ button,
     transition: none !important;
     scroll-behavior: auto !important;
   }
-  .heading a:hover svg {
+  .heading a:hover svg,
+  .row:hover strong {
     transform: none;
   }
 }
