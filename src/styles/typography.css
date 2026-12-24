@@ -134,7 +134,24 @@
   border-left: 2px solid var(--border);
 }
 .reading article .meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
   font: italic 16px/1.5 var(--font-serif);
+}
+.pdf-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--accent);
+  font: 14px/1.5 var(--font-sans);
+  white-space: nowrap;
+}
+.pdf-download:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .reading article .page-title {
   font-size: clamp(30px, 3.5vw, 46px);

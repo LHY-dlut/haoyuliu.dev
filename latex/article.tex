@@ -1,0 +1,27 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,fontspec,xeCJK,xcolor,fancyhdr,hyperref}
+\setmainfont{TeX Gyre Pagella}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+\definecolor{clay}{HTML}{963D2A}
+\hypersetup{pdftitle={$title$},pdfauthor={Haoyu Liu},colorlinks=true,urlcolor=clay}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textit{Haoyu Liu}}
+\rhead{\textcolor{clay}{haoyuliu.me}}
+\cfoot{\thepage}
+\setcounter{secnumdepth}{0}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\begin{document}
+{\LARGE\bfseries\raggedright\hyphenpenalty=10000 $title$\par}
+{\color{clay}\small $author$ \quad $date$ $if(series)$\quad / \quad $series$$endif$\par}
+\vspace{.6em}
+$if(series)$
+\renewcommand{\baselinestretch}{1.13}\selectfont
+$else$
+\renewcommand{\baselinestretch}{1.5}\large
+$endif$
+$body$
+\end{document}
