@@ -103,3 +103,39 @@
 [data-theme='dark'] .astro-code span {
   color: var(--shiki-dark) !important;
 }
+
+.reading article .prose {
+  font: clamp(17px, 1.45vw, 19px)/1.95 var(--font-serif);
+  hanging-punctuation: first allow-end;
+}
+.reading:not(.notes) article .prose {
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 2.05;
+}
+.reading article .prose:lang(en) {
+  line-height: 1.75;
+}
+.reading article .prose h2 {
+  font-weight: normal;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.38em;
+}
+.reading article .prose h3 {
+  font-size: 1.12em;
+}
+.reading article .prose blockquote {
+  border-width: 1px;
+}
+.reading article .prose code {
+  font-size: 0.85em;
+}
+.reading article .prose pre {
+  border: 0;
+  border-left: 2px solid var(--border);
+}
+.reading article .meta {
+  font: italic 16px/1.5 var(--font-serif);
+}
+.reading article .page-title {
+  font-size: clamp(30px, 3.5vw, 46px);
+}

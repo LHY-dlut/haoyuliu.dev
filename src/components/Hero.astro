@@ -1,226 +1,135 @@
 ---
 import type { Lang } from '../config/site';
 import { github } from '../config/site';
-import Icon from './Icon.astro';
+import { posts, postUrl } from '../lib/posts';
 interface Props {
   lang: Lang;
   title: string;
   subtitle: string;
 }
 const { lang, title, subtitle } = Astro.props;
-let seed = 187;
-function rand() {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-}
-function ridge(heights: number[]) {
-  const points: number[] = [];
-  function split(a: number, b: number, width: number) {
-    if (width === 1) {
-      points.push(Math.round(a));
-      return;
-    }
-    const mid = (a + b) / 2 + (rand() - 0.5) * width * 0.4;
-    split(a, mid, width / 2);
-    split(mid, b, width / 2);
-  }
-  heights.slice(1).forEach((b, i) => split(heights[i], b, 64));
-  return 'M0 340 L' + points.map((y, i) => i + ',' + y).join(' ') + ' V340Z';
-}
-const hills = [
-  [240, 215, 196, 210, 148, 160, 142, 118, 101, 143, 120, 156, 179, 173, 152, 137, 111, 125, 102],
-  [266, 245, 218, 239, 190, 180, 161, 172, 145, 131, 157, 179, 199, 188, 169, 154, 145, 124, 110],
-  [292, 270, 250, 240, 196, 174, 161, 187, 178, 161, 184, 199, 216, 212, 188, 179, 154, 163, 145],
-];
-// Group the engraved wave strokes to keep the static SVG small.
-function ripples(reflection: boolean) {
-  return Array.from({ length: reflection ? 75 : 190 }, () => {
-    const y = Math.floor(rand() * 118);
-    const x = reflection ? 812 + (rand() - 0.5) * (35 + y) : 410 + rand() * 742;
-    return (
-      'M' + Math.round(x) + ' ' + (y + 222) + 'h' + Math.round(3 + rand() * (reflection ? 25 : 62))
-    );
-  }).join('');
-}
+const zh = lang === 'zh';
+const article = (await posts(lang)).find(
+  (p) => p.collection === 'notes' && p.data.translationKey === 'gaussian',
+);
+// Parallel sections through a standard bivariate normal density, back to front.
+const sections = Array.from({ length: 43 }, (_, i) => {
+  const y = (i - 21) / 7;
+  const points = Array.from({ length: 85 }, (_, j) => {
+    const x = (j - 42) / 14;
+    const z = Math.exp(-(x * x + y * y) / 2);
+    return Math.round(220 + x * 53 - y * 16) + ',' + (171 + y * 15 + x * 4 - 137 * z).toFixed(1);
+  });
+  return points.join(' ');
+});
 ---
 
-<section class="hero">
-  <svg class="art" viewBox="0 0 1152 340" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-    <defs>
-      <linearGradient id="mist">
-        <stop stop-color="var(--sky)" offset=".28" />
-        <stop stop-color="var(--sky)" stop-opacity="0" offset=".65" />
-      </linearGradient>
-      <linearGradient id="air" x2="0" y2="1">
-        <stop stop-color="var(--air)" />
-        <stop offset=".54" stop-color="var(--horizon)" />
-        <stop offset="1" stop-color="#b7ccd1" />
-      </linearGradient>
-      <linearGradient id="sea" x2="0" y2="1">
-        <stop stop-color="#92b5bf" />
-        <stop offset="1" stop-color="#306177" />
-      </linearGradient>
-      <filter id="grain">
-        <feTurbulence baseFrequency=".52" numOctaves="3" stitchTiles="stitch" />
-      </filter>
-    </defs>
-    <rect width="100%" height="100%" fill="url(#air)" />
-    <circle cx="814" cy="115" r="46" fill="var(--sun)" />
-    {hills.map((h, i) => (
-      <path d={ridge(h)} fill={['#a8bec2', '#7497a6', '#456d82'][i]} />
-    ))}
-    <path
-      d="M696 81q7 0 10 5 2-7 10-9m-44 22q5 0 7 3 2-5 7-6m40-30q4-1 7 2 2-4 6-5"
-      fill="none"
-      stroke="var(--birds)"
-      stroke-width="2"
-      stroke-linecap="round"
-    />
-
-    <rect y="220" width="1152" height="120" fill="url(#sea)" />
-    <path d={ripples(false)} stroke="#eaf5ee" opacity=".34" />
-    <path d={ripples(true)} stroke="#ffe2ab" stroke-width="1.6" opacity=".8" />
-    <g fill="#1e4050">
-      <path d="M893 283l18-5 18-18 22-4 16-23 21-4 17-14 22 3 19-11 35 6 33-15 42-7v99z" />
-      <path
-        fill="#376071"
-        d="M946 256l22-23 21-3 15-15 21 3-18 14-12-1-27 22zM1021 261l20-34 37-11 27 2-32 11-20 22z"
-      />
-      <path d="M828 315l47-5 23-9 38-4 30-21 41-6 13-10 60-8 22-13 54-7v112H763z" />
-      <path d="M970 227v-25h54v25z" fill="#f7e8cf" />
-      <path d="M965 204l10-11h43l10 11z" fill="#a44831" />
-      <path d="M977 211h6v8h-6zm12 0h6v8h-6z" />
-      <path d="M1001 222l9-84h19l9 84z" fill="#fff1d8" />
-      <path d="M1020 138h9l9 84h-17z" fill="#acb8b2" />
-      <path d="M1007 164h25l2 20h-29z" fill="#b84f33" />
-      <path d="M1003 134h33l-6 9h-21zm5-3v-17h23v17zM1004 114l15-11 16 11z" />
-      <path d="M1011 117h17v11h-17z" fill="#ffda85" />
-      <path
-        stroke="#203c46"
-        stroke-width="2"
-        d="M1019 105v-10m0 21v14m-16 5v-9h33v9m-23 16v7m0 37v8"
-      />
-      <path d="M1015 222v-13q5-7 10 0v13z" />
-      <path d="M729 258h31l-6 5h-19z" />
-      <path d="M745 221v34h-15zM748 232l10 23h-10z" fill="#fff4d9" />
-    </g>
-    <rect width="100%" height="100%" fill="url(#mist)" />
-    <rect
-      width="100%"
-      height="100%"
-      filter="url(#grain)"
-      opacity=".14"
-      style="mix-blend-mode:multiply"
-    />
-  </svg>
-  <div class="intro">
+<div class="cover">
+  <div class="author">
     <h1>
-      {title} <span>{lang === 'zh' ? 'Haoyu Liu' : '刘浩宇'}</span>
+      {title}
+      <span aria-hidden="true">{zh ? '。' : '.'}</span>
     </h1>
     <p>{subtitle}</p>
-    <div class="links">
+    <div class="byline">
+      <a href={'/' + lang + '/about/'}>{zh ? '关于我' : 'About me'}</a>
       <a href={github}>
-        <Icon name="github" />
-        GitHub ↗
-      </a>
-      <a href={'/' + lang + '/about/'}>
-        {lang === 'zh' ? '关于我' : 'About me'}
-        <Icon name="arrow" />
+        GitHub <span aria-hidden="true">↗</span>
       </a>
     </div>
   </div>
-</section>
+  <a class="plate" href={article ? postUrl(article) : '/' + lang + '/notes/'}>
+    <svg viewBox="0 0 440 246" aria-hidden="true">
+      {sections.map((points, i) => (
+        <polyline
+          points={points}
+          stroke={i === 21 ? 'var(--accent)' : 'currentColor'}
+          stroke-width={i === 21 ? 2.5 : 1.05}
+          fill="var(--bg)"
+        />
+      ))}
+      <path d="M220 32L287 13h30" fill="none" stroke="var(--accent)" stroke-width=".9" />
+      <circle cx="220" cy="34" r="3.3" fill="var(--accent)" />
+      <text
+        x="322"
+        y="18"
+        fill="var(--accent)"
+        font-size="16"
+        font-family="Georgia,serif"
+        font-style="italic"
+      >
+        1 / 2π
+      </text>
+    </svg>
+    <span>
+      <i>Fig. 1</i>
+      {zh ? '二维高斯分布' : 'Bivariate normal density'}
+    </span>
+  </a>
+</div>
 <style>
-  .hero {
-    --sky: #f1efe6;
-    --air: #b4d2dc;
-    --horizon: #ffeed1;
-    --sun: #ed8858;
-    --birds: #385669;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--sky);
-  }
-  .art {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: -1;
-  }
-  .intro {
-    padding: clamp(32px, 5vw, 60px);
-    max-width: 555px;
+  .cover {
+    display: grid;
+    grid-template-columns: 1fr 46%;
+    align-items: center;
+    padding: 60px 0 68px;
+    gap: 4%;
   }
   h1 {
-    font-size: clamp(36px, 4vw, 48px);
-    font-family: var(--font-serif);
-    font-weight: 700;
-    letter-spacing: 0.035em;
-    line-height: 1.25;
+    font: normal clamp(52px, 6vw, 78px)/1.16 var(--font-serif);
+    letter-spacing: -0.045em;
   }
-  span {
-    font: italic 23px var(--font-serif);
-    letter-spacing: 0;
-    color: var(--fg-muted);
-    margin-left: 6px;
+  h1:lang(zh) {
+    letter-spacing: 0.05em;
+  }
+  h1 span,
+  .plate i {
+    color: var(--accent);
   }
   p {
-    margin: 18px 0 26px;
-    line-height: 1.95;
-    max-width: 395px;
-    text-wrap: balance;
+    max-width: 23em;
+    margin: 24px 0;
+    font: 18px/1.95 var(--font-serif);
+    text-wrap: pretty;
   }
-  .links,
-  a {
+  .byline {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 550;
-  }
-  .links {
     gap: 26px;
-    a {
-      min-height: 38px;
-    }
+    font: 16px/1.8 var(--font-serif);
   }
-  :global([data-theme='dark']) .hero {
-    --sky: #15232c;
-    --air: #183953;
-    --horizon: #bc8372;
-    --sun: #fff2ce;
-    --birds: #eff2ee;
+  .byline a {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-color: var(--border);
   }
-  :global([data-theme='dark']) .art {
-    opacity: 0.82;
+  .plate {
+    text-align: center;
+    font: 14px var(--font-serif);
+    display: block;
   }
-  @media (max-width: 950px) {
-    .art {
-      mask-image: linear-gradient(to right, transparent 38%, black 78%);
-    }
-    .intro {
-      max-width: 52%;
-    }
+  .plate i {
+    margin-right: 12px;
   }
-  @media (max-width: 700px) {
-    .intro {
-      max-width: none;
-      padding: 28px 24px clamp(183px, 40vw, 235px);
-    }
-    .art {
-      height: clamp(195px, 42vw, 245px);
-      top: auto;
-      mask-image: linear-gradient(transparent, black 38%);
-    }
-    span {
-      font-size: 19px;
+  .plate svg {
+    display: block;
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 720px) {
+    .cover {
+      grid-template-columns: 1fr;
+      gap: 30px;
+      padding: 32px 0 35px;
     }
     p {
-      font-size: 15px;
-      margin: 12px 0 18px;
+      font-size: 17px;
+      line-height: 1.8;
+      margin: 13px 0;
+    }
+    .plate {
+      width: min(88%, 340px);
+      margin: auto;
+      font-size: 13px;
     }
   }
 </style>
