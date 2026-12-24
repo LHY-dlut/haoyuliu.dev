@@ -7,9 +7,13 @@ button,
 .row strong,
 .byline a,
 .plate polyline,
+.strip img,
+.pdf-download,
 .heading a svg {
   transition:
     color var(--duration-fast),
+    background-color var(--duration-fast),
+    border-color var(--duration-fast),
     text-decoration-color var(--duration-fast),
     transform var(--duration-fast) var(--ease-out);
 }
@@ -33,6 +37,9 @@ button,
   .plate:hover polyline:nth-child(21),
   .plate:hover polyline:nth-child(23) {
     color: var(--accent);
+  }
+  .strip a:hover img {
+    transform: scale(1.025);
   }
   .heading a:hover svg {
     transform: translateX(4px);

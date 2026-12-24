@@ -12,7 +12,7 @@ series: Probability and statistics
 For a normal variable $X$, the mean $\mu$ locates the center of the curve. The standard deviation $\sigma$ controls its width.
 
 $$
-p(x)=\frac{1}{\sqrt{2\pi}\sigma}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
+p(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
 $$
 
 ### Computing a density in Python

@@ -66,7 +66,11 @@ const path = Astro.url.pathname,
           <button id="find" aria-label={search}>
             <Icon name="search" />
           </button>
-          <a href={alternate ?? path.replace('/' + lang + '/', '/' + other + '/')} hreflang={other}>
+          <a
+            href={alternate ?? path.replace('/' + lang + '/', '/' + other + '/')}
+            hreflang={other}
+            lang={other}
+          >
             {zh ? 'EN' : '中文'}
           </a>
           <button id="theme" aria-label={zh ? '切换主题' : 'Toggle theme'}>

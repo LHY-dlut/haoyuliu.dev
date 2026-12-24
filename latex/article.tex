@@ -1,27 +1,50 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=25mm,headheight=15pt]{geometry}
-\usepackage{amsmath,amssymb,fontspec,xeCJK,xcolor,fancyhdr,hyperref}
+\usepackage[top=28mm,bottom=28mm,left=28mm,right=28mm,headheight=15pt,headsep=10mm]{geometry}
+\usepackage{amsmath,amssymb,fontspec,xeCJK,xcolor,fancyhdr,titlesec,etoolbox,hyperref}
+\usepackage[breakable]{tcolorbox}
 \setmainfont{TeX Gyre Pagella}
+\setmonofont[Scale=0.86]{Latin Modern Mono}
 \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-\definecolor{clay}{HTML}{963D2A}
-\hypersetup{pdftitle={$title$},pdfauthor={Haoyu Liu},colorlinks=true,urlcolor=clay}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rulegray}{HTML}{CFC7BA}
+\definecolor{paperbg}{HTML}{F5F2EB}
+\definecolor{clay}{HTML}{9D3C27}
+\color{ink}
+\hypersetup{pdftitle={$title$},pdfauthor={Haoyu Liu},colorlinks=true,urlcolor=clay,linkcolor=clay}
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{\textit{Haoyu Liu}}
-\rhead{\textcolor{clay}{haoyuliu.me}}
-\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\lhead{\small\color{muted}\textit{Haoyu Liu}}
+\rhead{\small\color{clay}haoyuliu.me}
+\cfoot{\small\color{muted}\thepage}
 \setcounter{secnumdepth}{0}
+\titleformat{\section}{\fontsize{15}{21}\selectfont\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.75em}{0.55em}
+\titleformat{\subsection}{\fontsize{13.5}{19}\selectfont\bfseries\color{ink}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1.6em}{0.45em}
+\titleformat{\subsubsection}{\fontsize{11}{16}\selectfont\bfseries\color{muted}}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{1.15em}{0.3em}
+\BeforeBeginEnvironment{verbatim}{%
+  \begin{tcolorbox}[breakable,colback=paperbg,colframe=rulegray,boxrule=0pt,leftrule=1.8pt,arc=1pt,left=10pt,right=10pt,top=6pt,bottom=6pt,before skip=0.9em,after skip=0.9em]%
+  \linespread{1.22}\selectfont\small%
+}
+\AfterEndEnvironment{verbatim}{\end{tcolorbox}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{.55em}
+\setlength{\parskip}{.6em}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \begin{document}
-{\LARGE\bfseries\raggedright\hyphenpenalty=10000 $title$\par}
-{\color{clay}\small $author$ \quad $date$ $if(series)$\quad / \quad $series$$endif$\par}
-\vspace{.6em}
+{\fontsize{21}{29}\selectfont\bfseries\raggedright\hyphenpenalty=10000 $title$\par}
+\vspace{.35em}
+{\small\color{muted}$author$\enspace\textperiodcentered\enspace$date$$if(series)$\enspace\textperiodcentered\enspace{\color{clay}$series$}$endif$\par}
+\vspace{.65em}
+{\color{rulegray}\hrule height 0.45pt}
+\vspace{1.2em}
 $if(series)$
-\renewcommand{\baselinestretch}{1.13}\selectfont
+\linespread{1.38}\selectfont
 $else$
-\renewcommand{\baselinestretch}{1.5}\large
+\linespread{1.55}\selectfont\normalsize
 $endif$
 $body$
 \end{document}

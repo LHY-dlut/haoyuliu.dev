@@ -12,7 +12,7 @@ series: 概率与统计
 把每天等车的时间记下来，先看平均值，再看每次偏离平均值有多远。对正态变量 $X$，均值 $\mu$ 决定曲线中心，标准差 $\sigma$ 决定曲线的宽度。
 
 $$
-p(x)=\frac{1}{\sqrt{2\pi}\sigma}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
+p(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\left(-\frac{(x-\mu)^2}{2\sigma^2}\right)
 $$
 
 ### 用 Python 计算密度

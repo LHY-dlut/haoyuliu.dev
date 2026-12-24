@@ -27,8 +27,7 @@ const sections = Array.from({ length: 43 }, (_, i) => {
 <div class="cover">
   <div class="author">
     <h1>
-      {title}
-      <span aria-hidden="true">{zh ? '。' : '.'}</span>
+      {title}<span aria-hidden="true">{zh ? '。' : '.'}</span>
     </h1>
     <p>{subtitle}</p>
     <div class="byline">
@@ -44,22 +43,24 @@ const sections = Array.from({ length: 43 }, (_, i) => {
         <polyline
           points={points}
           stroke={i === 21 ? 'var(--accent)' : 'currentColor'}
-          stroke-width={i === 21 ? 2.5 : 1.05}
+          stroke-opacity={i === 21 ? 1 : 0.72}
+          stroke-width={i === 21 ? 2.1 : 0.95}
           fill="var(--bg)"
         />
       ))}
-      <path d="M220 32L287 13h30" fill="none" stroke="var(--accent)" stroke-width=".9" />
-      <circle cx="220" cy="34" r="3.3" fill="var(--accent)" />
-      <text
-        x="322"
-        y="18"
+      <path d="M220 32L287 18h30" fill="none" stroke="var(--accent)" stroke-width=".9" />
+      <circle cx="220" cy="34" r="3.2" fill="var(--accent)" />
+      <g
         fill="var(--accent)"
-        font-size="16"
-        font-family="Georgia,serif"
+        font-size="14"
+        font-family="Palatino Linotype, Palatino, Georgia, serif"
         font-style="italic"
+        text-anchor="middle"
       >
-        1 / 2π
-      </text>
+        <text x="336" y="13">1</text>
+        <line x1="323" y1="18" x2="349" y2="18" stroke="var(--accent)" stroke-width=".9" />
+        <text x="336" y="32">2π</text>
+      </g>
     </svg>
     <span>
       <i>Fig. 1</i>
@@ -72,43 +73,55 @@ const sections = Array.from({ length: 43 }, (_, i) => {
     display: grid;
     grid-template-columns: 1fr 46%;
     align-items: center;
-    padding: 60px 0 68px;
+    padding: 58px 0 64px;
     gap: 4%;
   }
   h1 {
-    font: normal clamp(52px, 6vw, 78px)/1.16 var(--font-serif);
-    letter-spacing: -0.045em;
+    font: normal clamp(50px, 5.6vw, 72px)/1.18 var(--font-serif);
+    letter-spacing: -0.03em;
   }
   h1:lang(zh) {
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
   }
   h1 span,
   .plate i {
     color: var(--accent);
   }
+  h1:lang(zh) span {
+    display: inline-block;
+    letter-spacing: 0;
+    margin-left: -0.04em;
+    font-size: 0.78em;
+  }
   p {
-    max-width: 23em;
-    margin: 24px 0;
-    font: 18px/1.95 var(--font-serif);
+    max-width: 24em;
+    margin: 22px 0 24px;
+    font: 17.5px/1.95 var(--font-serif);
     text-wrap: pretty;
   }
   .byline {
     display: flex;
     gap: 26px;
-    font: 16px/1.8 var(--font-serif);
+    font: 15.5px/1.8 var(--font-serif);
   }
   .byline a {
     text-decoration: underline;
     text-underline-offset: 6px;
     text-decoration-color: var(--border);
   }
+  .byline a span {
+    display: inline-block;
+    margin-left: 2px;
+    text-decoration: none;
+  }
   .plate {
     text-align: center;
-    font: 14px var(--font-serif);
+    font: 13.5px var(--font-serif);
+    color: var(--fg-muted);
     display: block;
   }
   .plate i {
-    margin-right: 12px;
+    margin-right: 8px;
   }
   .plate svg {
     display: block;
@@ -118,16 +131,16 @@ const sections = Array.from({ length: 43 }, (_, i) => {
   @media (max-width: 720px) {
     .cover {
       grid-template-columns: 1fr;
-      gap: 30px;
-      padding: 32px 0 35px;
+      gap: 28px;
+      padding: 30px 0 34px;
     }
     p {
-      font-size: 17px;
-      line-height: 1.8;
-      margin: 13px 0;
+      font-size: 16.5px;
+      line-height: 1.85;
+      margin: 14px 0 18px;
     }
     .plate {
-      width: min(88%, 340px);
+      width: min(92%, 340px);
       margin: auto;
       font-size: 13px;
     }
