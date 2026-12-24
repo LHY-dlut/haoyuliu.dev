@@ -171,6 +171,12 @@ main .row strong {
   border-radius: 2px;
   display: block;
 }
+[data-theme='dark'] .plate polyline[stroke-opacity='0.72'] {
+  stroke-opacity: 0.48;
+}
+[data-theme='dark'] :is(.strip, .photos) img {
+  filter: brightness(0.9);
+}
 dialog {
   border: 1px solid var(--rule);
 }

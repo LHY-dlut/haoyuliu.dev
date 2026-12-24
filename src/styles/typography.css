@@ -120,11 +120,12 @@
 .reading article .prose h2 {
   font-size: 1.42em;
   font-weight: 600;
+  letter-spacing: -0.005em;
   margin: 2.15em 0 0.7em;
 }
 .reading article .prose h3 {
   font-size: 1.12em;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--fg);
   margin: 1.65em 0 0.55em;
 }
@@ -170,9 +171,9 @@
   background: var(--accent-soft);
 }
 .reading article .page-title {
-  font-size: clamp(28px, 3.4vw, 42px);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
 .reading > article > a {
   font: 13.5px var(--font-ui);
@@ -181,7 +182,7 @@
 }
 @media (max-width: 600px) {
   .reading article .prose pre {
-    font-size: 0.78em;
-    padding: 13px 14px;
+    font-size: 12px;
+    padding: 12px 14px;
   }
 }

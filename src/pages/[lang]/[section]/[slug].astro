@@ -48,7 +48,7 @@ const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
       <a href={'/' + lang + '/' + post.collection + '/'}>← {labels[lang][post.collection]}</a>
       <h1 class="page-title">{title}</h1>
       <p class="meta">
-        <span>{date.toISOString().slice(0, 10)} {series && ' · ' + series}</span>
+        <span>{date.toISOString().slice(0, 10).replaceAll('-', '.')} {series && ' · ' + series}</span>
         {pdf && (
           <a class="pdf-download" href={pdf} download={downloadName} data-astro-reload data-pagefind-ignore>
             <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
@@ -67,11 +67,13 @@ const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
     {notes && (
       <aside data-pagefind-ignore>
         <b>{lang === 'zh' ? '目录' : 'On this page'}</b>
-        {headings.map((h) => (
-          <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
-            {h.text}
-          </a>
-        ))}
+        <div class="toc">
+          {headings.map((h) => (
+            <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
+              {h.text}
+            </a>
+          ))}
+        </div>
       </aside>
     )}
   </div>

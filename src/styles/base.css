@@ -223,9 +223,12 @@ aside {
   align-self: start;
   max-height: 75vh;
   overflow: auto;
+  font-size: 14px;
+}
+/* Rail wraps only the link list, not the heading. */
+.toc {
   border-left: 1px solid var(--border);
   padding-left: 20px;
-  font-size: 14px;
 }
 aside a {
   position: relative;
