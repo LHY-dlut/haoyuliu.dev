@@ -38,7 +38,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 body .wrap {
-  width: min(1140px, 90%);
+  width: min(1280px, 90%);
 }
 /* Header: no full-width rule, whitespace carries the separation. */
 body header {
@@ -255,7 +255,7 @@ main .projects article div,
   font-size: 13.5px;
 }
 main .about {
-  max-width: 44em;
+  max-width: 48em;
   font: 18px/1.85 var(--font-serif);
 }
 body footer.wrap {
