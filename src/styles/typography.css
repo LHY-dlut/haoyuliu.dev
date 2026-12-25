@@ -10,7 +10,7 @@
   letter-spacing: 0.025em;
 }
 .reading:not(.notes) {
-  max-width: 680px;
+  max-width: 780px;
 }
 .reading .page-title {
   text-wrap: balance;
