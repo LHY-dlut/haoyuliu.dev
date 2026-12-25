@@ -137,6 +137,9 @@ const tocLabel = zh ? '目录' : 'On this page';
       <path d="M10 17V4m-5 5 5-5 5 5" />
     </svg>
   </button>
+  <dialog id="zoom" aria-label={zh ? '查看大图' : 'Image preview'}>
+    <img alt="" />
+  </dialog>
 </Base>
 <script>
   document.addEventListener('astro:page-load', () => {
@@ -154,6 +157,8 @@ const tocLabel = zh ? '目录' : 'On this page';
     prose.querySelectorAll('pre').forEach((pre) => {
       const box = document.createElement('div');
       box.className = 'code';
+      const lang = pre.dataset.language;
+      if (lang && !['plaintext', 'text', 'txt'].includes(lang)) box.dataset.lang = lang;
       pre.before(box);
       box.append(pre);
       const b = document.createElement('button');
@@ -170,6 +175,27 @@ const tocLabel = zh ? '目录' : 'On this page';
         setTimeout(() => (b.textContent = label), 1600);
       };
       box.append(b);
+    });
+
+    // Article images open larger in a modal; any click or Esc closes it.
+    const zoom = document.querySelector<HTMLDialogElement>('#zoom')!;
+    const big = zoom.querySelector('img')!;
+    zoom.onclick = () => zoom.close();
+    prose.querySelectorAll<HTMLImageElement>('img:not(a img)').forEach((img) => {
+      const open = () => {
+        big.src = img.currentSrc || img.src;
+        big.alt = img.alt;
+        zoom.showModal();
+      };
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.onclick = open;
+      img.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      };
     });
 
     // Edge fade hints on horizontally scrollable formulas.
