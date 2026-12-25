@@ -17,6 +17,10 @@ export async function getStaticPaths() {
     if (keys.has(key)) throw Error('Duplicate translation: ' + key);
     keys.add(key);
     const other = lang === 'zh' ? 'en' : 'zh';
+    // `all` is newest first: the older sibling is "previous", the newer one "next".
+    const siblings = all.filter((p) => p.collection === section && p.data.lang === lang);
+    const i = siblings.indexOf(post);
+    const link = (p?: (typeof all)[number]) => p && { title: p.data.title, url: postUrl(p) };
     const translated = all.find(
       (p) =>
         p.collection === section &&
@@ -31,15 +35,18 @@ export async function getStaticPaths() {
           ? postUrl(translated)
           : '/' + other + '/' + section + '/untranslated/',
         hasTranslation: Boolean(translated),
+        prev: link(siblings[i + 1]),
+        next: link(siblings[i - 1]),
       },
     };
   });
 }
-const { post, alternate, hasTranslation } = Astro.props;
+const { post, alternate, hasTranslation, prev, next } = Astro.props;
 const { lang, title, date, series } = post.data;
 const { Content, headings } = await render(post);
 const zh = lang === 'zh';
 const notes = post.collection === 'notes';
+const toc = notes && headings.length > 0;
 const pdf = articlePdf(post.collection, lang, Astro.params.slug);
 const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
 // ~400 CJK chars or ~220 Latin words per minute.
@@ -78,7 +85,7 @@ const tocLabel = zh ? '目录' : 'On this page';
           </a>
         )}
       </p>
-      {notes && headings.length > 0 && (
+      {toc && (
         <details class="toc-inline" data-pagefind-ignore>
           <summary>{tocLabel}</summary>
           <div class="toc">
@@ -93,9 +100,25 @@ const tocLabel = zh ? '目录' : 'On this page';
       <div class="prose" data-copy={zh ? '复制' : 'Copy'} data-copied={zh ? '已复制' : 'Copied'}>
         <Content />
       </div>
+      {(prev || next) && (
+        <nav class="pager" aria-label={zh ? '继续阅读' : 'Continue reading'} data-pagefind-ignore>
+          {prev && (
+            <a href={prev.url} rel="prev">
+              <span>{zh ? '上一篇' : 'Previous'}</span>
+              {prev.title}
+            </a>
+          )}
+          {next && (
+            <a class="next" href={next.url} rel="next">
+              <span>{zh ? '下一篇' : 'Next'}</span>
+              {next.title}
+            </a>
+          )}
+        </nav>
+      )}
       <Giscus lang={lang} />
     </article>
-    {notes && (
+    {toc && (
       <aside data-pagefind-ignore>
         <b>{tocLabel}</b>
         <div class="toc">
@@ -161,7 +184,7 @@ const tocLabel = zh ? '目录' : 'On this page';
     fade();
     document.fonts?.ready.then(fade);
 
-    // Back-to-top (shown on small screens via CSS).
+    // Back-to-top, revealed after scrolling past the opening.
     const top = document.querySelector<HTMLButtonElement>('.to-top')!;
     top.onclick = () =>
       scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

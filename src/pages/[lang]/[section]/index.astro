@@ -23,7 +23,7 @@ const descriptions = {
 <Base lang={lang} title={l[section]} description={descriptions[section]} index={section !== 'notes' && section !== 'essays'}>
   <h1 class="page-title">{l[section]}</h1>
   {(section === 'notes' || section === 'essays') && (
-    <Rows items={(await posts(lang)).filter((p) => p.collection === section)} />
+    <Rows items={(await posts(lang)).filter((p) => p.collection === section)} detail />
   )}
   {section === 'projects' && (
     <div class="projects">
@@ -34,7 +34,8 @@ const descriptions = {
             <h2>{p.repo}</h2>
             <p>{p[lang]}</p>
             <div>
-              <a href={github + '/' + p.repo}>GitHub ↗</a> {p.demo && <a href={p.demo}>Demo ↗</a>}
+              <a href={github + '/' + p.repo} target="_blank" rel="noopener">GitHub ↗</a>{' '}
+              {p.demo && <a href={p.demo} target="_blank" rel="noopener">Demo ↗</a>}
             </div>
           </article>
         ))}
@@ -54,7 +55,7 @@ const descriptions = {
       <h2>{zh ? '技术栈' : 'Tools'}</h2>
       <p>Python · LangGraph · LaTeX / TikZ · Astro</p>
       <h2>{zh ? '联系' : 'Contact'}</h2>
-      <a href={github}>GitHub · @LHY-dlut ↗</a>
+      <a href={github} target="_blank" rel="noopener">GitHub · @LHY-dlut ↗</a>
     </article>
   )}
 </Base>

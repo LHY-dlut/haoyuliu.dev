@@ -121,7 +121,12 @@ const pageTitle = title + ' · ' + (zh ? 'Haoyu Liu' : '刘浩宇');
           })}
         </nav>
         <div class="tools">
-          <button id="find" aria-label={search} aria-keyshortcuts="Control+K Meta+K">
+          <button
+            id="find"
+            aria-label={search}
+            title={search + ' (Ctrl+K)'}
+            aria-keyshortcuts="Control+K Meta+K"
+          >
             <Icon name="search" />
           </button>
           <a
@@ -145,7 +150,7 @@ const pageTitle = title + ' · ' + (zh ? 'Haoyu Liu' : '刘浩宇');
       <span>© {new Date().getFullYear()} Haoyu Liu</span>
       <div class="foot-links">
         <a href={'/' + lang + '/rss.xml'}>RSS</a>
-        <a href={github}>
+        <a href={github} target="_blank" rel="noopener">
           <Icon name="github" /> GitHub
         </a>
       </div>

@@ -4,18 +4,31 @@ import Icon from './Icon.astro';
 import { labels } from '../config/site';
 interface Props {
   items: Post[];
+  /** Section lists show series and summary instead of the section label. */
+  detail?: boolean;
 }
+const { items, detail = false } = Astro.props;
 ---
 
-<div class="rows">
-  {Astro.props.items.map((p) => (
+<div class:list={['rows', { detail }]}>
+  {items.map((p) => (
     <a class="row" href={postUrl(p)}>
-      <span class="category">
-        <Icon name={p.collection} />
-        {labels[p.data.lang][p.collection]}
-      </span>
+      {!detail && (
+        <span class="category">
+          <Icon name={p.collection} />
+          {labels[p.data.lang][p.collection]}
+        </span>
+      )}
       <strong>{p.data.title}</strong>
-      <time>{p.data.date.toISOString().slice(0, 10).replaceAll('-', '.')}</time>
+      <time datetime={p.data.date.toISOString().slice(0, 10)}>
+        {p.data.date.toISOString().slice(0, 10).replaceAll('-', '.')}
+      </time>
+      {detail && (
+        <p class="summary">
+          {p.data.series && <span>{p.data.series}</span>}
+          {p.data.description}
+        </p>
+      )}
       <Icon name="arrow" />
     </a>
   ))}

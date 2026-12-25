@@ -12,7 +12,13 @@ const photos = (await getCollection('gallery')).sort((a, b) => a.data.order - b.
 <div class="photos">
   {photos.map(({ data: p }) => (
     <button id={String(p.order)}>
-      <img src={imageUrl(p.file)} alt={p[lang]} />
+      <img
+        src={imageUrl(p.file)}
+        alt={p[lang]}
+        loading="lazy"
+        decoding="async"
+        style={'aspect-ratio:' + p.ratio.replace(':', '/')}
+      />
       <span>
         {p[lang]} · {p.ratio}
       </span>
