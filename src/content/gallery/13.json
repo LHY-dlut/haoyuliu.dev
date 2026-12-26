@@ -1,0 +1,35 @@
+{
+  "zh": "祝你今天开心",
+  "en": "I Hope You Have a Happy Day",
+  "order": 13,
+  "file": "happy-day.webp",
+  "preview": "thumbs/happy-day.webp",
+  "ratio": "2:3",
+  "taken": "2025-12-31T14:58:04+08:00",
+  "location": {
+    "zh": "大连 · 云顶书屋",
+    "en": "Yunding Bookhouse, Dalian"
+  },
+  "alt": {
+    "zh": "玻璃上手写的「祝你今天开心」下方，城市沿着蓝色海湾展开。",
+    "en": "The words “I hope you have a happy day” are handwritten in Chinese on a window overlooking the city and a blue bay."
+  },
+  "story": {
+    "zh": [
+      "2025 年的最后一天，一个人去了云顶书屋。",
+      "隔着玻璃看海的时候，偶然发现了窗上的一行字。",
+      "「祝你今天开心。」",
+      "也不知道是谁写下的，但那一刻，确实有被治愈到。",
+      "现在，想把这句话也送给每一个来到这里的人。",
+      "包括我自己。"
+    ],
+    "en": [
+      "On the last day of 2025, I went to Yunding Bookhouse on my own.",
+      "As I looked out at the sea, I happened to notice a line of handwriting on the window.",
+      "“I hope you have a happy day.”",
+      "I have no idea who wrote it, but in that moment, those words really did lift my spirits.",
+      "Now I’d like to pass that wish on to everyone who finds their way here.",
+      "Myself included."
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "zh": "仰头，都是圆",
+  "en": "Circles Overhead",
+  "order": 14,
+  "file": "circles-overhead.webp",
+  "preview": "thumbs/circles-overhead.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T15:53:58+08:00",
+  "location": {
+    "zh": "大连 · 云顶书屋所在大楼一层",
+    "en": "Ground floor, Yunding Bookhouse building, Dalian"
+  },
+  "alt": {
+    "zh": "深色天花板下，大小不一的暖白色环形吊灯彼此交叠。",
+    "en": "Warm white rings of light in different sizes overlap beneath a dark ceiling."
+  },
+  "story": {
+    "zh": [
+      "平时总会下意识地留意生活中的几何图形、对称性和规律。",
+      "那天在楼下，抬头看到这一组吊灯。大小不一的圆环，彼此交错，却有着一种很舒服的秩序感。",
+      "学了这么多年数学，偶尔也会在生活里遇见一道喜欢的几何题。"
+    ],
+    "en": [
+      "Without even thinking about it, I find myself noticing shapes, symmetry and patterns in everyday life.",
+      "Downstairs that day, I looked up at these pendant lights. There was something restful about the way the rings of different sizes overlapped.",
+      "After all these years of studying math, I still find the occasional geometry problem I love out in the world."
+    ]
+  }
+}

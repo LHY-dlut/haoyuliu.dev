@@ -1,0 +1,31 @@
+{
+  "zh": "夜航",
+  "en": "Night Flight",
+  "order": 12,
+  "file": "night-flight.webp",
+  "preview": "thumbs/night-flight.webp",
+  "ratio": "3:2",
+  "taken": "2026-08-11T22:07:00+08:00",
+  "location": {
+    "zh": "大连 · 望渔山",
+    "en": "Mount Wangyu, Dalian"
+  },
+  "alt": {
+    "zh": "深蓝色的星空中，飞机的红绿灯轨划出一道弧线。",
+    "en": "An airplane’s red and green lights trace a curve through a deep blue sky full of stars."
+  },
+  "story": {
+    "zh": [
+      "那晚在望渔山等英仙座流星雨，相机在一旁进行着间隔拍摄。",
+      "在某一个快门打开的三十秒里，恰好有一架飞机经过，在星空中拐了个弯。",
+      "很喜欢它留下的这道弧线。",
+      "让我想起了《你的名字。》里的夜空。"
+    ],
+    "en": [
+      "That night on Mount Wangyu, I was waiting for the Perseids while my camera took photos at regular intervals beside me.",
+      "During one of those thirty-second exposures, a plane happened to fly past and bank across the stars.",
+      "I love the curve it left behind.",
+      "It reminds me of the night sky in the film Your Name."
+    ]
+  }
+}

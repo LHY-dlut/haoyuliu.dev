@@ -1,0 +1,31 @@
+{
+  "zh": "月上冬林",
+  "en": "Moon over the Winter Woods",
+  "order": 11,
+  "file": "winter-moon.webp",
+  "preview": "thumbs/winter-moon.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:30:17+08:00",
+  "location": {
+    "zh": "大连 · 金沙滩附近",
+    "en": "Near Jinshatan Beach, Dalian"
+  },
+  "alt": {
+    "zh": "一轮小小的白月亮挂在蓝天中，冬日的树梢被夕阳染成红褐色。",
+    "en": "A small pale moon hangs in a blue sky above bare treetops turned russet by the setting sun."
+  },
+  "story": {
+    "zh": [
+      "2025 年的最后一天，本来是去拍日落的。",
+      "偶然回头，发现月亮已经挂在了冬日的树梢上方。",
+      "夕阳还在给树枝染色，月亮已经出来了。",
+      "很喜欢它们短暂相伴的这一刻。"
+    ],
+    "en": [
+      "On the last day of 2025, I went out to photograph the sunset.",
+      "I happened to turn around and saw the moon hanging above the bare winter trees.",
+      "The sun was still coloring the branches, and the moon was already out.",
+      "I loved that brief moment when the two kept each other company."
+    ]
+  }
+}

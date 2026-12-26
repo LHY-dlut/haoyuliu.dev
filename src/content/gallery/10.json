@@ -1,0 +1,29 @@
+{
+  "zh": "十月的扇子",
+  "en": "October Fans",
+  "order": 10,
+  "file": "october-fans.webp",
+  "preview": "thumbs/october-fans.webp",
+  "ratio": "2:3",
+  "taken": "2025-10-31T12:57:05+08:00",
+  "location": {
+    "zh": "大连理工大学",
+    "en": "Dalian University of Technology"
+  },
+  "alt": {
+    "zh": "一枝金黄的银杏垂下，阳光照亮了扇形叶片上细密的叶脉。",
+    "en": "Sunlight traces the fine veins in the golden, fan-shaped leaves of a hanging ginkgo branch."
+  },
+  "story": {
+    "zh": [
+      "十月末，特意带上相机，在大工校园里拍银杏。",
+      "很喜欢阳光透过银杏叶时的那种通透感，连细细的叶脉都看得清。",
+      "像一把把被阳光点亮的小扇子。"
+    ],
+    "en": [
+      "At the end of October, I took my camera out just to photograph the ginkgos on campus.",
+      "I love how translucent the leaves become when the sun shines through them. You can see even the finest veins.",
+      "Little fans, each one lit by the sun."
+    ]
+  }
+}
