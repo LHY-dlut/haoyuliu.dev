@@ -1,4 +1,4 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection, reference, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { languages } from './config/site';
 const articles = (section: string) =>
@@ -14,9 +14,24 @@ const articles = (section: string) =>
     }),
   });
 const names = { zh: z.string(), en: z.string() };
+const figure = { zh: z.string().min(1), en: z.string().min(1), order: z.number().int().positive() };
 export const collections = {
   notes: articles('notes'),
   essays: articles('essays'),
+  figures: defineCollection({
+    loader: glob({ base: './src/content/figures', pattern: '*.json' }),
+    schema: z.union([
+      z.object({
+        ...figure,
+        illustration: z.enum(['gaussian', 'book']),
+        section: z.enum(['notes', 'essays']),
+        translationKey: z.string().min(1),
+      }),
+      z.object({ ...figure, gallery: reference('gallery') }),
+      // Standalone images in public/images/figures with a language-relative link.
+      z.object({ ...figure, file: z.string().min(1), href: z.string().startsWith('/') }),
+    ]),
+  }),
   projects: defineCollection({
     loader: glob({ base: './src/content/projects', pattern: '*.json' }),
     schema: z.object({

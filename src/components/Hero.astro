@@ -1,7 +1,7 @@
 ---
 import type { Lang } from '../config/site';
 import { github } from '../config/site';
-import { posts, postUrl } from '../lib/posts';
+import RandomFigure from './RandomFigure.astro';
 interface Props {
   lang: Lang;
   title: string;
@@ -9,19 +9,6 @@ interface Props {
 }
 const { lang, title, subtitle } = Astro.props;
 const zh = lang === 'zh';
-const article = (await posts(lang)).find(
-  (p) => p.collection === 'notes' && p.data.translationKey === 'gaussian',
-);
-// Parallel sections through a standard bivariate normal density, back to front.
-const sections = Array.from({ length: 43 }, (_, i) => {
-  const y = (i - 21) / 7;
-  const points = Array.from({ length: 85 }, (_, j) => {
-    const x = (j - 42) / 14;
-    const z = Math.exp(-(x * x + y * y) / 2);
-    return Math.round(220 + x * 53 - y * 16) + ',' + (171 + y * 15 + x * 4 - 137 * z).toFixed(1);
-  });
-  return points.join(' ');
-});
 ---
 
 <div class="cover">
@@ -37,36 +24,7 @@ const sections = Array.from({ length: 43 }, (_, i) => {
       </a>
     </div>
   </div>
-  <a class="plate" href={article ? postUrl(article) : '/' + lang + '/notes/'}>
-    <svg viewBox="0 0 440 246" aria-hidden="true">
-      {sections.map((points, i) => (
-        <polyline
-          points={points}
-          stroke={i === 21 ? 'var(--accent)' : 'currentColor'}
-          stroke-opacity={i === 21 ? 1 : 0.72}
-          stroke-width={i === 21 ? 2.1 : 0.95}
-          fill="var(--bg)"
-        />
-      ))}
-      <path d="M220 32L287 18h30" fill="none" stroke="var(--accent)" stroke-width=".9" />
-      <circle cx="220" cy="34" r="3.2" fill="var(--accent)" />
-      <g
-        fill="var(--accent)"
-        font-size="14.5"
-        font-family="'EB Garamond', Georgia, serif"
-        font-style="italic"
-        text-anchor="middle"
-      >
-        <text x="336" y="13">1</text>
-        <line x1="323" y1="18" x2="349" y2="18" stroke="var(--accent)" stroke-width=".9" />
-        <text x="336" y="32">2π</text>
-      </g>
-    </svg>
-    <span>
-      <i>Fig. 1</i>
-      {zh ? '二维高斯分布' : 'Bivariate normal density'}
-    </span>
-  </a>
+  <RandomFigure lang={lang} />
 </div>
 <style>
   .cover {
@@ -86,8 +44,7 @@ const sections = Array.from({ length: 43 }, (_, i) => {
   h1:lang(zh) {
     letter-spacing: 0.05em;
   }
-  h1 span,
-  .plate i {
+  h1 span {
     color: var(--accent);
   }
   h1:lang(zh) span {
@@ -117,20 +74,6 @@ const sections = Array.from({ length: 43 }, (_, i) => {
     margin-left: 2px;
     text-decoration: none;
   }
-  .plate {
-    text-align: center;
-    font: 13px var(--font-ui);
-    color: var(--fg-muted);
-    display: block;
-  }
-  .plate i {
-    margin-right: 8px;
-  }
-  .plate svg {
-    display: block;
-    width: 100%;
-    margin-bottom: 8px;
-  }
   @media (max-width: 720px) {
     .cover {
       grid-template-columns: 1fr;
@@ -141,11 +84,6 @@ const sections = Array.from({ length: 43 }, (_, i) => {
       font-size: 16.5px;
       line-height: 1.85;
       margin: 14px 0 18px;
-    }
-    .plate {
-      width: min(92%, 340px);
-      margin: auto;
-      font-size: 13px;
     }
   }
 </style>

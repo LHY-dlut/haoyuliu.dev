@@ -1,0 +1,8 @@
+{
+  "order": 1,
+  "zh": "二维高斯分布",
+  "en": "Bivariate normal density",
+  "illustration": "gaussian",
+  "section": "notes",
+  "translationKey": "gaussian"
+}

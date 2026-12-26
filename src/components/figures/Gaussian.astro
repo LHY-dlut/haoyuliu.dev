@@ -1,0 +1,37 @@
+---
+// Parallel sections through a standard bivariate normal density, back to front.
+const sections = Array.from({ length: 43 }, (_, i) => {
+  const y = (i - 21) / 7;
+  const points = Array.from({ length: 85 }, (_, j) => {
+    const x = (j - 42) / 14;
+    const z = Math.exp(-(x * x + y * y) / 2);
+    return Math.round(220 + x * 53 - y * 16) + ',' + (171 + y * 15 + x * 4 - 137 * z).toFixed(1);
+  });
+  return points.join(' ');
+});
+---
+
+<svg viewBox="0 0 440 246" aria-hidden="true">
+  {sections.map((points, i) => (
+    <polyline
+      points={points}
+      stroke={i === 21 ? 'var(--accent)' : 'currentColor'}
+      stroke-opacity={i === 21 ? 1 : 0.72}
+      stroke-width={i === 21 ? 2.1 : 0.95}
+      fill="var(--bg)"
+    />
+  ))}
+  <path d="M220 32L287 18h30" fill="none" stroke="var(--accent)" stroke-width=".9" />
+  <circle cx="220" cy="34" r="3.2" fill="var(--accent)" />
+  <g
+    fill="var(--accent)"
+    font-size="14.5"
+    font-family="'EB Garamond', Georgia, serif"
+    font-style="italic"
+    text-anchor="middle"
+  >
+    <text x="336" y="13">1</text>
+    <line x1="323" y1="18" x2="349" y2="18" stroke="var(--accent)" stroke-width=".9" />
+    <text x="336" y="32">2π</text>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+---
+const lines = Array.from({ length: 14 }, (_, i) => {
+  const y = 56 + i * 7.6;
+  const short = [3, 9, 13].includes(i);
+  return i === 4 || i === 10
+    ? ''
+    : `M${96 - i * 1.52} ${y}Q143 ${y - 6} ${short ? 146 : 194} ${y + (short ? -2 : 9)}`;
+}).join('');
+---
+
+<svg viewBox="0 0 440 246" aria-hidden="true" fill="none" stroke="currentColor"
+  stroke-linejoin="round" stroke-linecap="round">
+  <g transform="translate(0 6)">
+    <g fill="var(--bg)">
+      <path
+        d="M220 66Q155 29 60 54L30 195Q141 172 207 211Q220 220 233 211Q299 172 410 195L380 54Q285 29 220 66Z"
+        stroke="var(--accent)" stroke-width="2"
+      />
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          transform={`translate(0 ${-i * 1.55})`}
+          d="M220 79Q156 41 64 59L37 190Q139 167 211 206Q220 213 229 206Q301 167 403 190L376 59Q284 41 220 79Z"
+          opacity=".75"
+        />
+      ))}
+      <path d="M220 61Q169 24 75 37L46 173Q162 154 220 198Q278 154 394 173L365 37Q271 24 220 61Z" />
+      <path d="M220 61V198" />
+      <path d="M224 61Q224 114 226 192M216 61Q216 114 214 192" opacity=".24" />
+    </g>
+    <g opacity=".62" stroke-width=".8">
+      <path d={lines} />
+      <path d={lines} transform="translate(440 0) scale(-1 1)" />
+    </g>
+    <path d="M100 113q42 -5 78 4M103 115q26 -4 44 -1" stroke="var(--accent)" stroke-width="1.15" />
+    <g transform="translate(249 17) rotate(-9 41 73)" stroke="var(--accent)">
+      <path d="M0 0H78V109a5 5 0 0 0 0 10V149H0V119a5 5 0 0 0 0 -10Z" fill="var(--bg)" stroke-width="1.35" />
+      <path d="M4 4H74V105H4ZM5 114H73" stroke-dasharray="2 2" />
+      <path d="M16 18H44M16 26H60M16 30H51M16 81H60M16 87H32M16 93H52" />
+      <path d="M15 62L32 46L44 56L53 50L65 62M15 66H65M25 70H48" />
+      <circle cx="50" cy="43" r="4" />
+      {Array.from({ length: 23 }, (_, i) => (
+        <path d={`M${10 + i * 2.6} 124v15`} stroke-width={[0.7, 2, 1.2, 0.7, 1, 2.1][i % 6]} />
+      ))}
+    </g>
+  </g>
+</svg>
