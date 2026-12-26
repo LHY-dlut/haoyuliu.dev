@@ -274,8 +274,7 @@ main .projects article {
 main .projects article h2 {
   font-size: 25px;
 }
-main .projects article div,
-.photos span {
+main .projects article div {
   font-family: var(--font-ui);
   font-size: 13.5px;
 }

@@ -1,68 +1,301 @@
 ---
 import { getCollection } from 'astro:content';
-import { imageUrl, type Lang } from '../config/site';
+import { imageUrl, labels, type Lang } from '../config/site';
 interface Props {
   lang: Lang;
 }
-const { lang } = Astro.props,
-  zh = lang === 'zh';
+const { lang } = Astro.props;
+const zh = lang === 'zh';
 const photos = (await getCollection('gallery')).sort((a, b) => a.data.order - b.data.order);
+if (new Set(photos.map(({ data }) => data.order)).size !== photos.length) {
+  throw new Error('Each gallery photograph needs its own order for direct links.');
+}
 ---
 
-<div class="photos">
-  {photos.map(({ data: p }) => (
-    <button id={String(p.order)}>
-      <img
-        src={imageUrl(p.file)}
-        alt={p[lang]}
-        loading="lazy"
-        decoding="async"
-        style={'aspect-ratio:' + p.ratio.replace(':', '/')}
-      />
-      <span>
-        {p[lang]} · {p.ratio}
-      </span>
-    </button>
-  ))}
+<div class="album-intro">
+  <h1 class="page-title">{labels[lang].gallery}</h1>
+  <p>{zh
+    ? '这里收录了一些我喜欢的瞬间，以及它们发生时的故事。'
+    : 'A few of my favorite moments and the stories behind them.'}</p>
 </div>
-<dialog id="lightbox" aria-label={zh ? '摄影' : 'Gallery'}>
-  <img alt="" />
-  <div>
-    <button aria-label={zh ? '上一张' : 'Previous'}>←</button>
-    <span></span>
-    <button aria-label={zh ? '下一张' : 'Next'}>→</button>
-    <button aria-label={zh ? '关闭' : 'Close'}>×</button>
+
+<div class="photos">
+  {photos.map(({ data: p }) => {
+    const [w, h] = p.ratio.split(':').map(Number);
+    return (
+      <figure style={'--ratio:' + w / h}>
+        <button
+          type="button"
+          id={String(p.order)}
+          data-full={imageUrl(p.file)}
+          aria-haspopup="dialog"
+          aria-label={zh ? '查看照片和故事 · ' + p.zh : 'View photo and story · ' + p.en}
+        >
+          <img src={imageUrl(p.preview ?? p.file)} alt={p.alt[lang]} loading="lazy" decoding="async" />
+        </button>
+        <figcaption>
+          <h2>{p[lang]}</h2>
+          <div class="photometa">
+            <span>{p.location[lang]}</span>
+            <time datetime={p.taken}>
+              {p.taken.slice(0, 10).replaceAll('-', '.')}<span class="clock"> {p.taken.slice(11, 16)}</span>
+            </time>
+          </div>
+          <div class="story">
+            {p.story[lang].map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+        </figcaption>
+      </figure>
+    );
+  })}
+</div>
+
+<section class="afterword">
+  <h2>{zh ? '摄影于我' : 'Why I Take Photographs'}</h2>
+  {zh ? (
+    <div>
+      <p>最初拿起相机，是为了记录生活。</p>
+      <p>后来，我开始愿意为了清晨短短几分钟的朝霞凌晨三点起床，为了一场云海或一场流星雨彻夜不眠。也喜欢在没有目的地的日子里，带着相机四处走走。</p>
+      <p>在数学、代码和日常的琐碎之外，摄影给了我一段可以全心投入的时间。</p>
+    </div>
+  ) : (
+    <div>
+      <p>I first picked up a camera to keep a record of everyday life.</p>
+      <p>Somewhere along the way, I started getting up at three for a few minutes of color at dawn, or staying up all night for a sea of clouds or a meteor shower. I also love taking my camera for a walk with nowhere in particular to go.</p>
+      <p>Away from math, code, and everyday chores, photography gives me time to lose myself in one thing.</p>
+    </div>
+  )}
+</section>
+
+<dialog id="lightbox" aria-labelledby="photo-title" data-pagefind-ignore>
+  <div class="controls">
+    <button type="button" aria-label={zh ? '上一张' : 'Previous'}>←</button>
+    <span class="count"></span>
+    <button type="button" aria-label={zh ? '下一张' : 'Next'}>→</button>
+    <a hreflang={zh ? 'en' : 'zh'} lang={zh ? 'en' : 'zh'}>{zh ? 'EN' : '中文'}</a>
+    <button type="button" autofocus aria-label={zh ? '关闭' : 'Close'}>×</button>
   </div>
+  <img alt="" />
+  <div class="reader" aria-live="polite" aria-atomic="true"></div>
 </dialog>
+
 <script>
   document.addEventListener('astro:page-load', () => {
     const dialog = document.querySelector<HTMLDialogElement>('#lightbox');
     if (!dialog) return;
-    const photos = Array.from(document.querySelectorAll<HTMLImageElement>('.photos img'));
+    const photos = Array.from(document.querySelectorAll<HTMLButtonElement>('.photos button'));
+    const [prev, next, close] = dialog.querySelectorAll('button');
+    const reader = dialog.querySelector<HTMLElement>('.reader')!;
+    const img = dialog.querySelector('img')!;
+    const translation = dialog.querySelector('a')!;
     let i = 0;
-    function show(n: number) {
+    const show = (n: number) => {
       i = (n + photos.length) % photos.length;
       const photo = photos[i];
-      const img = dialog!.querySelector('img')!;
-      img.src = photo.src;
-      img.alt = photo.alt;
-      dialog!.querySelector('span')!.textContent =
-        photo.alt + ' · ' + (i + 1) + ' / ' + photos.length;
-      if (!dialog!.open) dialog!.showModal();
-    }
-    photos.forEach((img, n) => (img.parentElement!.onclick = () => show(n)));
-    const [prev, next, close] = dialog.querySelectorAll('button');
+      const preview = photo.querySelector('img')!;
+      // Use the preview while the full image loads, even on slow connections.
+      img.alt = preview.alt;
+      img.src = preview.src;
+      const full = new Image();
+      full.src = photo.dataset.full!;
+      full.decode().then(() => {
+        if (photos[i] === photo && dialog.open) img.src = full.src;
+      }).catch(() => {});
+      reader.replaceChildren(...photo.nextElementSibling!.cloneNode(true).childNodes);
+      reader.querySelector('h2')!.id = 'photo-title';
+      dialog.querySelector('.count')!.textContent = (i + 1) + ' / ' + photos.length;
+      translation.href = '/' + translation.hreflang + '/gallery/#' + photo.id;
+      if (!dialog.open) dialog.showModal();
+      reader.scrollTop = dialog.scrollTop = 0;
+      if (location.hash !== '#' + photo.id) history.replaceState(history.state, '', '#' + photo.id);
+    };
+    photos.forEach((button, n) => (button.onclick = () => show(n)));
     prev.onclick = () => show(i - 1);
     next.onclick = () => show(i + 1);
     close.onclick = () => dialog.close();
     dialog.onclick = (e) => {
-      if (e.target === dialog || e.target === dialog.querySelector('img')) dialog.close();
+      if (e.target === dialog || e.target === img) dialog.close();
     };
     dialog.onkeydown = (e) => {
       if (e.key === 'ArrowLeft') show(i - 1);
       if (e.key === 'ArrowRight') show(i + 1);
     };
-    const selected = photos.findIndex((img) => img.parentElement!.id === location.hash.slice(1));
-    if (selected >= 0) show(selected);
+    dialog.onclose = () => {
+      if (!dialog.isConnected) return;
+      history.replaceState(history.state, '', location.pathname + location.search);
+      photos[i]?.focus({ preventScroll: true });
+    };
+    const followLink = () => {
+      const selected = photos.findIndex((button) => button.id === location.hash.slice(1));
+      if (selected >= 0) show(selected);
+      else if (dialog.open) dialog.close();
+    };
+    followLink();
+    window.addEventListener('hashchange', followLink);
+    document.addEventListener('astro:before-swap', () => {
+      window.removeEventListener('hashchange', followLink);
+    }, { once: true });
   });
 </script>
+
+<style>
+  .album-intro {
+    display: flex;
+    align-items: baseline;
+    gap: 24px;
+    margin: 14px 0 34px;
+  }
+  .album-intro h1 { margin: 0; }
+  .album-intro p {
+    color: var(--fg-muted);
+    font: 17px/1.7 var(--font-serif);
+  }
+  .photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 38px 1.8%;
+  }
+  /* Give each photograph its own width while keeping the heights in a row equal. */
+  figure {
+    flex: var(--ratio) 1 calc(19.5% * var(--ratio));
+    max-width: 100%;
+    min-width: 0;
+    position: relative;
+  }
+  figure button {
+    display: block;
+    width: 100%;
+    scroll-margin-top: 24px;
+  }
+  figure button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
+  }
+  figure img {
+    width: 100%;
+    aspect-ratio: var(--ratio);
+    border-radius: var(--radius-sm);
+  }
+  figcaption h2 {
+    margin-top: 13px;
+    font: 400 21px/1.35 var(--font-serif);
+  }
+  figure:is(:hover, :focus-within) h2 { color: var(--accent); }
+  .photometa {
+    margin-top: 5px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    font: 13px/1.55 var(--font-ui);
+    color: var(--fg-muted);
+  }
+  .photometa time, .count {
+    margin: 0;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  @media (scripting: enabled) {
+    figcaption .story, figcaption .clock { display: none; }
+  }
+  .story, .afterword div {
+    font: 17px/1.8 var(--font-serif);
+    text-wrap: pretty;
+  }
+  .story:lang(en), .afterword div:lang(en) { font-size: 18px; line-height: 1.55; }
+  .story { margin-top: 20px; }
+  .story p + p, .afterword p + p { margin-top: .75em; }
+  .afterword {
+    margin-top: 56px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 22% minmax(0, 41em);
+    padding-top: 38px;
+  }
+  .afterword h2 {
+    color: var(--accent);
+    font: 500 14px/2 var(--font-ui);
+    letter-spacing: .04em;
+  }
+  :global(html:has(#lightbox[open])) { overflow: hidden; }
+  #lightbox[open] {
+    width: min(94vw, 1560px);
+    max-width: none;
+    height: min(86dvh, 1000px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(325px, 29vw, 410px);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "photo controls" "photo story";
+    padding: 0;
+    overscroll-behavior: contain;
+  }
+  #lightbox img {
+    grid-area: photo;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    object-fit: contain;
+    background: #11110f;
+    cursor: zoom-out;
+  }
+  .controls {
+    grid-area: controls;
+    display: flex;
+    align-items: center;
+    margin-inline: 14px;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--border);
+    color: var(--fg-muted);
+    font: 13px/1 var(--font-ui);
+  }
+  .controls a {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+  .reader {
+    grid-area: story;
+    padding: clamp(20px, 2vw, 32px);
+    overflow: auto;
+  }
+  .reader h2 { font: 400 28px/1.25 var(--font-serif); }
+  .reader .photometa { margin-top: 10px; }
+  @media (max-width: 900px) {
+    .photos { gap: 30px 3%; }
+    figure { flex-basis: calc(29% * var(--ratio)); }
+    .afterword { display: block; margin-top: 38px; padding-top: 26px; }
+    .afterword h2 { margin-bottom: 14px; }
+  }
+  @media (max-width: 800px) and (orientation: portrait), (max-width: 620px) {
+    #lightbox[open] {
+      display: block;
+      height: auto;
+      max-height: 94dvh;
+      overflow-y: auto;
+    }
+    #lightbox img { height: auto; max-height: 55dvh; }
+    .controls {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 3px 6px;
+      margin: 0;
+      background: var(--bg);
+    }
+    .reader { overflow: visible; }
+    .reader h2 { font-size: 24px; }
+  }
+  @media (max-width: 600px) {
+    .album-intro { display: block; margin: 6px 0 24px; }
+    .album-intro p { font-size: 16px; margin-top: 9px; }
+    figure { flex-basis: 100%; }
+    figcaption h2 { font-size: 20px; margin-top: 10px; }
+    .photometa { font-size: 12px; }
+  }
+</style>

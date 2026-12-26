@@ -1,7 +1,29 @@
 {
-  "zh": "暮色",
-  "en": "Dusk",
-  "file": "1.svg",
-  "ratio": "4:5",
-  "order": 1
+  "zh": "独钓",
+  "en": "Fishing Alone",
+  "order": 1,
+  "file": "angler.webp",
+  "preview": "thumbs/angler.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T15:42:45+08:00",
+  "location": {
+    "zh": "大连 · 云顶书屋",
+    "en": "Yunding Bookhouse, Dalian"
+  },
+  "alt": {
+    "zh": "弧形码头上，一位白衣钓鱼人的鱼线延伸到深色海面。",
+    "en": "A lone angler in white on a curved pier, a fine line stretching out over the dark water."
+  },
+  "story": {
+    "zh": [
+      "那天下午，我去拍 2025 年的最后一场日落。",
+      "等待的间隙，隔着高层的玻璃向下望去，弧形的码头边，恰好有一个人在钓鱼。",
+      "把焦距拉到 400mm。隔着那么远，竟然连他手中的那根鱼线都看得清清楚楚。"
+    ],
+    "en": [
+      "I went out that afternoon to photograph the last sunset of 2025.",
+      "While I waited, I looked down through the window, high above the bay. Someone was fishing at the edge of a curved pier.",
+      "I zoomed in to 400 mm. Even from that far away, I could see the fishing line clearly through the viewfinder."
+    ]
+  }
 }

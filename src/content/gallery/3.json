@@ -1,7 +1,29 @@
 {
-  "zh": "蓝调",
-  "en": "Blue hour",
-  "file": "3.svg",
-  "ratio": "2:3",
-  "order": 3
+  "zh": "一朵烟花",
+  "en": "A Single Firework",
+  "order": 3,
+  "file": "firework.webp",
+  "preview": "thumbs/firework.webp",
+  "ratio": "3:2",
+  "taken": "2026-06-26T19:58:31+08:00",
+  "location": {
+    "zh": "大连 · 东港",
+    "en": "Donggang, Dalian"
+  },
+  "alt": {
+    "zh": "一朵烟花在小船上方绽放，暮蓝色的水面上留着一道金光。",
+    "en": "A single firework bursts above a boat, with a streak of gold across the blue water at dusk."
+  },
+  "story": {
+    "zh": [
+      "暑假留校的日子里，一个人去东港闲逛。",
+      "恰巧有人在船上放起了烟花。",
+      "我站在岸边，也沾了点他们的浪漫。"
+    ],
+    "en": [
+      "I stayed on campus over the summer. One evening I went for a walk on my own in Donggang.",
+      "Someone on a boat happened to set off fireworks.",
+      "Standing on the shore, I got to share a little of their romance."
+    ]
+  }
 }

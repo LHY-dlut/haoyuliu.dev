@@ -1,7 +1,29 @@
 {
-  "zh": "沙丘",
-  "en": "Dunes",
-  "file": "4.svg",
-  "ratio": "16:9",
-  "order": 4
+  "zh": "等光的人",
+  "en": "Waiting for the Light",
+  "order": 4,
+  "file": "waiting-for-light.webp",
+  "preview": "thumbs/waiting-for-light.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-02T17:33:31+08:00",
+  "location": {
+    "zh": "大连 · 星海湾",
+    "en": "Xinghai Bay, Dalian"
+  },
+  "alt": {
+    "zh": "两台相机架在海湾前，远处的桥面和灯光虚化成一片。",
+    "en": "Two cameras face the bay, the bridge and its lights softly out of focus beyond them."
+  },
+  "story": {
+    "zh": [
+      "国庆假期，去拍日落，顺手拍下了两位陌生摄影师的相机。",
+      "最初喜欢摄影，是想记录生活。后来发现，摄影也给了我一个短暂逃离生活的机会。",
+      "烦躁、疲惫的时候，拿起相机，专心想想眼前这一张该怎么拍，就很好。"
+    ],
+    "en": [
+      "I went out to photograph the sunset during the National Day holiday and took a picture of two strangers’ cameras along the way.",
+      "I first picked up a camera to keep a record of everyday life. Later I found it gave me a way to step away from that life for a little while, too.",
+      "When I’m restless or worn out, it feels good to pick up my camera and think only about how to take the picture in front of me."
+    ]
+  }
 }

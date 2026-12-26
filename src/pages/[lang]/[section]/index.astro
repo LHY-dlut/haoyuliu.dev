@@ -14,14 +14,16 @@ const { lang, section } = Astro.params,
 const descriptions = {
   notes: zh ? '技术学习、LLM / Agent / RAG 与数学解题笔记。' : 'Notes on LLMs, agents, RAG, and mathematics.',
   essays: zh ? '读书笔记与个人随记。' : 'Reading notes and personal essays.',
-  gallery: zh ? '日常摄影作品集。' : 'Selected photographs.',
+  gallery: zh
+    ? '这里收录了一些我喜欢的瞬间，以及它们发生时的故事。'
+    : 'A few of my favorite moments and the stories behind them.',
   projects: zh ? '开源项目与实验作品。' : 'Open-source projects and experiments.',
   about: l.bio,
 };
 ---
 
 <Base lang={lang} title={l[section]} description={descriptions[section]} index={section !== 'notes' && section !== 'essays'}>
-  <h1 class="page-title">{l[section]}</h1>
+  {section !== 'gallery' && <h1 class="page-title">{l[section]}</h1>}
   {(section === 'notes' || section === 'essays') && (
     <Rows items={(await posts(lang)).filter((p) => p.collection === section)} detail />
   )}

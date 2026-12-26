@@ -1,0 +1,29 @@
+{
+  "zh": "海上弯道",
+  "en": "A Curve over the Sea",
+  "order": 7,
+  "file": "sea-bridge.webp",
+  "preview": "thumbs/sea-bridge.webp",
+  "ratio": "2:3",
+  "taken": "2025-12-31T15:16:07+08:00",
+  "location": {
+    "zh": "大连 · 云顶书屋",
+    "en": "Yunding Bookhouse, Dalian"
+  },
+  "alt": {
+    "zh": "俯瞰星海湾大桥，白色桥墩沿着蓝绿色海面上的弯道依次排开。",
+    "en": "Seen from above, pale piers trace the curve of Xinghai Bay Bridge across blue-green water."
+  },
+  "story": {
+    "zh": [
+      "第一次来到云顶书屋，从高处俯瞰星海湾大桥。",
+      "很喜欢大桥转弯的这一段。桥墩一座接着一座，整齐地排列在海面上，托起一道优美的弧线。",
+      "大概是学数学的缘故，我总是很容易被这样的秩序感吸引。"
+    ],
+    "en": [
+      "On my first visit to Yunding Bookhouse, I looked down at Xinghai Bay Bridge from high above.",
+      "I love this bend in the bridge. One pier after another rises from the water at even intervals, holding up a graceful curve.",
+      "Maybe it’s all those years of studying math. I’ve always been drawn to that kind of order."
+    ]
+  }
+}

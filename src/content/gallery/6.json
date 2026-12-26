@@ -1,0 +1,29 @@
+{
+  "zh": "一年最后的夕阳",
+  "en": "The Last Sunset of the Year",
+  "order": 6,
+  "file": "last-sunset.webp",
+  "preview": "thumbs/last-sunset.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:39:35+08:00",
+  "location": {
+    "zh": "大连 · 星海湾大桥",
+    "en": "Xinghai Bay Bridge, Dalian"
+  },
+  "alt": {
+    "zh": "金色落日贴近地平线，桥塔和悬索在夕阳里勾出剪影。",
+    "en": "The setting sun glows beneath the bridge, silhouetting its towers and cables."
+  },
+  "story": {
+    "zh": [
+      "2025 年的最后一天，没做什么特别的计划。只想在大连转转，拍下这一年的最后一次日落。",
+      "那时候，我对新的一年有一个小小的期待，希望能遇见一个人。",
+      "后来，我遇见了。"
+    ],
+    "en": [
+      "I had no particular plans for the last day of 2025. I just wanted to wander around Dalian and photograph the last sunset of the year.",
+      "I had one small wish for the year ahead. I hoped I’d meet someone.",
+      "And I did."
+    ]
+  }
+}

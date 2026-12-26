@@ -1,7 +1,29 @@
 {
-  "zh": "林间",
-  "en": "Woodland",
-  "file": "2.svg",
-  "ratio": "4:3",
-  "order": 2
+  "zh": "海湾，04:25",
+  "en": "The Bay, 04:25",
+  "order": 2,
+  "file": "bay-at-dawn.webp",
+  "preview": "thumbs/bay-at-dawn.webp",
+  "ratio": "5:3",
+  "taken": "2026-06-06T04:25:48+08:00",
+  "location": {
+    "zh": "大连 · 西尖山",
+    "en": "Mount Xijian, Dalian"
+  },
+  "alt": {
+    "zh": "朝霞映红海湾，亮着街灯的跨海大桥弯向远山。",
+    "en": "Sunrise fills the bay with red as a ribbon of bridge lights curves toward the hills."
+  },
+  "story": {
+    "zh": [
+      "凌晨三点起床，专程去山顶等一场火烧云。",
+      "桥上的路灯还亮着，朝霞已经染红了整片海湾。",
+      "有意思的是，那天的好天气只留给了清晨四五点钟。等到大多数人醒来，大连已经是阴天了。"
+    ],
+    "en": [
+      "I got up at three to catch the clouds turning red from the summit.",
+      "The lights on the bridge were still on when the whole bay took on the color of the sky.",
+      "The only good weather that day came between four and five in the morning. By the time most people woke up, Dalian was overcast."
+    ]
+  }
 }

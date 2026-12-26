@@ -1,0 +1,35 @@
+{
+  "zh": "星愿",
+  "en": "A Wish Under the Stars",
+  "order": 9,
+  "file": "wish.webp",
+  "preview": "thumbs/wish.webp",
+  "ratio": "3:2",
+  "taken": "2026-08-12T02:19:18+08:00",
+  "location": {
+    "zh": "大连 · 望渔山",
+    "en": "Mount Wangyu, Dalian"
+  },
+  "alt": {
+    "zh": "银河斜贯夜空，画面右上方有一道细长的亮迹。",
+    "en": "The Milky Way runs diagonally across the night sky, with a slender streak of light at upper right."
+  },
+  "story": {
+    "zh": [
+      "为了拍英仙座流星雨，我在小红书发了个帖子，凑齐了六个大工的摄影爱好者，租了一辆坦克 300，去望渔山守了一夜。",
+      "那是我第一次用肉眼看见银河。",
+      "我们把野餐垫铺在海边的大礁石上，并肩躺着，一边听着海浪，一边等流星划过夜空。相机在一旁安静地进行着间隔拍摄，直到后来翻看几百张照片时，我才发现了这一张。",
+      "流星转瞬即逝。",
+      "那晚许下的愿望，我倒是记得很清楚。",
+      "希望能和 TA 在一起。"
+    ],
+    "en": [
+      "I posted on Xiaohongshu to find people to photograph the Perseids with. Six of us from DLUT rented a Tank 300 and spent the night on Mount Wangyu.",
+      "It was the first time I’d seen the Milky Way with my own eyes.",
+      "We spread a picnic mat on a big rock by the sea and lay shoulder to shoulder, listening to the waves and waiting for shooting stars. My camera quietly took pictures at regular intervals beside us. I found this one later, going through hundreds of frames.",
+      "A shooting star is gone in an instant.",
+      "But I remember exactly what I wished for that night.",
+      "I wished we could be together."
+    ]
+  }
+}

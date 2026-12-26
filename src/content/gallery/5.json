@@ -1,0 +1,29 @@
+{
+  "zh": "打扰了",
+  "en": "Sorry to Wake You",
+  "order": 5,
+  "file": "ginger-cat.webp",
+  "preview": "thumbs/ginger-cat.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-31T16:59:51+08:00",
+  "location": {
+    "zh": "大连理工大学 · 研教楼",
+    "en": "Graduate Teaching Building, DLUT"
+  },
+  "alt": {
+    "zh": "树荫下一只橘白猫趴在草地上，睡眼微睁。",
+    "en": "A sleepy ginger-and-white cat opens its eyes in the shade."
+  },
+  "story": {
+    "zh": [
+      "偶遇一只睡得正香的橘猫。",
+      "我刚走近，它就醒了。",
+      "以后养了猫，得先学会走路轻一点。"
+    ],
+    "en": [
+      "I came across a ginger cat, sound asleep.",
+      "It woke up the moment I got close.",
+      "Before I get a cat of my own, I’ll have to learn to walk a little more quietly."
+    ]
+  }
+}

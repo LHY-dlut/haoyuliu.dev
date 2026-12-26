@@ -64,7 +64,7 @@ const projects = (await getCollection('projects'))
     <div class="strip">
       {photos.map(({ data: p }) => (
         <a href={'/' + lang + '/gallery/#' + p.order}>
-          <img src={imageUrl(p.file)} alt={p[lang]} loading="lazy" decoding="async" />
+          <img src={imageUrl(p.preview ?? p.file)} alt={p.alt[lang]} loading="lazy" decoding="async" />
         </a>
       ))}
     </div>

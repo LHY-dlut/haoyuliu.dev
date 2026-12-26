@@ -1,0 +1,29 @@
+{
+  "zh": "云海，05:11",
+  "en": "A Sea of Clouds, 05:11",
+  "order": 8,
+  "file": "sea-of-clouds.webp",
+  "preview": "thumbs/sea-of-clouds.webp",
+  "ratio": "3:2",
+  "taken": "2026-05-13T05:11:03+08:00",
+  "location": {
+    "zh": "大连 · 大黑山",
+    "en": "Mount Dahei, Dalian"
+  },
+  "alt": {
+    "zh": "清晨的太阳从雾中升起，山下铺开层层起伏的云海。",
+    "en": "The sun rises through the mist over rolling banks of cloud below the summit."
+  },
+  "story": {
+    "zh": [
+      "提前看好了天气，为了这场云海，熬了一个通宵。",
+      "记忆最深的是天亮的过程。从一片漆黑，到清晨的蓝调，再到太阳缓缓升起，光一点点落在脚下连绵起伏的云海上。",
+      "照片能留下那个瞬间，却很难还原站在山顶时的震撼。"
+    ],
+    "en": [
+      "I’d been watching the forecast. I stayed up all night for this sea of clouds.",
+      "What I remember most is the way the sky changed. Pitch black gave way to the blue of early morning. Then the sun rose slowly, and light spread across the rolling clouds beneath my feet.",
+      "The photograph holds that moment. It’s harder to convey how it felt to stand up there and see it."
+    ]
+  }
+}

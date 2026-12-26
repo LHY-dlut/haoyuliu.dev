@@ -138,7 +138,6 @@ footer a {
 time,
 footer,
 .meta,
-.photos span,
 aside {
   color: var(--fg-muted);
 }
@@ -147,36 +146,19 @@ time {
   font: 14px var(--font-mono);
 }
 .strip,
-.photos,
 .projects {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
   margin-top: 20px;
 }
-.strip img,
-.photos img {
+.strip img {
   width: 100%;
   object-fit: cover;
   border-radius: var(--radius-md);
 }
 .strip img {
   aspect-ratio: 1.65;
-}
-.photos {
-  display: block;
-  columns: 3;
-}
-.photos button {
-  width: 100%;
-  break-inside: avoid;
-  margin-bottom: 24px;
-  text-align: left;
-}
-.photos span {
-  display: block;
-  margin-top: 8px;
-  font-size: 14px;
 }
 .projects {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -281,8 +263,7 @@ dialog button {
   margin-top: 14vh;
   max-height: 70dvh;
 }
-#search form,
-#lightbox div {
+#search form {
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -299,15 +280,6 @@ dialog button {
   display: block;
   padding: 14px 0;
   border-top: 1px solid var(--border);
-}
-#lightbox img {
-  max-height: 74dvh;
-  width: auto;
-  margin: auto;
-}
-#lightbox div {
-  justify-content: center;
-  gap: 12px;
 }
 @media (max-width: 800px) {
   .bar {
@@ -334,10 +306,6 @@ dialog button {
   }
   .projects {
     grid-template-columns: 1fr;
-  }
-  .photos {
-    columns: 2;
-    column-gap: 14px;
   }
   .row {
     display: grid;

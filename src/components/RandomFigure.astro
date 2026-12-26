@@ -28,8 +28,8 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     return {
       caption,
       href: `/${lang}/gallery/#${photo.data.order}`,
-      src: imageUrl(photo.data.file),
-      alt: photo.data[lang],
+      src: imageUrl(photo.data.preview ?? photo.data.file),
+      alt: photo.data.alt[lang],
     };
   }
   return { caption, href: '/' + lang + data.href, src: '/images/figures/' + data.file, alt: '' };

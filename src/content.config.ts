@@ -14,6 +14,7 @@ const articles = (section: string) =>
     }),
   });
 const names = { zh: z.string(), en: z.string() };
+const paragraphs = z.array(z.string().trim().min(1)).min(1);
 const figure = { zh: z.string().min(1), en: z.string().min(1), order: z.number().int().positive() };
 export const collections = {
   notes: articles('notes'),
@@ -43,6 +44,16 @@ export const collections = {
   }),
   gallery: defineCollection({
     loader: glob({ base: './src/content/gallery', pattern: '*.json' }),
-    schema: z.object({ ...names, file: z.string(), ratio: z.string(), order: z.number() }),
+    schema: z.object({
+      ...names,
+      file: z.string().min(1),
+      preview: z.string().min(1).optional(),
+      ratio: z.string().regex(/^[1-9]\d*:[1-9]\d*$/),
+      order: z.number().int().positive(),
+      taken: z.string().datetime({ offset: true }),
+      location: z.object(names),
+      alt: z.object(names),
+      story: z.object({ zh: paragraphs, en: paragraphs }),
+    }),
   }),
 };
