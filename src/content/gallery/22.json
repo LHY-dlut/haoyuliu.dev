@@ -1,0 +1,27 @@
+{
+  "zh": "石缝里的花",
+  "en": "Flowers in the Stonework",
+  "order": 22,
+  "file": "flowers-in-the-stonework.webp",
+  "preview": "thumbs/flowers-in-the-stonework.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-31T16:54:05+08:00",
+  "location": {
+    "zh": "大连理工大学 · 大黑楼前篮球场",
+    "en": "Basketball court by Daheilou, DLUT"
+  },
+  "alt": {
+    "zh": "一簇小黄花从粗糙的灰色石墙缝隙里探出来，底下垂着绿叶。",
+    "en": "A cluster of small yellow flowers and green leaves grows from a crevice in a rough gray stone wall."
+  },
+  "story": {
+    "zh": [
+      "大黑楼前面的篮球场里，一簇小黄花从石墙的缝隙里长了出来。墙是灰的，衬得花格外亮。",
+      "就那么一点地方，能扎下根已经挺不容易了，居然还开了这么多花。"
+    ],
+    "en": [
+      "By the basketball court in front of Daheilou on campus, a clump of little yellow flowers had sprung up in a crack in the wall. The gray stone made the yellow look especially bright.",
+      "With so little room, I’d have thought just putting down roots was a feat. And here they were, covered in blooms."
+    ]
+  }
+}

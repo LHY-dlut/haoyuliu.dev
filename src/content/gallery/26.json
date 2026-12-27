@@ -1,0 +1,27 @@
+{
+  "zh": "向阳的崖壁",
+  "en": "The Sunlit Cliff",
+  "order": 26,
+  "file": "sunlit-cliff.webp",
+  "preview": "thumbs/sunlit-cliff.webp",
+  "ratio": "2:3",
+  "taken": "2025-12-31T16:26:51+08:00",
+  "location": {
+    "zh": "大连 · 金沙滩附近",
+    "en": "Near Jinshatan Beach, Dalian"
+  },
+  "alt": {
+    "zh": "橙色的崖壁从画面左上方斜向右下方，岩缝里的小树伸向蓝天。",
+    "en": "A sunlit orange cliff slopes down from the upper left, with small trees reaching out of the rock into the blue sky."
+  },
+  "story": {
+    "zh": [
+      "在金沙滩附近等日落，偶然一回头，发现身后的崖壁被夕阳照成了橙色。往上看，天还蓝得很。",
+      "原来背对着太阳，也能拍一张日落。"
+    ],
+    "en": [
+      "While I was waiting for sunset near Jinshatan Beach, I happened to turn around. The cliffs behind me had turned orange. Above them, the sky was still so blue.",
+      "Turns out you can photograph a sunset with your back to the sun."
+    ]
+  }
+}

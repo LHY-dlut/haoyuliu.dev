@@ -1,0 +1,29 @@
+{
+  "zh": "树尖划过的线",
+  "en": "A Line Across the Treetop",
+  "order": 21,
+  "file": "line-at-the-treetop.webp",
+  "preview": "thumbs/line-at-the-treetop.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-31T16:47:03+08:00",
+  "location": {
+    "zh": "大连理工大学",
+    "en": "Dalian University of Technology"
+  },
+  "alt": {
+    "zh": "一道白色飞机尾迹斜穿蓝天，深色树尖正对着尾迹中间的缺口。",
+    "en": "A white contrail cuts diagonally across the blue sky. The tip of a dark conifer lines up with a gap in the trail."
+  },
+  "story": {
+    "zh": [
+      "在大工校园里走着，偶然一抬头，看见飞机在蓝天上留下了一道白线。",
+      "白线中间断了一小截。",
+      "我挪了几步，让黑色的树尖刚好落在那个缺口里。"
+    ],
+    "en": [
+      "I happened to look up on a walk across campus and saw a white line a plane had left in the blue sky.",
+      "There was a little gap in the middle.",
+      "I moved a few steps until the dark tip of a tree fit right into it."
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "zh": "白日月亮",
+  "en": "Daytime Moon",
+  "order": 23,
+  "file": "daytime-moon.webp",
+  "preview": "thumbs/daytime-moon.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T15:33:35+08:00",
+  "location": {
+    "zh": "大连",
+    "en": "Dalian"
+  },
+  "alt": {
+    "zh": "淡白色的月亮占据蓝天中央，右侧边缘清晰，左侧渐渐融入蓝色。",
+    "en": "A pale moon against a blue sky, its right edge sharply defined and its left fading into the blue."
+  },
+  "story": {
+    "zh": [
+      "很喜欢白天的月亮。天蓝得透亮，月亮却只有薄薄的一层白。",
+      "右边的轮廓还清清楚楚，到了左边，就有点分不清哪儿是月亮，哪儿是天了。"
+    ],
+    "en": [
+      "I love the moon in daylight. The sky is such a clear blue, and the moon is just a thin wash of white.",
+      "The outline is so crisp on the right. Over on the left, I can barely tell where the moon ends and the sky begins."
+    ]
+  }
+}

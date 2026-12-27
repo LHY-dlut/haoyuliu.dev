@@ -1,0 +1,29 @@
+{
+  "zh": "靠近一点",
+  "en": "A Little Closer",
+  "order": 28,
+  "file": "a-little-closer.webp",
+  "preview": "thumbs/a-little-closer.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:31:40+08:00",
+  "location": {
+    "zh": "大连 · 星海湾",
+    "en": "Xinghai Bay, Dalian"
+  },
+  "alt": {
+    "zh": "两个人依偎在岸边，身后是星海湾大桥和落日在水面上洒下的金色反光。",
+    "en": "Two people lean into each other on the shore, with Xinghai Bay Bridge and the golden reflection of the setting sun behind them."
+  },
+  "story": {
+    "zh": [
+      "拍完《独自看海》，过了 54 秒，我又拍下了这两个人。",
+      "说实话，看到他们依偎在一起，还是有点羡慕。",
+      "那天是 2025 年的最后一天。我想，明年要是也有人陪我看日落就好了。"
+    ],
+    "en": [
+      "Fifty-four seconds after taking “Alone by the Sea,” I took this picture of the two of them.",
+      "To be honest, seeing them lean into each other like that, I was a little envious.",
+      "It was the last day of 2025. I remember thinking, maybe next year I’ll have someone to watch the sunset with, too."
+    ]
+  }
+}

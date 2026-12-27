@@ -1,0 +1,29 @@
+{
+  "zh": "天黑之前的加油站",
+  "en": "The Gas Station Before Dark",
+  "order": 30,
+  "file": "gas-station-before-dark.webp",
+  "preview": "thumbs/gas-station-before-dark.webp",
+  "ratio": "3:2",
+  "taken": "2026-07-18T19:46:42+08:00",
+  "location": {
+    "zh": "大连",
+    "en": "Dalian"
+  },
+  "alt": {
+    "zh": "一座加油站亮在树丛间，远处的楼群渐次亮灯，蓝色暮空下还留着一抹橙色。",
+    "en": "A gas station glows among the trees as lights come on across the skyline. A band of orange lingers below the blue evening sky."
+  },
+  "story": {
+    "zh": [
+      "暑假留校，一个人背着相机出来散心。提前找好了机位，打算从日落拍到蓝调时刻。",
+      "七点十分，太阳还夹在两栋楼之间。七点四十六分，天边还剩一抹橙色，底下的加油站已经亮起了灯。",
+      "我喜欢从高处看城市，尤其是天快黑的这段时间。多待一会儿，就又有几盏灯亮了。"
+    ],
+    "en": [
+      "I stayed on campus over summer break. One evening I took my camera out on my own to clear my head. I’d picked out a spot ahead of time so I could shoot from sunset through blue hour.",
+      "At 7:10, the sun was still tucked between two buildings. By 7:46, a streak of orange lingered on the horizon and the lights were already on at the gas station below.",
+      "I like watching the city from up high, especially just before dark. Stay a little longer and a few more lights come on."
+    ]
+  }
+}

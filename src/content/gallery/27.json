@@ -1,0 +1,27 @@
+{
+  "zh": "独自看海",
+  "en": "Alone by the Sea",
+  "order": 27,
+  "file": "alone-by-the-sea.webp",
+  "preview": "thumbs/alone-by-the-sea.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:30:46+08:00",
+  "location": {
+    "zh": "大连 · 金沙滩附近",
+    "en": "Near Jinshatan Beach, Dalian"
+  },
+  "alt": {
+    "zh": "一个人背对镜头望向大海，夕阳从星海湾大桥后照来，在海面上留下一道金光。",
+    "en": "A lone figure looks out to sea as the sun sets behind Xinghai Bay Bridge, casting a path of gold across the water."
+  },
+  "story": {
+    "zh": [
+      "那天下午，镜头两边各有一个人在看海。",
+      "我挺喜欢一个人在金沙滩附近待着。看看海，想拍照了，就把相机举起来。"
+    ],
+    "en": [
+      "That afternoon, two of us were looking out to sea. One on each side of the lens.",
+      "I like spending time on my own near Jinshatan Beach. I watch the water and lift the camera whenever I feel like taking a picture."
+    ]
+  }
+}

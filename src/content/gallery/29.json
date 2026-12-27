@@ -1,0 +1,27 @@
+{
+  "zh": "弦与桥",
+  "en": "The Strings of the Bridge",
+  "order": 29,
+  "file": "strings-of-the-bridge.webp",
+  "preview": "thumbs/strings-of-the-bridge.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:39:41+08:00",
+  "location": {
+    "zh": "大连 · 星海湾大桥",
+    "en": "Xinghai Bay Bridge, Dalian"
+  },
+  "alt": {
+    "zh": "两道弧形主缆与笔直的吊索映在橙色晚霞里，桥面下方是一排交错的钢梁。",
+    "en": "Two curving cables and a row of vertical hangers stand out against the orange sky above the crisscrossing steelwork of the bridge."
+  },
+  "story": {
+    "zh": [
+      "把镜头拉到 400 毫米，画面里只装得下星海湾大桥的这一小段。",
+      "我喜欢顺着那两道弧线往上看。看着看着，目光又沿着一根根笔直的吊索，落回了桥面。"
+    ],
+    "en": [
+      "At 400 mm, this little stretch of Xinghai Bay Bridge was all I could fit in the frame.",
+      "I like following those two curves up with my eyes. Before long, I find myself tracing the straight lines of the hangers back down to the deck."
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "zh": "海边的空地",
+  "en": "An Open Space by the Sea",
+  "order": 25,
+  "file": "a-clearing-by-the-sea.webp",
+  "preview": "thumbs/a-clearing-by-the-sea.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T16:26:12+08:00",
+  "location": {
+    "zh": "大连 · 星海湾",
+    "en": "Xinghai Bay, Dalian"
+  },
+  "alt": {
+    "zh": "枯枝下的海边空地上散落着几个人影，右侧是小棚子，远处星海湾大桥横跨海面。",
+    "en": "Bare branches frame a few figures on the waterfront, a shelter on the right and Xinghai Bay Bridge in the distance."
+  },
+  "story": {
+    "zh": [
+      "树枝垂在头顶，底下是个小棚子和零星的几个人。再往远处看，星海湾大桥横在海面上。",
+      "冬天来海边的人少，我挺喜欢一个人在这儿待着。",
+      "就是那天风实在太大。我没戴手套，手都冻麻了。"
+    ],
+    "en": [
+      "Branches hung overhead. Below them, a little shelter and a few people here and there. Beyond them, Xinghai Bay Bridge stretched across the water.",
+      "The shore is quiet in winter. I like having some time to myself here.",
+      "The wind that day, though. I wasn’t wearing gloves, and my hands went numb."
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "zh": "夜班",
+  "en": "Night Shift",
+  "order": 20,
+  "file": "night-shift.webp",
+  "preview": "thumbs/night-shift.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-14T19:28:29+08:00",
+  "location": {
+    "zh": "大连理工大学",
+    "en": "Dalian University of Technology"
+  },
+  "alt": {
+    "zh": "夜色里，黄色塔吊上的灯斜照着密密麻麻的蓝色脚手架。",
+    "en": "A light on a yellow tower crane illuminates a grid of blue scaffolding against the night sky."
+  },
+  "story": {
+    "zh": [
+      "晚上路过大工的工地，塔吊上的灯正好照着一大片脚手架。",
+      "深蓝色的方格一层层往上排，旁边立着一座亮黄色的塔吊。",
+      "很像电影开头的一个空镜。再过几秒，片名就该出来了。"
+    ],
+    "en": [
+      "I was walking past a construction site on campus one evening. A light on the crane was shining down on a whole stretch of scaffolding.",
+      "Row after row of dark blue squares, with a bright yellow crane standing alongside.",
+      "It looked like the opening shot of a film. Give it a few seconds and the title would come up."
+    ]
+  }
+}

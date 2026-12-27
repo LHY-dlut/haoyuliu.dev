@@ -1,0 +1,27 @@
+{
+  "zh": "雾里的一座岛",
+  "en": "An Island in the Haze",
+  "order": 24,
+  "file": "an-island-in-the-haze.webp",
+  "preview": "thumbs/an-island-in-the-haze.webp",
+  "ratio": "3:2",
+  "taken": "2025-12-31T15:41:56+08:00",
+  "location": {
+    "zh": "大连",
+    "en": "Dalian"
+  },
+  "alt": {
+    "zh": "一座小岛横卧在蓝色海面上，右侧陡峭的岩壁被阳光照亮。",
+    "en": "A small island rises from a wide expanse of blue water, sunlight catching the steep cliffs on the right."
+  },
+  "story": {
+    "zh": [
+      "我喜欢这张照片的理由很简单。",
+      "那么大一片蓝，只有一座小岛。"
+    ],
+    "en": [
+      "There’s a simple reason I like this photograph.",
+      "All that blue, and just one little island."
+    ]
+  }
+}

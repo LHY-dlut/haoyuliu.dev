@@ -1,0 +1,29 @@
+{
+  "zh": "大家都在拍",
+  "en": "Everyone Was Taking Pictures",
+  "order": 19,
+  "file": "everyone-was-taking-pictures.webp",
+  "preview": "thumbs/everyone-was-taking-pictures.webp",
+  "ratio": "3:2",
+  "taken": "2025-10-02T17:36:08+08:00",
+  "location": {
+    "zh": "大连 · 星海湾",
+    "en": "Xinghai Bay, Dalian"
+  },
+  "alt": {
+    "zh": "星海湾大桥上方飘着粉色晚霞，几个人举起手机，前景里是一排看日落的剪影。",
+    "en": "People hold up their phones to photograph the pink clouds over Xinghai Bay Bridge."
+  },
+  "story": {
+    "zh": [
+      "国庆假期，去大连森林动物园南门附近的观景平台看日落。",
+      "大家举着手机拍晚霞，我站在后面拍大家。",
+      "谁也没约谁，一群陌生人就这么一起看了场日落。"
+    ],
+    "en": [
+      "During the National Day holiday, I went to watch the sunset from the lookout near the south gate of Dalian Forest Zoo.",
+      "Everyone had their phones out, taking pictures of the evening sky. I stood behind them, taking pictures of them.",
+      "None of us had made plans to meet. We were just a bunch of strangers who ended up watching the sunset together."
+    ]
+  }
+}
