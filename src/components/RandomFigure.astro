@@ -1,6 +1,7 @@
 ---
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { imageUrl, type Lang } from '../config/site';
+import { homeFigures } from '../lib/home-figures.mjs';
 import { posts, postUrl } from '../lib/posts';
 import Gaussian from './figures/Gaussian.astro';
 import Book from './figures/Book.astro';
@@ -11,9 +12,12 @@ interface Props {
 const { lang } = Astro.props;
 const label = lang === 'zh' ? '随机换一张' : 'Shuffle figures';
 const illustrations = { gaussian: Gaussian, book: Book };
-const [entries, articles] = await Promise.all([getCollection('figures'), posts(lang)]);
-entries.sort((a, b) => a.data.order - b.data.order);
-const figures = await Promise.all(entries.map(async ({ data, id }) => {
+const [entries, photos, articles] = await Promise.all([
+  getCollection('figures'),
+  getCollection('gallery'),
+  posts(lang),
+]);
+const figures = homeFigures(entries, photos).map((data) => {
   const caption = data[lang];
   if ('illustration' in data) {
     const article = articles.find(
@@ -23,8 +27,7 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     return { caption, href, Art: illustrations[data.illustration] };
   }
   if ('gallery' in data) {
-    const photo = await getEntry(data.gallery);
-    if (!photo) throw new Error(`Missing gallery entry for figure ${id}`);
+    const photo = data.gallery;
     return {
       caption,
       href: `/${lang}/gallery/#${photo.data.order}`,
@@ -34,7 +37,7 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     };
   }
   return { caption, href: '/' + lang + data.href, src: '/images/figures/' + data.file, alt: '' };
-}));
+});
 ---
 
 <div class="figures">
@@ -42,9 +45,18 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     {figures.map(({ href, caption, Art, src, alt, ratio }, index) => (
       <a class="plate" href={href} hidden={index !== 0}>
         <div class="art">
-          {Art ? <Art /> : <img src={src} alt={alt} style={ratio && 'aspect-ratio:' + ratio} loading="lazy" decoding="async" />}
+          {Art ? <Art /> : (
+            <img
+              class={ratio && 'photo'}
+              src={src}
+              alt={alt}
+              style={ratio && 'aspect-ratio:' + ratio}
+              loading="lazy"
+              decoding="async"
+            />
+          )}
         </div>
-        <span class="caption"><i>Fig. {index + 1}</i>{caption}</span>
+        <span class="caption"><i>Fig. {index + 1}</i><span class="caption-text">{caption}</span></span>
       </a>
     ))}
   </div>
@@ -69,14 +81,19 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
 
   // The current figure stays at the front, including across Astro language swaps.
   let round: number[] = [];
+  let roundSize = 0;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   document.addEventListener('astro:page-load', () => {
     const panel = document.querySelector<HTMLElement>('.figures .slides');
     const button = document.querySelector<HTMLButtonElement>('.figures .dice');
     if (!panel || !button) return;
     const items = Array.from(panel.querySelectorAll<HTMLAnchorElement>('.plate'));
+    // A site update can add or remove photos while a tab is open.
+    if (items.length !== roundSize) {
+      roundSize = items.length;
+      round = figureRound(roundSize);
+    }
     if (items.length < 2) return;
-    if (!round.length) round = figureRound(items.length);
     items.forEach((item, i) => (item.hidden = i !== round[0]));
     button.hidden = false;
     button.onclick = async () => {
@@ -142,6 +159,10 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     border-radius: var(--radius-sm);
     transition: filter 300ms ease, opacity 300ms ease;
   }
+  .art .photo {
+    max-width: 100%;
+    object-fit: contain;
+  }
   .caption {
     height: 44px;
     width: var(--caption-width);
@@ -151,7 +172,15 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
     justify-content: center;
   }
   .figures:has(.dice:not([hidden])) .caption {
-    padding-right: 42px;
+    padding-right: 50px;
+  }
+  .caption-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .caption i {
     color: var(--accent);

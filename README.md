@@ -182,7 +182,7 @@ Cloudflare 部署完成后，从[中文随记](https://haoyuliu.dev/zh/essays/)�
 
 **只改简介**时，打开 [src/content/gallery/](src/content/gallery/) 中对应的 JSON，编辑 `story.zh` 和 `story.en`，然后跳到第 3 步。比如[《星愿》](src/content/gallery/9.json)对应 `9.json`。标题、地点、时间也在同一个文件里。
 
-**新增作品**时，准备一张大图、一张缩略图和一个 JSON。以下用第 10 张《退潮以后》演示。下次添加时，换一个没用过的文件名，并取当前最大的 `order` 加一。所有命令都在仓库根目录运行。
+**新增作品**时，准备一张大图、一张缩略图和一个 JSON。发布后，作品会自动加入中英文首页骰子，无需另写图注。以下用编号 31 的《退潮以后》演示。实际添加时，换一个没用过的文件名，并取当前最大的 `order` 加一。所有命令都在仓库根目录运行。
 
 ### 1. 准备照片
 
@@ -224,13 +224,13 @@ for (const [file, size, quality] of files) {
 
 ### 2. 填写标题和故事
 
-复制 [9.json](src/content/gallery/9.json) 为 `src/content/gallery/10.json`，或直接使用下面的模板。把示例中的照片信息、日期和两种语言的文字都换成自己的。
+复制 [9.json](src/content/gallery/9.json) 为 `src/content/gallery/31.json`，或直接使用下面的模板。把示例中的照片信息、日期和两种语言的文字都换成自己的。
 
 ```json
 {
   "zh": "退潮以后",
   "en": "After the Tide Went Out",
-  "order": 10,
+  "order": 31,
   "file": "low-tide.webp",
   "preview": "thumbs/low-tide.webp",
   "ratio": "3:2",
@@ -260,19 +260,19 @@ for (const [file, size, quality] of files) {
 - **比例**　`ratio` 按成片的宽与高填写。2400 × 1600 填 `"3:2"`，1600 × 2400 填 `"2:3"`，方图填 `"1:1"`。用英文冒号。
 - **时间和地点**　`taken` 填拍摄当地时间，保留秒和时区，中国使用 `+08:00`。列表显示日期，点开显示到分钟。`location` 只写愿意公开的地点。
 - **文字**　顶层 `zh`、`en` 是标题。`alt` 用一句话描述画面，供屏幕阅读器使用。`story` 写拍摄时的故事，中英文各至少一段。每段用英文双引号包住，段落之间用英文逗号分隔，最后一段后面不加逗号。
-- **排序和分享**　`order` 是不重复的正整数，决定作品顺序和分享链接。示例对应 `/zh/gallery/#10`。已分享的作品尽量保留原编号，改动后旧链接可能失效或指向别的照片。
+- **排序和分享**　`order` 是不重复的正整数，决定作品顺序和分享链接。示例对应 `/zh/gallery/#31`。已分享的作品尽量保留原编号，改动后旧链接可能失效或指向别的照片。
 
-**首页如何展示？** “摄影选集”自动展示 `order` 最小的三张。新增作品不会自动加入首页骰子。想让它随机出现，按下方“首页骰子”里的“复用摄影页已有的作品”新建一份图注，示例第 10 张填 `"gallery": "10"`。这里引用的是 JSON 文件名去掉扩展名，和骰子自己的 `order` 分开填写。
+**首页如何展示？** 骰子会从全部已发布的作品中随机展示照片，默认使用当前语言的作品标题。点击照片会直接打开这张作品的灯箱。想单独写一句首页图注，可以参考下方“首页骰子”里的《独钓》示例。首页下方的“摄影选集”仍只展示 `order` 最小的三张。
 
 ### 3. 预览、检查并发布
 
-运行 `npm run dev`，按终端显示的端口打开[中文预览](http://localhost:4321/zh/gallery/#10)和[英文预览](http://localhost:4321/en/gallery/#10)。把 `#10` 换成实际的 `order`。检查缩略图和大图是否清晰、比例是否正确、时间地点和分段是否准确。点灯箱里的语言切换，确认仍是同一张照片。按 `Esc` 返回列表。
+运行 `npm run dev`，按终端显示的端口打开[中文预览](http://localhost:4321/zh/gallery/#31)和[英文预览](http://localhost:4321/en/gallery/#31)。把 `#31` 换成实际的 `order`。检查缩略图和大图是否清晰、比例是否正确、时间地点和分段是否准确。点灯箱里的语言切换，确认仍是同一张照片。按 `Esc` 返回列表。
 
 按 `Ctrl+C` 停止预览，运行 `npm run build`。构建通过后，在 `main` 分支执行下列命令。只改简介时，仅暂存相应的 JSON。若还加了骰子图注，一并暂存对应的 `src/content/figures/*.json` 文件。
 
 ```sh
 git status --short --branch
-git add public/images/gallery/low-tide.webp public/images/gallery/thumbs/low-tide.webp src/content/gallery/10.json
+git add public/images/gallery/low-tide.webp public/images/gallery/thumbs/low-tide.webp src/content/gallery/31.json
 git diff --cached --stat
 ```
 
@@ -290,7 +290,7 @@ Cloudflare 自动部署完成后，打开[正式摄影页](https://haoyuliu.dev/
 <details>
 <summary>首页骰子 · 添加随机图文、预览与发布</summary>
 
-每条图文对应 [src/content/figures/](src/content/figures/) 下的一个 JSON 文件。新增时按图片来源选择下面一种方式，保存后就会加入随机展示。
+**摄影作品自动加入。** 按上面的摄影流程发布即可。只有新增首页专用图片或自定义首页图注时，才需要在 [src/content/figures/](src/content/figures/) 中添加 JSON。
 
 ### 添加一张首页专用图片
 
@@ -299,7 +299,7 @@ Cloudflare 自动部署完成后，打开[正式摄影页](https://haoyuliu.dev/
 
 ```json
 {
-  "order": 6,
+  "order": 29,
   "zh": "在大连，离海很近。",
   "en": "In Dalian, the sea is never far away.",
   "file": "dalian-sea.webp",
@@ -310,32 +310,32 @@ Cloudflare 自动部署完成后，打开[正式摄影页](https://haoyuliu.dev/
 - `file` 只填文件名，包含扩展名，大小写要与实际文件一致。首页按 3:2 居中裁切，建议使用 1500 × 1000 像素的彩色横图。桌面端的黑白和悬停显色效果由网页处理。
 - `href` 填站内路径，例如 `/gallery/`、`/notes/`、`/essays/`、`/projects/` 或 `/about/`。网站自动加上 `/zh` 或 `/en`。这张图片只在首页展示，点击会前往指定页面。
 
-### 复用摄影页已有的作品
+### 给摄影作品自定义首页图注（可选）
 
-例如要展示[《独钓》](src/content/gallery/1.json)，只需新建 `src/content/figures/angler.json`，不用复制图片。点击图片会直接打开摄影页中这张作品的灯箱。
+例如[《独钓》](src/content/gallery/1.json)在首页显示“隔着玻璃，也看得清鱼线。”，摄影页仍显示原标题。这句图注写在 [angler.json](src/content/figures/angler.json) 里。
 
 ```json
 {
-  "order": 7,
+  "order": 19,
   "zh": "隔着玻璃，也看得清鱼线。",
   "en": "I could even see the line.",
   "gallery": "1"
 }
 ```
 
-`gallery` 填 [src/content/gallery/](src/content/gallery/) 中文件名去掉 `.json` 后的部分，保留引号。例如 `1.json` 对应 `"1"`。这种写法省去 `file` 和 `href`。
+想给新作品写图注，复制这份文件并改名，例如 `low-tide.json`。把 `gallery` 改成摄影作品的文件名去掉 `.json` 后的部分，保留引号，例如 `31.json` 对应 `"31"`。改好两种语言的图注，再把 `order` 设为 `figures` 目录中已有的最大值加一。每张作品只需一份图注，无需复制图片，同一轮也只会出现一次。
 
 ### 修改、排序与删除
 
-- **改图注**　直接编辑对应 JSON 的 `zh` 和 `en`，两项都要填写，建议各写一句短话。
-- **换首图**　`order` 使用不重复的正整数。数值最小的图会在首次打开首页时展示，其余图随机出现。若想保留高斯图作为首图，让 [gaussian.json](src/content/figures/gaussian.json) 继续排在第一位。
-- **撤下图文**　删除 `src/content/figures/` 中对应的 JSON 即可。复用的摄影作品仍会保留在摄影页。
+- **改图注**　编辑图注文件里的 `zh` 和 `en`。首页最多显示两行，建议各写一句短话。删除这份图注后，首页恢复显示作品标题。
+- **换首图**　`figures` 的 `order` 与摄影页的编号相互独立。首次打开首页会展示 `figures` 中 `order` 最小的图，默认是[高斯图](src/content/figures/gaussian.json)。其余图随机出现。
+- **撤下作品**　从 `src/content/gallery/` 移除作品 JSON，发布后首页骰子也会同步移除这张照片。如有自定义图注，建议一起删除。首页专用图片只需删除 `src/content/figures/` 中对应的 JSON。
 
 ### 预览与发布
 
 在仓库根目录运行 `npm run dev`，按终端显示的地址打开[中文首页](http://localhost:4321/zh/)和[英文首页](http://localhost:4321/en/)。点几次骰子，检查新图的裁切、两种语言的图注和点击后的去向。按 `Ctrl+C` 停止预览，再运行 `npm run build`。
 
-构建通过后，在 `main` 分支只暂存本次改动的文件。以下命令以新增大连海边照片为例。复用已发布的摄影作品时，只需暂存对应的 JSON，例如 `git add src/content/figures/angler.json`。
+构建通过后，在 `main` 分支只暂存本次改动的文件。以下命令以新增首页专用图片为例。若只修改已发布作品的首页图注，只需暂存对应的 JSON，例如 `git add src/content/figures/angler.json`。
 
 ```sh
 git add public/images/figures/dalian-sea.webp src/content/figures/dalian-sea.json
