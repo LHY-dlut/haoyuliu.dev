@@ -1,14 +1,14 @@
 ---
 title: New Year’s Eve on My Own
-description: I took my camera for a walk around Dalian on the last day of 2025, from Yunding Bookhouse to the coast near Jinshatan Beach.
-date: 2026-12-27
+description: I took my camera for a walk around Dalian today, from Yunding Bookhouse to the coast near Jinshatan Beach, to catch the last sunset of the year.
+date: 2025-12-31
 lang: en
 translationKey: december-31
 ---
 
 *December 31, 2025 · Dalian*
 
-Last New Year’s Eve, I slung my camera over my shoulder and headed out on my own.
+Today I slung my camera over my shoulder and headed out on my own.
 
 I didn’t have much of a plan. I just wanted to wander around Dalian for a bit and photograph the last sunset of 2025 while I was at it.
 
@@ -28,7 +28,7 @@ Someone had drawn a heart and a little star next to it.
 
 I have no idea who wrote it or how long it had been there.
 
-For that afternoon at least, I decided it was meant for me.
+I decided it was meant for me, anyway.
 
 Usually when I’m shooting through a window, I go to all sorts of trouble to avoid reflections. Ideally, you’d never know there was any glass there at all.
 
@@ -58,7 +58,7 @@ I could see it right there in the viewfinder.
 
 I doubt it ever occurred to him, standing there watching his line, that someone high up in a building way off in the distance was watching the very same line.
 
-I wonder if he caught anything that afternoon.
+I wonder if he caught anything this afternoon.
 
 I got a photo I really like, anyway.
 
@@ -112,20 +112,20 @@ Just over an hour earlier, I’d been looking down at the bend in Xinghai Bay Br
 
 ---
 
-It’s December 2026 as I write this.
+I checked the timestamps while I was sorting through today’s photos. Somehow, less than two hours went by between “I hope you have a happy day” at Yunding Bookhouse and that last shot of the sunset by the sea.
 
-I checked the timestamps while I was sorting through these photos. Somehow, less than two hours went by between “I hope you have a happy day” at Yunding Bookhouse and that last shot of the sunset by the sea.
+I got quite a few keepers this afternoon.
 
-I got quite a few keepers that afternoon.
+Tomorrow’s the first day of 2026.
 
-When I got to this last one, I remembered something else.
+My wish for the new year is pretty simple.
 
-At the end of last year, I had a pretty simple wish for 2026.
+I don’t want to be single anymore.
 
-I didn’t want to be single anymore.
+I hope I meet someone I really like next year.
 
-I hoped I’d meet someone I really liked.
+*December 31, 2025*
 
-And I did.
-
-*December 27, 2026*
+> **A note added later**
+>
+> And I did.
