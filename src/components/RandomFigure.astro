@@ -29,6 +29,7 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
       caption,
       href: `/${lang}/gallery/#${photo.data.order}`,
       src: imageUrl(photo.data.preview ?? photo.data.file),
+      ratio: photo.data.ratio.replace(':', ' / '),
       alt: photo.data.alt[lang],
     };
   }
@@ -38,10 +39,10 @@ const figures = await Promise.all(entries.map(async ({ data, id }) => {
 
 <div class="figures">
   <div class="slides" aria-live="polite" aria-atomic="true">
-    {figures.map(({ href, caption, Art, src, alt }, index) => (
+    {figures.map(({ href, caption, Art, src, alt, ratio }, index) => (
       <a class="plate" href={href} hidden={index !== 0}>
         <div class="art">
-          {Art ? <Art /> : <img src={src} alt={alt} loading="lazy" decoding="async" />}
+          {Art ? <Art /> : <img src={src} alt={alt} style={ratio && 'aspect-ratio:' + ratio} loading="lazy" decoding="async" />}
         </div>
         <span class="caption"><i>Fig. {index + 1}</i>{caption}</span>
       </a>
