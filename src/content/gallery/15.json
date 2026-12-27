@@ -1,0 +1,27 @@
+{
+  "zh": "烟花之前",
+  "en": "Before the Firework",
+  "order": 15,
+  "file": "before-the-firework.webp",
+  "preview": "thumbs/before-the-firework.webp",
+  "ratio": "3:2",
+  "taken": "2026-06-26T19:45:39+08:00",
+  "location": {
+    "zh": "大连 · 东港",
+    "en": "Donggang, Dalian"
+  },
+  "alt": {
+    "zh": "东港的路灯沿着栏杆排开，一群海鸥贴着水面飞过，远处的云还泛着粉色。",
+    "en": "A row of lamps lines the promenade in Donggang. Gulls skim the water under streaks of pink cloud."
+  },
+  "story": {
+    "zh": [
+      "一个人在东港闲逛，天还没黑，海边的路灯倒是全亮了。",
+      "拍下这群海鸥的时候，哪知道再过十三分钟，就有人在船上放烟花了。"
+    ],
+    "en": [
+      "I was out for a walk on my own in Donggang. It was still light out, but every lamp along the waterfront was already on.",
+      "When I took this photo of the gulls, I had no idea someone on a boat would set off fireworks thirteen minutes later."
+    ]
+  }
+}
