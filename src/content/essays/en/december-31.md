@@ -126,6 +126,6 @@ I hope I meet someone I really like next year.
 
 *December 31, 2025*
 
-> **A note added later**
+> **A note added later** · May 1, 2026
 >
 > And I did.
