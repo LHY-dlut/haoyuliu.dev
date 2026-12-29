@@ -1,0 +1,19 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.15}{\bi{LangChain 与 LangGraph 的分层分工}{How LangChain and LangGraph divide the work}}{\bi{底层封装，上层编排}{Wrap below, orchestrate above}}
+\node[redbox,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (rt) at (6.00,5.98) {\textbf{\bi{生产运行时底座（LangGraph Runtime）}{Production runtime (LangGraph Runtime)}}\\[2pt]\footnotesize\bi{\texttt{Checkpointer} 短期记忆 · \texttt{Store} 长期记忆 · \texttt{interrupt()} 审批 · 流式输出}{\texttt{Checkpointer} · \texttt{Store} memory · \texttt{interrupt()} HITL · \texttt{stream\_mode}}};
+
+\node[redbox,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (gr) at (6.00,4.28) {\textbf{\bi{状态机编排层（LangGraph Graph API）}{State-machine orchestration (LangGraph Graph API)}}\\[2pt]\footnotesize\bi{\texttt{State} + \texttt{Reducer} · \texttt{Node} · 条件边与循环 · \texttt{Command} / \texttt{Send} 路由}{\texttt{State} + \texttt{Reducer} · \texttt{Node} · Conditional loops · \texttt{Command} / \texttt{Send}}};
+
+\node[box,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (lc) at (6.00,2.58) {\textbf{\bi{模型与工具适配层（LangChain v1.0 够用子集）}{Model \& tool layer (LangChain v1.0 essentials)}}\\[2pt]\footnotesize\bi{\texttt{init\_chat\_model} · \texttt{@tool} 封装 · 结构化输出 · \texttt{create\_agent} / LCEL}{\texttt{init\_chat\_model} · \texttt{@tool} · Structured output · \texttt{create\_agent} / LCEL}};
+
+\draw[pathline] (lc.north) -- (gr.south);
+\draw[hot] (gr.north) -- (rt.south);
+
+\node[box,dashed,minimum width=3.32cm,text width=2.96cm,minimum height=4.64cm,align=center] (side) at (13.78,4.28) {\textbf{\bi{外部协议与平台}{Adjacent ecosystem}}\\[8pt]\footnotesize\textbf{MCP}\\\bi{统一工具与数据协议\\可被 LangGraph 接入}{Standard tool protocol\\plugs into LangGraph}\\[8pt]\textbf{Dify / Coze}\\\bi{可视化低代码平台\\适合快速原型搭流程}{Visual low-code tools\\for fast workflow demos}\\[8pt]\color{clay}\textbf{\bi{何时写代码？}{When code?}}\\\color{ink}\bi{需复杂循环与精细状态}{Custom loops \& state}};
+
+\draw[pathline,dashed] (side.west) -- (11.50,4.28);
+
+\footline{\bi{LangChain 负责把模型、工具和输出接顺；LangGraph 负责把多步循环、状态存盘和人工审批编排稳。}{LangChain standardizes models, tools, and outputs; LangGraph handles loops, persistence, and human approval.}}
+\end{studyfig}
+\end{document}

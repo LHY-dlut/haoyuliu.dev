@@ -1,0 +1,33 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.55}{\bi{Agentic RAG 研搜助手的状态机拓扑}{State graph of an Agentic RAG assistant}}{\bi{条件边 + 循环 + 共享 State}{Conditional loops over State}}
+\node[box,minimum width=1.18cm,minimum height=0.72cm] (st) at (1.16,6.18) {\footnotesize\textbf{START}};
+\node[box,minimum width=2.45cm,minimum height=1.02cm] (ret) at (3.62,6.18) {\textbf{\texttt{retrieve}}\\[2pt]\footnotesize\bi{检索候选文档}{Fetch candidate docs}};
+\node[redbox,minimum width=2.70cm,minimum height=1.02cm] (grd) at (7.30,6.18) {\textbf{\texttt{grade}}\\[2pt]\footnotesize\bi{结构化判相关性}{Grade relevance}};
+\node[box,minimum width=2.55cm,minimum height=1.02cm] (gen) at (11.35,6.18) {\textbf{\texttt{generate}}\\[2pt]\footnotesize\bi{基于证据作答}{Synthesize answer}};
+\node[box,minimum width=1.18cm,minimum height=0.72cm] (ed) at (14.65,6.18) {\footnotesize\textbf{END}};
+
+\node[redbox,minimum width=3.15cm,minimum height=0.98cm] (rew) at (5.45,4.12) {\textbf{\texttt{rewrite}}\\[2pt]\footnotesize\bi{改写查询词，\texttt{retries + 1}}{Rewrite query, \texttt{retries + 1}}};
+\node[box,minimum width=2.55cm,minimum height=0.98cm] (fb) at (11.35,4.12) {\textbf{\texttt{fallback}}\\[2pt]\footnotesize\bi{说明缺证并兜底}{Honest fallback}};
+
+\draw[pathline] (st)--(ret);
+\draw[pathline] (ret)--(grd);
+\draw[pathline] (grd)--(gen) node[midway,above,tinylabel]{\bi{相关}{relevant}};
+\draw[pathline] (gen)--(ed);
+
+\draw[hot,rounded corners=4pt] (grd.south) |- (rew.east) node[pos=0.35,right,tinylabel,text=clay]{\bi{不相关且未超限}{miss \& retries < 2}};
+\draw[hot,rounded corners=4pt] (rew.west) -| (ret.south);
+\draw[pathline,dashed,rounded corners=4pt] (grd.south) -- (7.30,5.20) -- (11.35,5.20) -- (fb.north) node[pos=0.0,above right,tinylabel]{\bi{达到上限}{max retries}};
+\draw[pathline,rounded corners=4pt] (fb.east) -| (ed.south);
+
+\draw[hline] (.52,3.15) -- (15.48,3.15);
+\node[lt,strong] at (.55,2.68) {\bi{贯穿全图的共享 \texttt{State}（字段级 Reducer 合并策略）}{Shared \texttt{State} across every super-step (per-field reducers)}};
+
+\node[box,minimum width=3.50cm,minimum height=0.82cm] at (2.32,1.82) {\footnotesize\textbf{\texttt{messages}}\\\bi{\texttt{add\_messages} 追加}{\texttt{add\_messages} append}};
+\node[box,minimum width=3.45cm,minimum height=0.82cm] at (6.08,1.82) {\footnotesize\textbf{\texttt{query}}\\\bi{默认覆盖更新}{default overwrite}};
+\node[box,minimum width=3.45cm,minimum height=0.82cm] at (9.84,1.82) {\footnotesize\textbf{\texttt{docs}}\\\bi{默认覆盖更新}{default overwrite}};
+\node[redbox,minimum width=3.45cm,minimum height=0.82cm] at (13.60,1.82) {\footnotesize\textbf{\texttt{retries}}\\\bi{\texttt{operator.add} 累加}{\texttt{operator.add} sum}};
+
+\footline{\bi{普通 RAG 是一条直线；加上条件边、循环与重试计数器，就变成可自检纠偏的 Agentic RAG。}{Plain RAG is a straight line; conditional edges, a loop, and a retry counter turn it into self-correcting Agentic RAG.}}
+\end{studyfig}
+\end{document}

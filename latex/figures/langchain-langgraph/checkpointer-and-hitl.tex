@@ -1,0 +1,25 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.30}{\bi{Checkpointer 断点持久化与 \texttt{interrupt()} 人工审批}{Checkpointer persistence and \texttt{interrupt()} approval}}{\bi{同一 \texttt{thread\_id} 挂起与续跑}{Pause and resume by \texttt{thread\_id}}}
+\node[box,minimum width=3.05cm,minimum height=1.12cm] (p1) at (2.10,5.95) {\textbf{\bi{1. 节点推进}{1. Run nodes}}\\[2pt]\footnotesize\bi{\texttt{retrieve} $\to$ \texttt{generate}\\每步产出状态更新}{\texttt{retrieve} $\to$ \texttt{generate}\\each step emits update}};
+\node[box,minimum width=3.15cm,minimum height=1.12cm] (p2) at (6.00,5.95) {\textbf{\bi{2. Checkpointer 存盘}{2. Save snapshot}}\\[2pt]\footnotesize\bi{按 \texttt{thread\_id} 写入\\快照 \texttt{cp\_1, cp\_2, cp\_3}}{Persist \texttt{cp\_1..cp\_3}\\keyed by \texttt{thread\_id}}};
+\node[redbox,minimum width=3.15cm,minimum height=1.12cm] (p3) at (9.95,5.95) {\textbf{\bi{3. 命中 \texttt{interrupt()}}{3. Hit \texttt{interrupt()}}}\\[2pt]\footnotesize\bi{安全挂起释放进程\\把审批载荷返回前端}{Pause safely \& yield\\approval payload to UI}};
+\node[redbox,minimum width=3.15cm,minimum height=1.12cm] (p4) at (13.85,5.95) {\textbf{\bi{4. \texttt{Command(resume)}}{4. \texttt{Command(resume)}}}\\[2pt]\footnotesize\bi{带同一 \texttt{thread\_id} 恢复\\继续执行或改写草稿}{Resume same thread\\approve or edit draft}};
+
+\draw[pathline] (p1)--(p2);
+\draw[hot] (p2)--(p3);
+\draw[hot] (p3)--(p4);
+
+\draw[pathline,dashed,rounded corners=4pt] (p2.south) -- (6.00,4.65) -- (13.85,4.65) -- (p4.south);
+\node[fill=paper,inner xsep=5pt,tinylabel] at (9.95,4.65) {\bi{从任意历史快照 \texttt{cp\_k} 分叉重跑 = Time-Travel 调试回溯}{Forking from any past \texttt{cp\_k} gives Time-Travel debugging}};
+
+\draw[hline] (.52,3.95) -- (15.48,3.95);
+\node[lt,strong] at (.55,3.45) {\bi{别把两种记忆混为一谈：短期状态 vs. 长期知识}{Two distinct memories: thread state vs. cross-thread store}};
+
+\node[box,minimum width=7.15cm,text width=6.72cm,minimum height=1.38cm] at (4.15,2.22) {\textbf{\bi{\texttt{Checkpointer}（线程内短期记忆）}{\texttt{Checkpointer} (short-term thread state)}}\\[3pt]\footnotesize\bi{按 \texttt{thread\_id} 隔离（Memory / SQLite / Postgres）\\保存本会话消息与状态断点，支撑续跑与 HITL}{Scoped by \texttt{thread\_id} (Memory / SQLite / Postgres)\\saves messages \& snapshots for resume and HITL}};
+
+\node[redbox,minimum width=7.15cm,text width=6.72cm,minimum height=1.38cm] at (11.85,2.22) {\textbf{\bi{\texttt{Store}（跨线程长期记忆）}{\texttt{Store} (cross-thread long-term memory)}}\\[3pt]\footnotesize\bi{按 \texttt{user\_id} 或命名空间跨会话共享\\保存用户长期偏好、事实摘要与跨次知识}{Shared across threads by \texttt{user\_id} / namespace\\stores persistent user preferences and facts}};
+
+\footline{\bi{\texttt{interrupt()} 不是阻塞线程死等，而是先存盘退出，等人类审批回来再按 \texttt{thread\_id} 接着跑。}{\texttt{interrupt()} never blocks a worker thread; it checkpoints state and resumes later on the same \texttt{thread\_id}.}}
+\end{studyfig}
+\end{document}

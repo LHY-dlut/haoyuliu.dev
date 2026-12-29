@@ -1,0 +1,35 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.90}{\bi{从单 Agent 到多智能体：三种常见编排形态}{From single agent to multi-agent orchestration}}{\bi{克制拆分的选型边界}{Split only when needed}}
+\path[fill=card,draw=smoke,rounded corners=3pt,line width=.65pt] (0.58,1.55) rectangle (5.22,6.55);
+\node[strong] at (2.90,6.12) {\bi{1. 单 Agent + Skills}{1. Single Agent + Skills}};
+\node[tinylabel] at (2.90,5.68) {\bi{默认首选，先跑通再谈拆分}{Default choice; start here}};
+\node[redbox,minimum width=2.55cm,minimum height=0.80cm] (a1) at (2.90,4.55) {\footnotesize\textbf{\bi{主 Agent 循环}{Main Agent loop}}};
+\node[box,minimum width=1.80cm,minimum height=0.68cm] (t1) at (1.78,2.95) {\scriptsize\bi{Tools / MCP}{Tools / MCP}};
+\node[box,minimum width=1.80cm,minimum height=0.68cm] (sk1) at (4.02,2.95) {\scriptsize\bi{Skills 技能包}{Skill packs}};
+\draw[pathline] (a1.south) -- (t1.north);
+\draw[pathline] (a1.south) -- (sk1.north);
+\node[tinylabel,align=center] at (2.90,2.05) {\bi{上下文统一、延迟与成本最低}{Unified context; lowest overhead}};
+
+\path[fill=card,draw=clay,rounded corners=3pt,line width=.65pt] (5.68,1.55) rectangle (10.32,6.55);
+\node[strong,text=clay] at (8.00,6.12) {\bi{2. Supervisor 主管模式}{2. Supervisor pattern}};
+\node[tinylabel] at (8.00,5.68) {\bi{中央主管始终在线统筹}{Central hub stays in charge}};
+\node[redbox,minimum width=2.65cm,minimum height=0.80cm] (sup) at (8.00,4.55) {\footnotesize\textbf{\bi{Supervisor 主管}{Supervisor hub}}};
+\node[box,minimum width=1.82cm,minimum height=0.68cm] (sub1) at (6.88,2.95) {\scriptsize\bi{检索子 Agent}{Research sub}};
+\node[box,minimum width=1.82cm,minimum height=0.68cm] (sub2) at (9.12,2.95) {\scriptsize\bi{写作子 Agent}{Writer sub}};
+\draw[hot,<->] (sup.south) -- (sub1.north);
+\draw[hot,<->] (sup.south) -- (sub2.north);
+\node[tinylabel,align=center] at (8.00,2.05) {\bi{子 Agent 像工具被派活并汇总}{Delegates tasks and aggregates}};
+
+\path[fill=card,draw=clay,rounded corners=3pt,line width=.65pt] (10.78,1.55) rectangle (15.42,6.55);
+\node[strong,text=clay] at (13.10,6.12) {\bi{3. Handoff 交接模式}{3. Handoff pattern}};
+\node[tinylabel] at (13.10,5.68) {\bi{显式移交会话控制权}{Explicit control transfer}};
+\node[box,minimum width=1.68cm,minimum height=0.80cm] (h1) at (11.88,4.05) {\scriptsize\bi{分诊 Agent}{Triage agent}};
+\node[redbox,minimum width=1.68cm,minimum height=0.80cm] (h2) at (14.32,4.05) {\scriptsize\bi{专家 Agent}{Expert agent}};
+\draw[hot] (h1.east) -- (h2.west);
+\node[tinylabel,text=clay] at (13.10,4.82) {\texttt{Command(goto=...)}};
+\node[tinylabel,align=center] at (13.10,2.05) {\bi{轮到下一位专家直接对话用户}{Next specialist takes over chat}};
+
+\footline{\bi{Skill 只是可复用的提示词与脚本包，不是独立 Agent；只有上下文、权限或角色必须隔离时再拆多智能体。}{A skill is a reusable prompt/tool bundle, not an agent; split into multi-agent only when isolation truly pays off.}}
+\end{studyfig}
+\end{document}

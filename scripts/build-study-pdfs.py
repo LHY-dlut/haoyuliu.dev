@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "output" / "pdf"
-NOTES = ("full-fine-tuning", "lora", "shopping-rl", "post-training")
+NOTES = ("full-fine-tuning", "lora", "shopping-rl", "post-training", "langchain-langgraph")
 
 
 def run(*args):
