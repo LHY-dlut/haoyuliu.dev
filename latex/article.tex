@@ -1,10 +1,16 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[top=28mm,bottom=28mm,left=28mm,right=28mm,headheight=15pt,headsep=10mm]{geometry}
-\usepackage{amsmath,amssymb,fontspec,xeCJK,xcolor,fancyhdr,titlesec,etoolbox,hyperref}
+\usepackage{amsmath,amssymb,fontspec,xcolor,fancyhdr,titlesec,etoolbox,hyperref,graphicx}
 \usepackage[breakable]{tcolorbox}
+\setkeys{Gin}{width=\linewidth,keepaspectratio}
 \setmainfont{TeX Gyre Pagella}
 \setmonofont[Scale=0.86]{Latin Modern Mono}
+$if(english)$
+\emergencystretch=2em
+$else$
+\usepackage{xeCJK}
 \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+$endif$
 \definecolor{ink}{HTML}{1C1B19}
 \definecolor{muted}{HTML}{6C655C}
 \definecolor{rulegray}{HTML}{CFC7BA}
@@ -31,6 +37,10 @@
   \linespread{1.22}\selectfont\small%
 }
 \AfterEndEnvironment{verbatim}{\end{tcolorbox}}
+\BeforeBeginEnvironment{quote}{%
+  \begin{tcolorbox}[breakable,colback=paperbg,colframe=clay,boxrule=0pt,leftrule=1.5pt,arc=0pt,left=10pt,right=8pt,top=4pt,bottom=4pt,before skip=0.9em,after skip=0.9em,coltext=muted]%
+}
+\AfterEndEnvironment{quote}{\end{tcolorbox}}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{.6em}
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}

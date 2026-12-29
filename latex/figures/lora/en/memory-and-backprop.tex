@@ -1,0 +1,135 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+\definecolor{sand}{HTML}{D6CEBE}
+\definecolor{taupe}{HTML}{A99F91}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  fwd/.style={->, line width=0.8pt, draw=ink!75},
+  bwd/.style={->, line width=1.05pt, draw=clay},
+  trainlayer/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.85pt, minimum width=3.18cm, minimum height=0.60cm, align=center, text=ink, font=\scriptsize},
+  frozenlayer/.style={rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.75pt, minimum width=3.18cm, minimum height=0.60cm, align=center, text=ink, font=\scriptsize},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.5, 7.65);
+
+% Panel titles
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.10) {7B Static GPU Memory Breakdown (Excl. Activations)};
+\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.62, 7.10) {Backprop Through Frozen Layers};
+
+% Divider
+\draw[rule, dashed, line width=0.7pt] (10.12, 0.45) -- (10.12, 7.22);
+
+% ===================== LEFT PANEL: MEMORY BARS =====================
+\def\xzero{1.95}
+\def\gbscale{0.06333}
+
+\foreach \gb in {0, 20, 40, 60, 80, 100, 120} {
+  \pgfmathsetmacro{\xpos}{\xzero + \gb * \gbscale}
+  \draw[rule!75, line width=0.45pt] (\xpos, 2.75) -- (\xpos, 6.45);
+  \node[text=muted, font=\scriptsize] at (\xpos, 2.50) {\gb};
+}
+\node[anchor=east, text=muted, font=\scriptsize] at (9.65, 2.20) {Unit: GB (mixed-precision AdamW estimate)};
+
+% --- Row 1: Full Fine-Tuning (112 GB) ---
+\def\yfull{5.64}
+\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \yfull+0.32) {Full FT};
+
+\filldraw[fill=card, draw=ink!45, line width=0.5pt] (\xzero, \yfull) rectangle ({\xzero + 14*\gbscale}, \yfull+0.64);
+\filldraw[fill=sand, draw=ink!45, line width=0.5pt] ({\xzero + 14*\gbscale}, \yfull) rectangle ({\xzero + 28*\gbscale}, \yfull+0.64);
+\filldraw[fill=taupe, draw=ink!45, line width=0.5pt] ({\xzero + 28*\gbscale}, \yfull) rectangle ({\xzero + 56*\gbscale}, \yfull+0.64);
+\filldraw[fill=clay!85, draw=clay, line width=0.5pt] ({\xzero + 56*\gbscale}, \yfull) rectangle ({\xzero + 112*\gbscale}, \yfull+0.64);
+
+\node[text=ink, font=\scriptsize] at ({\xzero + 7*\gbscale}, \yfull+0.32) {14};
+\node[text=ink, font=\scriptsize] at ({\xzero + 21*\gbscale}, \yfull+0.32) {14};
+\node[text=paper, font=\scriptsize] at ({\xzero + 42*\gbscale}, \yfull+0.32) {28};
+\node[text=paper, font=\scriptsize\bfseries] at ({\xzero + 84*\gbscale}, \yfull+0.32) {Adam 1st/2nd moments: 56 GB};
+\node[anchor=west, text=ink, font=\scriptsize\bfseries] at ({\xzero + 112*\gbscale + 0.12}, \yfull+0.32) {112};
+
+% --- Row 2: LoRA (14.16 GB) ---
+\def\ylora{4.44}
+\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \ylora+0.32) {LoRA};
+
+\filldraw[fill=card, draw=ink!45, line width=0.5pt] (\xzero, \ylora) rectangle ({\xzero + 14*\gbscale}, \ylora+0.64);
+\filldraw[fill=clay, draw=clay, line width=0.5pt] ({\xzero + 14*\gbscale}, \ylora) rectangle ({\xzero + 14*\gbscale + 0.06}, \ylora+0.64);
+\node[text=ink, font=\scriptsize] at ({\xzero + 7*\gbscale}, \ylora+0.32) {14};
+\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=3pt, inner ysep=1.5pt]
+  at ({\xzero + 14*\gbscale + 0.20}, \ylora+0.32)
+  {14.16 GB {\color{clay}(14 base + 0.16 LoRA states)}};
+
+% --- Row 3: QLoRA (~4 GB) ---
+\def\yqlora{3.24}
+\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \yqlora+0.32) {QLoRA};
+
+\filldraw[fill=claypale, draw=clay!75, line width=0.5pt] (\xzero, \yqlora) rectangle ({\xzero + 3.8*\gbscale}, \yqlora+0.64);
+\filldraw[fill=clay, draw=clay, line width=0.5pt] ({\xzero + 3.8*\gbscale}, \yqlora) rectangle ({\xzero + 3.8*\gbscale + 0.05}, \yqlora+0.64);
+\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=3pt, inner ysep=1.5pt]
+  at ({\xzero + 3.8*\gbscale + 0.18}, \yqlora+0.32)
+  {$\sim$4 GB class {\color{muted}($\sim$3.5 NF4 base + metadata + 0.16 LoRA)}};
+
+% Legend for stacked bars
+\filldraw[fill=card, draw=ink!45, line width=0.45pt] (0.55, 1.58) rectangle (0.83, 1.80);
+\node[anchor=west, text=muted, font=\scriptsize] at (0.90, 1.69) {BF16 weights};
+
+\filldraw[fill=sand, draw=ink!45, line width=0.45pt] (2.68, 1.58) rectangle (2.96, 1.80);
+\node[anchor=west, text=muted, font=\scriptsize] at (3.03, 1.69) {BF16 grads};
+
+\filldraw[fill=taupe, draw=ink!45, line width=0.45pt] (4.62, 1.58) rectangle (4.90, 1.80);
+\node[anchor=west, text=muted, font=\scriptsize] at (4.97, 1.69) {FP32 master};
+
+\filldraw[fill=clay!85, draw=clay, line width=0.45pt] (6.80, 1.58) rectangle (7.08, 1.80);
+\node[anchor=west, text=muted, font=\scriptsize] at (7.15, 1.69) {Adam / LoRA states};
+
+% Activations note box
+\draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (0.55, 0.38) rectangle (9.68, 1.28);
+\node[anchor=center, text=ink, font=\scriptsize, align=left, text width=8.55cm] at (5.115, 0.83)
+  {\textbf{Activations omitted:} live training adds intermediate activations (batch, sequence length, attention) plus runtime buffers—long sequences can still OOM.};
+
+% ===================== RIGHT PANEL: BACKPROP =====================
+\node[trainlayer]  (L1) at (12.76, 6.00) {Layer 1 LoRA (trainable)};
+\node[frozenlayer] (L2) at (12.76, 4.78) {Layer 2 Base $W_0$ (frozen)};
+\node[frozenlayer] (L3) at (12.76, 3.56) {Layer 3 Base $W_0$ (frozen)};
+\node[trainlayer]  (L4) at (12.76, 2.34) {Layer 4 LoRA (trainable)};
+\node[rectangle, rounded corners=9pt, draw=ink!80, fill=card, line width=0.8pt, minimum width=1.65cm, minimum height=0.52cm, text=ink] (loss) at (12.76, 1.22) {Loss $\mathcal{L}$};
+
+\draw[fwd] ($(L1.south)+(-0.68,0)$) -- ($(L2.north)+(-0.68,0)$);
+\draw[fwd] ($(L2.south)+(-0.68,0)$) -- ($(L3.north)+(-0.68,0)$);
+\draw[fwd] ($(L3.south)+(-0.68,0)$) -- ($(L4.north)+(-0.68,0)$);
+\draw[fwd] ($(L4.south)+(-0.44,0)$) -- ($(loss.north)+(-0.44,0)$);
+\node[anchor=center, text=muted, font=\scriptsize, rotate=90]
+  at ($(L2.west)!0.5!(L3.west) + (-0.48, 0)$) {Forward pass};
+
+\draw[bwd] ($(loss.north)+(0.44,0)$) -- ($(L4.south)+(0.44,0)$);
+\draw[bwd] ($(L4.north)+(0.68,0)$) -- ($(L3.south)+(0.68,0)$);
+\draw[bwd] ($(L3.north)+(0.68,0)$) -- ($(L2.south)+(0.68,0)$);
+\draw[bwd] ($(L2.north)+(0.68,0)$) -- ($(L1.south)+(0.68,0)$);
+
+\draw[clay!75, line width=0.65pt]
+  ($(L2.east)+(0.14,0)$) -- ($(L2.east)+(0.30,0)$) -- ($(L3.east)+(0.30,0)$) -- ($(L3.east)+(0.14,0)$);
+\node[anchor=west, text=clay, font=\scriptsize, align=left]
+  at ($(L2.east)+(0.42,-0.16)$) {Input grad $\nabla_x$\\[0.5pt]must flow back};
+\node[anchor=west, text=muted, font=\scriptsize, align=left]
+  at ($(L3.east)+(0.42,-0.12)$) {Weight grad $\nabla_{W_0}$\\[1.5pt]skipped \& unsaved};
+
+\node[text=muted, font=\scriptsize, align=center, text width=6.4cm] at (13.80, 0.56)
+  {Gradients must traverse frozen layers to reach early adapters,\\[-1pt]so step speed does not scale linearly with fewer parameters};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,118 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  wire/.style={->, line width=0.8pt, draw=ink!78, rounded corners=3pt},
+  reswire/.style={->, line width=0.75pt, draw=muted, dashed, rounded corners=5pt},
+  fixed/.style={rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.75pt, align=center, text=ink, minimum height=0.60cm, inner xsep=5pt},
+  core/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.95pt, align=center, text=ink, minimum height=0.58cm, minimum width=1.44cm},
+  ext/.style={rectangle, rounded corners=2.5pt, draw=clay!85, dashed, fill=claypale, line width=0.85pt, align=center, text=ink, minimum height=0.58cm, minimum width=1.44cm},
+  op/.style={circle, draw=ink!80, fill=paper, line width=0.8pt, inner sep=1pt, minimum size=15pt, text=ink},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (18.2, 6.85);
+
+% Title
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 6.30) {Transformer 解码器层中的 LoRA 注入位置（LLaMA / Qwen 结构）};
+
+% Group background boxes (raised top for clean header clearance)
+\draw[rule, fill=card!35, rounded corners=4pt, line width=0.6pt] (1.35, 1.55) rectangle (8.05, 5.10);
+\node[anchor=north west, text=muted, font=\scriptsize] at (1.52, 4.98) {自注意力模块（Attention）};
+
+\draw[rule, fill=card!35, rounded corners=4pt, line width=0.6pt] (9.18, 1.55) rectangle (16.12, 5.10);
+\node[anchor=north west, text=muted, font=\scriptsize] at (9.35, 4.98) {门控前馈网络（SwiGLU MLP）};
+
+% Input
+\node[text=ink] (in) at (0.60, 3.15) {输入 $h$};
+
+% Attention sub-block
+\node[fixed, minimum width=1.22cm] (norm1) at (2.15, 3.15) {\scriptsize RMSNorm};
+\node[core] (q) at (4.05, 4.02) {\texttt{q\_proj}};
+\node[ext]  (k) at (4.05, 3.15) {\texttt{k\_proj}};
+\node[core] (v) at (4.05, 2.28) {\texttt{v\_proj}};
+\node[fixed, minimum width=1.08cm, minimum height=1.25cm] (attn) at (5.68, 3.15) {\scriptsize Attn};
+\node[ext, minimum width=1.30cm] (o) at (7.18, 3.15) {\texttt{o\_proj}};
+
+% Residual 1
+\node[op] (add1) at (8.60, 3.15) {$+$};
+
+% MLP sub-block (aligned symmetrically on midline y = 3.15)
+\node[fixed, minimum width=1.22cm] (norm2) at (9.98, 3.15) {\scriptsize RMSNorm};
+\node[ext] (gate) at (11.78, 4.02) {\texttt{gate\_proj}};
+\node[ext] (up)   at (11.78, 2.28) {\texttt{up\_proj}};
+\node[fixed, inner xsep=4pt, minimum height=0.52cm] (silu) at (13.38, 4.02) {\scriptsize SiLU};
+\node[op, minimum size=15pt] (mul) at (13.38, 3.15) {$\odot$};
+\node[ext] (down) at (15.08, 3.15) {\texttt{down\_proj}};
+
+% Residual 2 & Output
+\node[op] (add2) at (16.65, 3.15) {$+$};
+\node[text=ink] (out) at (17.56, 3.15) {输出};
+
+% Wires: Input -> Norm1 -> Q,K,V -> Attn -> O -> Add1
+\draw[wire] (in.east) -- (norm1.west);
+\coordinate (split1) at (2.98, 3.15);
+\draw[ink!78, line width=0.8pt] (norm1.east) -- (split1);
+\draw[wire] (split1) |- (q.west);
+\draw[wire] (split1) -- (k.west);
+\draw[wire] (split1) |- (v.west);
+
+\draw[wire] (q.east) -| ($(attn.west)+(-0.18,0.35)$) -- ($(attn.west)+(0,0.35)$);
+\draw[wire] (k.east) -- (attn.west);
+\draw[wire] (v.east) -| ($(attn.west)+(-0.18,-0.35)$) -- ($(attn.west)+(0,-0.35)$);
+\draw[wire] (attn.east) -- (o.west);
+\draw[wire] (o.east) -- (add1.west);
+
+% Residual arc 1
+\draw[reswire] (1.06, 3.15) -- (1.06, 5.50) -| (add1.north);
+\node[text=muted, font=\scriptsize] at (4.85, 5.68) {残差连接};
+
+% Wires: Add1 -> Norm2 -> Gate/Up -> SiLU/Mul -> Down -> Add2 -> Out
+\draw[wire] (add1.east) -- (norm2.west);
+\coordinate (split2) at (10.78, 3.15);
+\draw[ink!78, line width=0.8pt] (norm2.east) -- (split2);
+\draw[wire] (split2) |- (gate.west);
+\draw[wire] (split2) |- (up.west);
+\draw[wire] (gate.east) -- (silu.west);
+\draw[wire] (silu.south) -- (mul.north);
+\draw[wire] (up.east) -| (mul.south);
+\draw[wire] (mul.east) -- (down.west);
+\draw[wire] (down.east) -- (add2.west);
+\draw[wire] (add2.east) -- (out.west);
+
+% Residual arc 2
+\draw[reswire] (8.94, 3.15) -- (8.94, 5.50) -| (add2.north);
+\node[text=muted, font=\scriptsize] at (12.80, 5.68) {残差连接};
+
+% Legend strip at bottom
+\draw[rule, line width=0.5pt] (0.52, 1.15) -- (17.68, 1.15);
+
+\node[core, minimum width=0.62cm, minimum height=0.36cm] (leg1) at (0.88, 0.62) {};
+\node[anchor=west, text=ink, font=\scriptsize] at (1.32, 0.62) {经典基线（仅注入 $Q, V$）};
+
+\node[ext, minimum width=0.62cm, minimum height=0.36cm] (leg2) at (6.05, 0.62) {};
+\node[anchor=west, text=ink, font=\scriptsize] at (6.48, 0.62) {全线性层扩展（$K, O$ 与 SwiGLU 三投影）};
+
+\node[fixed, minimum width=0.62cm, minimum height=0.36cm] (leg3) at (12.75, 0.62) {};
+\node[anchor=west, text=muted, font=\scriptsize] at (13.18, 0.62) {非二维权重或无参数算子（保持冻结）};
+
+\end{tikzpicture}
+\end{document}
