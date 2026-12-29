@@ -1,0 +1,98 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  pnode/.style={rectangle, rounded corners=3pt, draw=ink!70, fill=card, line width=0.75pt, align=center, inner sep=5pt},
+  rwin/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.8pt, text width=3.95cm, minimum height=0.68cm, align=left, inner xsep=5.5pt, font=\scriptsize},
+  rlose/.style={rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.65pt, text width=3.95cm, minimum height=0.68cm, align=left, inner xsep=5.5pt, font=\scriptsize, text=muted},
+  deadbox/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card, line width=0.7pt, text width=5.9cm, align=center, inner xsep=6pt, inner ysep=6pt},
+]
+
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.5);
+
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.92) {Critic-Free Group Advantage (GRPO, $G=4$)};
+\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.75, 8.92) {Zero-Variance \& Dynamic Sampling};
+
+\draw[rule, dashed, line width=0.7pt] (10.35, 0.45) -- (10.35, 9.08);
+
+\node[pnode, minimum width=1.90cm, minimum height=1.25cm] (q) at (1.55, 5.85) {
+  {\bfseries Prompt $q$}\\[2pt]
+  {\scriptsize Sample $G=4$}\\[-1pt]
+  {\scriptsize online rollouts}
+};
+
+\node[rwin]  (o1) at (5.05, 7.65) {\textbf{$o_1$} Verified switch buy \hfill $r_1=+1.0$};
+\node[rwin]  (o2) at (5.05, 6.45) {\textbf{$o_2$} Dual-verified stop \hfill $r_2=+0.8$};
+\node[rlose] (o3) at (5.05, 5.25) {\textbf{$o_3$} False abstention \hfill $r_3=-0.5$};
+\node[rlose] (o4) at (5.05, 4.05) {\textbf{$o_4$} Over-budget buy \hfill $r_4=-1.0$};
+
+\foreach \i in {1,2} {
+  \draw[->, clay, line width=0.85pt] (q.east) .. controls (2.70, 6.10) and (2.78, 7.05) .. (o\i.west);
+}
+\foreach \i in {3,4} {
+  \draw[->, muted!85, line width=0.75pt] (q.east) .. controls (2.70, 5.60) and (2.78, 4.65) .. (o\i.west);
+}
+
+\node[font=\scriptsize\bfseries, text=clay, anchor=west] at (7.86, 7.65) {$\hat{A}_1 = +0.925\ \uparrow$};
+\node[font=\scriptsize\bfseries, text=clay, anchor=west] at (7.86, 6.45) {$\hat{A}_2 = +0.725\ \uparrow$};
+\node[font=\scriptsize, text=muted, anchor=west] at (7.86, 5.25) {$\hat{A}_3 = -0.575\ \downarrow$};
+\node[font=\scriptsize, text=muted, anchor=west] at (7.86, 4.05) {$\hat{A}_4 = -1.075\ \downarrow$};
+
+\draw[->, clay!75, line width=0.7pt] (o1.east) -- (7.80, 7.65);
+\draw[->, clay!75, line width=0.7pt] (o2.east) -- (7.80, 6.45);
+\draw[->, muted!75, line width=0.7pt] (o3.east) -- (7.80, 5.25);
+\draw[->, muted!75, line width=0.7pt] (o4.east) -- (7.80, 4.05);
+
+\node[rectangle, rounded corners=3pt, draw=clay!70, fill=claysoft!70, line width=0.7pt, text=ink, font=\scriptsize, align=center, text width=8.95cm, inner xsep=7pt, inner ysep=7pt] at (5.25, 2.38) {
+  \textbf{Empirical group mean replaces a separate Critic LLM (saving VRAM):}\\[4pt]
+  $\mu_G = \tfrac{1}{4}(1.0 + 0.8 - 0.5 - 1.0) = +0.075$,\qquad $\hat{A}_i = r_i - \mu_G$\\[3pt]
+  {\color{muted}Configured with \texttt{norm\_adv\_by\_std=false}, stabilized by $\mathrm{clip}(\rho_{i,t}, 0.8, 1.2)$ + KL}
+};
+
+\node[text=muted, font=\scriptsize, align=center, text width=8.9cm] at (5.25, 0.78)
+  {Omitting division by $\sigma_G$ (Dr.\,GRPO style)\\stops tiny reward gaps from exploding into noisy updates.};
+
+\node[deadbox] (sat) at (13.88, 7.38) {
+  {\bfseries\color{ink}Case A: Saturated task (all pass)}\\[3pt]
+  \texttt{r = [+1.0, +1.0, +1.0, +1.0]}\\[2pt]
+  $\mu_G = 1.0 \;\Rightarrow\; \hat{A} = [0, 0, 0, 0]$ {\color{clay}\textbf{(zero gradient!)}}
+};
+
+\node[deadbox] (inv) at (13.88, 5.10) {
+  {\bfseries\color{ink}Case B: Unverifiable / infra error in group}\\[3pt]
+  \texttt{sampling\_invalid = True} (e.g., unselected price axis)\\[2pt]
+  {\color{muted}Partial groups skew baseline $\mu_G$ $\Rightarrow$ drop whole \texttt{uid}}
+};
+
+\node[rectangle, rounded corners=3.5pt, draw=clay, fill=claypale, line width=0.9pt, text width=5.9cm, align=center, inner xsep=5pt, inner ysep=6pt] (gate) at (13.88, 2.48) {
+  {\bfseries\color{clay}veRL 0.8.0 Dynamic Sampling Patch (DAPO)}\\[4pt]
+  {\scriptsize 1.\ Admit valid groups with $\max(r)-\min(r)>10^{-8}$}\\[2pt]
+  {\scriptsize 2.\ Retry up to $3$ batches; else log \texttt{skipped\_update}}\\[2pt]
+  {\scriptsize 3.\ \textbf{Honest steps}: bump \texttt{global\_steps} on real updates}
+};
+
+\draw[->, muted, dashed, line width=0.8pt] (sat.south) -- node[right, font=\scriptsize, text=muted] {Drop} (inv.north);
+\draw[->, clay, line width=0.9pt] (inv.south) -- node[right, font=\scriptsize, text=clay] {Keep varying groups} (gate.north);
+
+\node[text=muted, font=\scriptsize, align=center, text width=6.0cm] at (13.88, 0.78)
+  {Circuit breaker halts after $10$ consecutive skipped updates\\to prevent idle GPU spin.};
+
+\end{tikzpicture}
+\end{document}

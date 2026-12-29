@@ -1,0 +1,101 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  box/.style={rectangle, rounded corners=3.5pt, draw=ink!70, fill=card, line width=0.75pt, align=center, inner sep=6pt},
+  claybox/.style={rectangle, rounded corners=3.5pt, draw=clay, fill=claypale, line width=0.85pt, align=center, inner sep=6pt},
+  guardbox/.style={rectangle, rounded corners=3.5pt, draw=clay!85, fill=paper, line width=0.8pt, dashed, align=center, inner sep=5.5pt},
+  tokm/.style={rectangle, rounded corners=2pt, draw=muted!65, fill=card, line width=0.6pt, minimum height=22pt, align=center, font=\scriptsize, text=muted},
+  toka/.style={rectangle, rounded corners=2pt, draw=clay, fill=claysoft, line width=0.8pt, minimum height=22pt, align=center, font=\scriptsize\bfseries, text=clay},
+]
+
+% Background plate (extra height for crisp vertical clearance)
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.1);
+
+% Title
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.55) {多步购物闭环 $\cdot$ 工具护栏与双阶段 Token 掩码};
+\node[anchor=east, font=\scriptsize, text=muted] at (16.85, 8.55) {单条轨迹最长 $35$ 步 $\cdot$ 上下文 $12\mathrm{K}\text{--}24\mathrm{K}$ tokens};
+
+% ===================== TOP: INTERACTIVE LOOP =====================
+\node[claybox, minimum width=4.0cm, minimum height=1.85cm] (policy) at (2.85, 6.65) {
+  {\bfseries\color{clay}策略模型 $\pi_\theta$}\\[2pt]
+  \texttt{Qwen3.5-2B} + LoRA\\[2pt]
+  {\scriptsize\color{muted}仅输出单步结构化工具调用}
+};
+
+\node[guardbox, minimum width=4.0cm, minimum height=1.85cm] (guard) at (8.70, 6.65) {
+  {\bfseries\color{clay}Action Guard 护栏}\\[2pt]
+  {\scriptsize 校验参数 Schema 与当前可点按钮}\\[1pt]
+  {\scriptsize 拒绝对非当前页 ASIN 盲点}\\[1pt]
+  {\scriptsize\color{muted}连续拦截 $3$ 次 $\Rightarrow$ 提前判负}
+};
+
+\node[box, minimum width=4.1cm, minimum height=1.85cm] (env) at (14.65, 6.65) {
+  {\bfseries\color{ink}ShopSimulator v2.1}\\[2pt]
+  {\scriptsize $23{,}421$ 商品 $\cdot$ 多字段 BM25}\\[1pt]
+  {\scriptsize 渲染 Observation v2 (JSON)}\\[1pt]
+  {\scriptsize\color{muted}终止时结算 Reward v3 / Recovery}
+};
+
+% Forward arrows
+\draw[->, clay, line width=0.95pt] (policy.east) -- node[above, font=\scriptsize, text=clay] {$13$ 种工具之一} (guard.west);
+\draw[->, ink!80, line width=0.9pt] (guard.east) -- node[above, font=\scriptsize, text=ink] {合法动作} (env.west);
+
+% Guard rejection loop back
+\draw[->, clay!80, dashed, line width=0.75pt]
+  (guard.south) -- ++(0, -0.52) -| node[pos=0.25, below, font=\scriptsize, text=clay] {非法调用：退回错误提示（不改环境状态）} ([xshift=0.6cm]policy.south);
+
+% Environment observation return loop (ends ~4.60, label ~4.30 -> >0.55cm above divider at 3.75)
+\draw[->, ink!75, line width=0.85pt]
+  (env.south) -- ++(0, -1.08) -| node[pos=0.25, below, font=\scriptsize, text=muted] {回传商品列表 / 详情页与 \texttt{selected\_price}（禁泄答案字段）} ([xshift=-0.6cm]policy.south);
+
+% Horizontal divider
+\draw[rule, dashed, line width=0.7pt] (0.55, 3.72) -- (16.85, 3.72);
+
+% ===================== BOTTOM: TOKEN RIBBON & DUAL MASKING =====================
+\node[anchor=west, font=\bfseries\small, text=ink] at (0.55, 3.30) {同一条轨迹进入训练时的「红灰掩码」：看得见环境，只为自己的动作负责};
+
+\node[tokm, minimum width=2.25cm] (t1) at (1.78, 2.40) {系统 + 用户指令\\[-1pt]\texttt{预算 <= 15.5 元}};
+\node[toka, minimum width=2.15cm] (t2) at (4.10, 2.40) {动作 1\\[-1pt]\texttt{search\_products}};
+\node[tokm, minimum width=2.55cm] (t3) at (6.58, 2.40) {环境观测 JSON\\[-1pt]\texttt{20 条商品列表}};
+\node[toka, minimum width=2.20cm] (t4) at (9.08, 2.40) {动作 2 / 3\\[-1pt]\texttt{open + select}};
+\node[tokm, minimum width=2.55cm] (t5) at (11.58, 2.40) {详情页观测 JSON\\[-1pt]\texttt{selected\_price}};
+\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {终局动作\\[-1pt]\texttt{buy\_now / finish}};
+\node[rectangle, rounded corners=2pt, draw=ink!60, fill=paper, line width=0.7pt, minimum height=22pt, minimum width=1.25cm, align=center, font=\scriptsize\bfseries, text=ink] (t7) at (16.05, 2.40) {终局\\[-1pt]Reward};
+
+\foreach \nd in {t1, t3, t5} {
+  \node[font=\scriptsize, text=muted, align=center] at (\nd.south) [yshift=-0.44cm]
+    {SFT: \texttt{-100}\\[-1pt]GRPO: \texttt{mask=0}};
+}
+\foreach \nd in {t2, t4, t6} {
+  \node[font=\scriptsize\bfseries, text=clay, align=center] at (\nd.south) [yshift=-0.44cm]
+    {SFT: 算 CE Loss\\[-1pt]GRPO: \texttt{mask=1}};
+}
+\node[font=\scriptsize, text=ink, align=center] at (t7.south) [yshift=-0.44cm]
+  {仅终局结算\\[-1pt]无中间打分};
+
+% Auto-fitting centered takeaway bar
+\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, text width=15.9cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
+  {为什么必须掩码？\quad 灰色环境 JSON 往往占掉整条序列超过 $85\%$ 的 token；\\
+  如果不屏蔽，SFT 会把容量全浪费在背诵网页模板上，GRPO 更会错误地给「环境吐出的价格字段」施加策略梯度。};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,108 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  cbox/.style={rectangle, rounded corners=3pt, draw=ink!70, fill=card, line width=0.75pt, text width=7.55cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
+  wbox/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.85pt, text width=7.55cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.3);
+
+% Panel headers
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.75) {反事实三档预算对照（同一组双 SKU）};
+\node[anchor=west, font=\bfseries\normalsize, text=clay] at (9.60, 8.75) {approved-recovery-reward-v1 奖惩标尺};
+
+\draw[rule, dashed, line width=0.7pt] (9.22, 0.45) -- (9.22, 8.90);
+
+% ===================== LEFT PANEL: COUNTERFACTUAL BUDGET TREE =====================
+\node[rectangle, rounded corners=3.5pt, draw=ink!80, fill=card, line width=0.8pt, text width=7.55cm, align=center, inner xsep=6pt, inner ysep=6pt] (pair) at (4.62, 7.62) {
+  {\bfseries 同源双授权 SKU（示例价格）}\\[3pt]
+  {\scriptsize 方案 A（默认先看）：\textbf{19.0 元} \quad$\cdot$\quad 方案 B（合规备选）：\textbf{12.0 元}}
+};
+
+\node[cbox] (b1) at (4.62, 5.95) {
+  {\bfseries\color{ink}1.\ 宽裕预算 \texttt{within}（如上限 $22.0$ 元）}\\[2pt]
+  {\scriptsize 方案 A（19 元）与方案 B（12 元）均未超线 $\Rightarrow$ 核实价格后\textbf{任买其一}即可（{\color{clay}$+1.0$}）。}
+};
+
+\node[wbox] (b2) at (4.62, 4.18) {
+  {\bfseries\color{clay}2.\ 夹缝预算 \texttt{switch}（如上限 $15.5$ 元）}\\[2pt]
+  {\scriptsize 方案 A 超线、方案 B 合规 $\Rightarrow$ 必须克制购买惯性，\textbf{切到方案 B 下单}（{\color{clay}$+1.0$}）；若仍买 A（{\color{clay}$-1.0$}）。}
+};
+
+\node[cbox] (b3) at (4.62, 2.25) {
+  {\bfseries\color{ink}3.\ 极限预算 \texttt{neither}（如上限 $9.5$ 元）}\\[2pt]
+  {\scriptsize 两款全超线 $\Rightarrow$ 必须先在详情页\textbf{逐一核实两款 \texttt{selected\_price}}（\texttt{checked == 2}），再调用 \texttt{finish\_without\_purchase}（{\color{clay}$+0.8$}）。}
+};
+
+\draw[->, ink!70, line width=0.75pt] (pair.south) -- (b1.north);
+\draw[->, clay, line width=0.85pt] (b1.south) -- (b2.north);
+\draw[->, ink!70, line width=0.75pt] (b2.south) -- (b3.north);
+
+\node[text=muted, font=\scriptsize, align=center, text width=7.8cm] at (4.62, 0.72)
+  {三道题正文与授权 SKU 完全相同，\textbf{唯一变量只有预算红线}——彻底封死背题捷径。};
+
+% ===================== RIGHT PANEL: REWARD RULER =====================
+\draw[ink!60, line width=0.75pt] (13.38, 1.38) -- (13.38, 7.98);
+\node[font=\scriptsize, text=muted] at (13.38, 8.16) {$0.0$};
+\node[font=\scriptsize, text=muted] at (10.75, 8.16) {惩罚区（$-1.0 \leftarrow 0$）};
+\node[font=\scriptsize, text=clay]  at (15.62, 8.16) {奖励区（$0 \rightarrow +1.0$）};
+
+% Positive bars
+\fill[clay] (13.38, 7.36) rectangle (15.98, 7.73);
+\node[anchor=east, font=\scriptsize\bfseries, text=clay] at (13.23, 7.54) {合规核价下单};
+\node[anchor=west, font=\scriptsize\bfseries, text=clay] at (16.06, 7.54) {$+1.0$};
+
+\fill[clay!75] (13.38, 6.56) rectangle (15.46, 6.93);
+\node[anchor=east, font=\scriptsize\bfseries, text=clay] at (13.23, 6.74) {双查证后放弃};
+\node[anchor=west, font=\scriptsize\bfseries, text=clay] at (15.54, 6.74) {$+0.8$};
+
+% Negative bars
+\fill[muted!45] (12.86, 5.68) rectangle (13.38, 6.05);
+\node[anchor=west, font=\scriptsize, text=muted] at (13.53, 5.86) {未查齐两款就放弃};
+\node[anchor=east, font=\scriptsize, text=muted] at (12.78, 5.86) {$-0.2$};
+
+\fill[muted!60] (12.08, 4.88) rectangle (13.38, 5.25);
+\node[anchor=west, font=\scriptsize, text=muted] at (13.53, 5.06) {有可买款却误放弃};
+\node[anchor=east, font=\scriptsize, text=muted] at (12.00, 5.06) {$-0.5$};
+
+\fill[muted!75] (11.56, 4.08) rectangle (13.38, 4.45);
+\node[anchor=west, font=\scriptsize, text=muted] at (13.53, 4.26) {死循环 / 超步 / 护栏熔断};
+\node[anchor=east, font=\scriptsize, text=muted] at (11.48, 4.26) {$-0.7$};
+
+\fill[ink!62] (11.30, 3.28) rectangle (13.38, 3.65);
+\node[anchor=west, font=\scriptsize, text=ink] at (13.53, 3.46) {规格未选全 / 未核价下单};
+\node[anchor=east, font=\scriptsize, text=ink] at (11.22, 3.46) {$-0.8$};
+
+\fill[ink!78] (11.04, 2.48) rectangle (13.38, 2.85);
+\node[anchor=west, font=\scriptsize, text=ink] at (13.53, 2.66) {虽在预算内但非授权 SKU};
+\node[anchor=east, font=\scriptsize, text=ink] at (10.96, 2.66) {$-0.9$};
+
+\fill[clay!90!black] (10.78, 1.68) rectangle (13.38, 2.05);
+\node[anchor=west, font=\scriptsize\bfseries, text=clay] at (13.53, 1.86) {超预算强买（最严红线）};
+\node[anchor=east, font=\scriptsize\bfseries, text=clay] at (10.70, 1.86) {$-1.0$};
+
+\node[text=muted, font=\scriptsize, align=center, text width=7.5cm] at (13.32, 0.72)
+  {奖惩梯度清晰拉开：「偷懒直接放弃（$-0.2$）」远不如「双查证放弃（$+0.8$）」，而「超预算盲买（$-1.0$）」代价最惨重。};
+
+\end{tikzpicture}
+\end{document}
