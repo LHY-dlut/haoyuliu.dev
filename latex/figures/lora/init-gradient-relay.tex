@@ -1,0 +1,77 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  steparrow/.style={->, line width=1.05pt, draw=clay},
+  mzero/.style={rectangle, rounded corners=2.5pt, draw=muted!80, fill=card, line width=0.75pt, align=center, text=muted, minimum width=4.05cm, minimum height=0.82cm},
+  mact/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.9pt, align=center, text=ink, minimum width=4.05cm, minimum height=0.82cm},
+  mpale/.style={rectangle, rounded corners=2.5pt, draw=clay!80, fill=claypale, line width=0.85pt, align=center, text=ink, minimum width=4.05cm, minimum height=0.82cm},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.2);
+
+% Title
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 6.65) {为什么 $A$ 随机、$B$ 归零不会卡死：两步梯度接力};
+
+% ===================== 3 STORYBOARD CARDS =====================
+% Card 1: x = 0.55..5.45 (center 3.00)
+\draw[rule, fill=card!30, rounded corners=4pt, line width=0.65pt] (0.55, 2.05) rectangle (5.45, 6.18);
+\node[anchor=north west, text=ink, font=\footnotesize\bfseries] at (0.78, 6.02) {第 0 步 \textperiodcentered\ 平稳起步};
+
+\node[mpale] (c1a) at (3.00, 4.92) {$A = \text{随机非零}$\\[-1pt]{\scriptsize\color{muted}高斯 / Kaiming 初始化}};
+\node[mzero] (c1b) at (3.00, 3.74) {$B = \mathbf{0}$\\[-1pt]{\scriptsize 全零矩阵}};
+\node[rectangle, rounded corners=2.5pt, fill=paper, draw=rule, line width=0.6pt, text=ink, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
+  at (3.00, 2.62) {$BA = 0 \;\Rightarrow\; y = W_0 x$\\[-1pt]{\color{muted}起步零噪声，原模型能力无损}};
+
+% Card 2: x = 6.15..11.05 (center 8.60)
+\draw[clay!60, fill=claypale!35, rounded corners=4pt, line width=0.7pt] (6.15, 2.05) rectangle (11.05, 6.18);
+\node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (6.38, 6.02) {第 1 次反传 \textperiodcentered\ $B$ 率先破零};
+
+\node[mzero] (c2a) at (8.60, 4.92) {$\nabla_A \propto B^\top = \mathbf{0}$\\[-1pt]{\scriptsize 本步不动，保持随机值}};
+\node[mact]  (c2b) at (8.60, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}优化器更新 $B$，率先脱离零点}};
+\node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!55, line width=0.6pt, text=clay, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
+  at (8.60, 2.62) {第 1 步后：$A$ 非零、$B$ 也非零\\[-1pt]{\color{muted}接力棒已交到下一步}};
+
+% Card 3: x = 11.75..16.65 (center 14.20)
+\draw[clay!80, fill=claysoft!35, rounded corners=4pt, line width=0.75pt] (11.75, 2.05) rectangle (16.65, 6.18);
+\node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (11.98, 6.02) {第 2 次反传 \textperiodcentered\ 双双起跑};
+
+\node[mact] (c3a) at (14.20, 4.92) {$\nabla_A \propto B^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}被非零 $B$ 唤醒，开始学习}};
+\node[mact] (c3b) at (14.20, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}继续沿梯度方向更新}};
+\node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!75, line width=0.6pt, text=ink, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
+  at (14.20, 2.62) {$A$ 与 $B$ 共同逼近 $\Delta W$\\[-1pt]{\color{clay}此后每一步均正常联合优化}};
+
+% Connecting arrows between cards
+\draw[steparrow] (5.48, 4.20) -- (6.12, 4.20);
+\draw[steparrow] (11.08, 4.20) -- (11.72, 4.20);
+
+% ===================== BOTTOM CONTRAST STRIP =====================
+\draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (0.55, 0.45) rectangle (8.30, 1.62);
+\node[anchor=center, text=ink, font=\scriptsize, align=left, text width=7.2cm] at (4.425, 1.035)
+  {\textbf{若 $A = 0$ 且 $B = 0$：}$Ax = 0$ 且 $B^\top = 0$，两路梯度同时恒为零，参数被锁死在原点，训练根本无法启动。};
+
+\draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (8.90, 0.45) rectangle (16.65, 1.62);
+\node[anchor=center, text=ink, font=\scriptsize, align=left, text width=7.2cm] at (12.775, 1.035)
+  {\textbf{其他组合：}双随机破坏第 0 步一致性；$A = 0$、$B$ 随机虽可启动（$A$ 先学），但实证显示稳定学习率往往不如标准方案。};
+
+\end{tikzpicture}
+\end{document}

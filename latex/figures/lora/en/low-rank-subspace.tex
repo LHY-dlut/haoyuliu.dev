@@ -1,0 +1,111 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  clayarrow/.style={->, line width=0.9pt, draw=clay, rounded corners=4pt},
+  basebox/.style={rectangle, rounded corners=3pt, draw=ink!78, fill=card, line width=0.85pt, align=center, text=ink, inner xsep=8pt, inner ysep=6pt},
+  adapbox/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.85pt, align=center, text=ink, minimum width=1.82cm, minimum height=0.72cm, inner xsep=3pt},
+]
+
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.6);
+
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 7.05) {Low-Rank Factorization: Building $\Delta W$ from $r$ Directions};
+\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.75, 7.05) {One Base, Many Adapters};
+
+\draw[rule, dashed, line width=0.7pt] (10.30, 0.45) -- (10.30, 7.20);
+
+% Left panel
+\filldraw[fill=card, draw=muted!85, line width=0.8pt, rounded corners=2pt] (0.90, 3.85) rectangle (3.40, 6.35);
+\node[text=ink, font=\normalsize] at (2.15, 5.28) {$\Delta W$};
+\node[text=muted, font=\scriptsize] at (2.15, 4.78) {$4096 \times 4096$};
+\node[text=muted, font=\scriptsize] at (2.15, 3.55) {16.78M params};
+
+\node[text=ink, font=\large] at (4.05, 5.10) {$\approx$};
+
+\filldraw[fill=claysoft, draw=clay, line width=0.85pt, rounded corners=1.5pt] (4.72, 3.85) rectangle (5.30, 6.35);
+\node[text=ink, font=\small] at (5.01, 5.10) {$B$};
+\node[text=clay, font=\scriptsize] at (5.01, 6.56) {$r=16$};
+\node[text=muted, font=\scriptsize, rotate=90] at (4.52, 5.10) {$4096$};
+
+\node[text=clay, font=\normalsize] at (5.72, 5.10) {$\times$};
+
+\filldraw[fill=claypale, draw=clay, line width=0.85pt, rounded corners=1.5pt] (6.15, 4.82) rectangle (8.75, 5.38);
+\node[text=ink, font=\small] at (7.45, 5.10) {$A$};
+\node[text=muted, font=\scriptsize] at (7.45, 5.62) {$4096$};
+\node[text=clay, font=\scriptsize] at (9.15, 5.10) {$16$};
+
+\draw[clay!70, line width=0.65pt] (4.72, 3.58) -- (4.72, 3.45) -- (8.75, 3.45) -- (8.75, 3.58);
+\node[text=clay, font=\scriptsize\bfseries] at (6.74, 3.16) {Only 131K params ($1/128$ of dense layer)};
+
+\draw[rule, line width=0.55pt] (0.65, 2.74) -- (9.80, 2.74);
+
+\node[anchor=west, text=muted, font=\scriptsize\bfseries] at (0.65, 2.40) {Geometric intuition: sum of $r$ independent rank-1 updates};
+
+\node[text=ink, font=\small] at (1.55, 1.50) {$B A =$};
+
+\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (2.42, 1.05) rectangle (2.62, 1.95);
+\filldraw[fill=claypale, draw=clay, line width=0.7pt] (2.72, 1.75) rectangle (3.62, 1.95);
+\node[text=muted, font=\scriptsize] at (3.16, 1.32) {$\mathbf{b}_1 \mathbf{a}_1^\top$};
+
+\node[text=clay, font=\small] at (4.02, 1.50) {$+$};
+
+\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (4.42, 1.05) rectangle (4.62, 1.95);
+\filldraw[fill=claypale, draw=clay, line width=0.7pt] (4.72, 1.75) rectangle (5.62, 1.95);
+\node[text=muted, font=\scriptsize] at (5.16, 1.32) {$\mathbf{b}_2 \mathbf{a}_2^\top$};
+
+\node[text=clay, font=\small] at (6.44, 1.50) {$+ \cdots +$};
+
+\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (7.26, 1.05) rectangle (7.46, 1.95);
+\filldraw[fill=claypale, draw=clay, line width=0.7pt] (7.56, 1.75) rectangle (8.46, 1.95);
+\node[text=muted, font=\scriptsize] at (8.00, 1.32) {$\mathbf{b}_r \mathbf{a}_r^\top$};
+
+\node[anchor=west, text=muted, font=\scriptsize] at (0.65, 0.56)
+  {Base $W_0$ stays full rank; LoRA restricts only the update $\Delta W$ to rank $\le r$.};
+
+% Right panel
+\node[basebox, minimum width=4.8cm] (base) at (13.75, 5.82)
+  {{\bfseries Frozen Pretrained Base (Qwen)}\\[-1pt]{\scriptsize\color{muted}One shared checkpoint in VRAM}};
+
+\node[adapbox, fill=claysoft] (a1) at (11.65, 3.42)
+  {{\scriptsize\bfseries\color{clay}Shopping}\\[-1pt]{\scriptsize LoRA}};
+\node[adapbox] (a2) at (13.75, 3.42)
+  {{\scriptsize\bfseries Legal QA}\\[-1pt]{\scriptsize LoRA}};
+\node[adapbox] (a3) at (15.85, 3.42)
+  {{\scriptsize\bfseries JSON Spec}\\[-1pt]{\scriptsize LoRA}};
+
+\coordinate (fan) at (13.75, 4.62);
+\draw[clay, line width=0.9pt] (base.south) -- (fan);
+\draw[clayarrow] (fan) -| (a1.north);
+\draw[clayarrow] (fan) -- (a2.north);
+\draw[clayarrow] (fan) -| (a3.north);
+
+\node[text=muted, font=\scriptsize, align=center] (o1) at (11.65, 1.88) {Multi-step\\[-1pt]tool agent};
+\node[text=muted, font=\scriptsize, align=center] (o2) at (13.75, 1.88) {Clause lookup\\[-1pt]\& citation};
+\node[text=muted, font=\scriptsize, align=center] (o3) at (15.85, 1.88) {Strict schema\\[-1pt]extraction};
+
+\draw[clayarrow] (a1.south) -- (o1.north);
+\draw[clayarrow] (a2.south) -- (o2.north);
+\draw[clayarrow] (a3.south) -- (o3.north);
+
+\node[text=muted, font=\scriptsize, align=center, text width=5.9cm] at (13.75, 0.68)
+  {Each task stores only tens of MB of adapter weights\\[-1pt]instead of duplicating the entire model};
+
+\end{tikzpicture}
+\end{document}

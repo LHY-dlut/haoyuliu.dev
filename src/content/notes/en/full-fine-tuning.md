@@ -1,59 +1,53 @@
 ---
-title: Understanding full fine-tuning from scratch through a shopping agent
-description: A step-by-step introduction to model parameters, what happens inside one full fine-tuning step, GPU memory math, and how it fits a multi-step shopping RL project.
+title: "What full fine-tuning actually rewires: from neural synapses to a shopping agent"
+description: Using a real multi-step shopping RL project, neural schematics, and GPU memory math to explain how full fine-tuning works, why action-only masking matters, and when to switch to LoRA.
 date: 2026-12-27
 lang: en
 translationKey: full-fine-tuning
 series: Large language models
 ---
 
-## Two basics first: what are parameters, and what does fine-tuning change?
+## Why a fluent model still stumbles when buying a baking mold
 
-When you first start working with large language models, "full fine-tuning" can sound intimidating. Strip away the jargon, and the core idea is straightforward.
+Drop a freshly pretrained `Qwen3.5-2B` into my `ShopSimulator` environment, and a revealing scene unfolds. Hand it a straightforward task—buy an approved baking mold under 15.5 yuan—and it happily writes an articulate paragraph of shopping advice like an armchair reviewer. Ask it to actually invoke `search_products`, open candidate product pages, notice that Option A costs 19 yuan over budget, and switch to the 12-yuan Option B, and it falls apart: on the `Final-200` benchmark, the raw pretrained baseline scores a stark **$0.0\%$** strict success rate (mean reward $-0.1105$).
 
-**Model parameters** are simply the giant collection of floating-point weight matrices inside a neural network. The "2B" in `Qwen3.5-2B` means roughly two billion numbers; "7B" means seven billion; "9B" means nine billion. When you enter a prompt, the text is tokenized into integer IDs, turned into vectors, and passed through dozens of Transformer layers. Each layer multiplies activations by weight matrices $W$, runs attention and nonlinearities, and eventually predicts the probability distribution of the next token.
+The model is not struggling with language. Pretraining on vast corpora of web pages, books, and code has already shaped its ~2 billion floating-point weights ($W_0$) into a capable reader and writer. Its reflex, however, is to *continue plausible prose*, not to follow a strict tool protocol or verify real SKU prices before checking out.
 
-During **pretraining**, researchers tune those billions of numbers on massive corpora of web pages, books, and code until they settle at a strong general-purpose starting point, $W_0$. With $W_0$, the model reads fluently, writes code, and holds a conversation.
+Turning that general fluency into a dependable skill calls for **fine-tuning**: nudging $W_0$ along task gradients to $W = W_0 + \Delta W$. **Full fine-tuning** is the most direct version—unlocking **every single synaptic weight** from the first layer to the last so the entire network moves together.
 
-Yet general fluency is not the same as reliably executing a structured workflow. Take my own **budget-constrained multi-step shopping agent post-training project**: we want `Qwen3.5-2B` to shop inside `ShopSimulator`—calling `search_products`, opening product pages to verify specifications and real prices, switching to an approved cheaper alternative when the first option exceeds the budget, and abstaining with verified evidence only after checking that both approved options are over budget.
+![Full fine-tuning updates every synaptic edge in the neural network, whereas LoRA freezes the dense mesh and steers outputs through a narrow terracotta bottleneck.](/images/notes/full-fine-tuning/en/neural-synapse-update.svg)
 
-Drop the raw pretrained `Qwen3.5-2B` straight into `ShopSimulator`, and the gap is immediate. It can write polite shopping advice in prose, yet it fails to execute valid multi-step tool calls: on the `Final-200` benchmark, the raw baseline scores **$0.0\%$** strict success (mean reward $-0.1105$).
+*Figure 1: In neural-network terms, full fine-tuning lights up and rewrites every connection (left), whereas LoRA leaves the dense pretrained mesh silent and routes updates through a narrow low-rank shortcut (right).*
 
-**Fine-tuning** takes a curated set of task examples and nudges those pretrained weights $W_0$ toward the target behavior, producing new weights:
+Figure 1 captures the contrast at a glance. Full fine-tuning is an all-hands overhaul where every edge receives gradients and optimizer states; LoRA bolts a lightweight steering bypass onto the highway while leaving the main lanes untouched.
 
-$$
-W = W_0 + \Delta W
-$$
+## Slow-motion replay: inside one step of full fine-tuning
 
-Here $\Delta W$ is the learned update. The word **full** in **full fine-tuning** is completely literal: **zero layers are frozen, and every single one of those billions of parameters is allowed to update.**
+Tutorials often compress training into three abstractions—"forward, backward, step." Watching a single real shopping trajectory flow through the loop makes the mechanics concrete.
 
-## What happens inside one step of full fine-tuning
-
-Many tutorials breeze past "compute loss, backprop, update weights," leaving beginners unsure what is actually happening in GPU memory. Let us walk through a single training step on one shopping trajectory.
-
-Suppose a user asks for a baking mold under 15.5 yuan, where two approved options cost 19 yuan and 12 yuan. A teacher model has already demonstrated a valid solution inside `ShopSimulator`. Formatted into one training sequence, the trajectory alternates between four kinds of segments: the user's request, agent action 1 (`search_products`), the JSON page returned by `ShopSimulator`, and agent action 2 (selecting the 12-yuan variant and buying).
+A multi-step shopping example is not a neat single-turn Q&A; it is an interleaved sequence of user demand, agent tool call (`search_products`), verbose product-page JSON returned by `ShopSimulator`, and the agent's final selection and purchase.
 
 ![One step of full fine-tuning on a multi-step shopping agent trajectory with action-only masking.](/images/notes/full-fine-tuning/en/full-ft-loop.svg)
 
-*Figure 1: On a multi-step shopping trajectory, cross-entropy loss is computed only on the agent's actions; full fine-tuning then backpropagates through the entire network and updates every weight.*
+*Figure 2: Cross-entropy loss applies exclusively to the agent's own actions; full fine-tuning then propagates gradients across every layer and rewrites all weights.*
 
-One training step consists of four linked stages:
+Each training step executes four linked phases:
 
-1. **Forward pass**: The sequence runs through all layers using the entire weight set $W$, predicting the next token at every position. Along the way, the framework stores each layer's intermediate tensors—called **activations**—in GPU memory so gradients can be computed afterward.
-2. **Loss and action-only masking**: Predicted probabilities are compared against the ground-truth tokens via cross-entropy loss. In interactive agent trajectories, one engineering rule is essential—**Action-only Masking**: set `labels = -100` (PyTorch's ignore index) on the user prompt and every `ShopSimulator` JSON observation. The model still reads the full context, yet loss applies exclusively to the agent's own tool calls and purchase decisions, so it learns how to act rather than memorizing raw webpage JSON.
-3. **Backpropagation**: Starting from the scalar loss, the chain rule walks backward from the last layer to the first, computing the gradient $\nabla_W = \frac{\partial \mathcal{L}}{\partial W}$ for **every single weight** in the network—telling each number whether to move slightly up or down.
-4. **Optimizer step**: Modern LLM training almost always uses **AdamW**, which tracks both a first moment (running average of gradients) and a second moment (running average of squared gradients) for every trainable parameter, then updates all weights using the learning rate $\eta$.
+1. **Forward pass**: The trajectory flows through every Transformer layer, predicting the next token at every position while caching intermediate tensors (**activations**) in VRAM for the backward pass.
+2. **Loss and action-only masking**: Cross-entropy measures how far predicted probabilities sit from the teacher's demonstration. One rule is non-negotiable for interactive agents: mask the user prompt and every `ShopSimulator` JSON observation with `labels = -100` (PyTorch's ignore index). The model reads the full page context yet incurs loss **only on its own actions**, learning decision policy rather than memorizing raw webpage JSON.
+3. **Backpropagation**: Starting from the scalar loss, the chain rule walks backward from the final layer to the first, computing $\nabla_W = \frac{\partial \mathcal{L}}{\partial W}$ for **every weight** in the model.
+4. **Optimizer step**: Modern LLM runs rely almost universally on **AdamW**, which acts like two personal bookkeepers per parameter—one smoothing gradient direction (first moment) and one scaling step size (second moment)—often paired with an FP32 master copy so small learning-rate steps are not rounded away in BF16.
 
-Repeating those four steps over 1,000 strict `Reward v3`-verified teacher trajectories (e.g., 800 train and 200 validation) transforms the raw `0.0%` `Qwen3.5-2B` baseline into an agent that searches, inspects options, and terminates reliably—jumping to `60.5%` strict success on the project's historical benchmark.
+Running this loop over 1,000 strict `Reward v3`-verified teacher trajectories lifts `Qwen3.5-2B` from `0.0%` baseline to `60.5%` strict success on the historical benchmark.
 
-### Seeing the full fine-tuning loop in plain PyTorch
+### The full fine-tuning loop in plain PyTorch
 
-Without distributed wrappers, a minimal full fine-tuning loop takes only a handful of lines—every parameter keeps `requires_grad = True`, and AdamW manages all of `model.parameters()`:
+Without distributed wrappers, the core loop is disarmingly brief—every parameter stays trainable (`requires_grad = True`), and AdamW owns all of `model.parameters()`:
 
 ```python
 import torch
 
-# Full fine-tuning: every weight stays trainable and goes to AdamW
+# Full fine-tuning: unlock every layer and hand all weights to AdamW
 for param in model.parameters():
     param.requires_grad_(True)
 
@@ -61,7 +55,7 @@ optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5, weight_decay=0.01)
 
 for batch in dataloader:
     optimizer.zero_grad()
-    # User prompt & ShopSimulator JSON tokens in labels are set to -100
+    # Prompt and ShopSimulator JSON tokens in labels are masked to -100
     outputs = model(
         input_ids=batch["input_ids"],
         attention_mask=batch["attention_mask"],
@@ -72,57 +66,42 @@ for batch in dataloader:
     optimizer.step()           # 4. AdamW overwrites every weight
 ```
 
-The code looks deceptively simple; the real bottleneck hides in the memory bill and deployment footprint.
+The code looks effortless; the GPU memory monitor tells the other half of the story.
 
-## Why full fine-tuning is expensive: two bills from the shopping project
+## Two steep memory bills: how even a 2B model crowds a 96 GB GPU
 
-Beginners often ask: "A 2B model in BF16 is only about 4 GB on disk, and a 7B model is only 14 GB—why does full fine-tuning run out of memory on a 24 GB or even an 80 GB GPU?"
+Why does a 2B model (only ~4 GB in BF16) or a 7B model (~14 GB) blow past 24 GB or 80 GB GPUs under full fine-tuning?
 
-Because **weights are only a fraction of what sits in VRAM during training**. Under standard mixed-precision AdamW, every trainable parameter statically consumes four buckets of memory:
+Because those AdamW bookkeepers take real space. Under standard mixed-precision AdamW, **every trainable parameter statically reserves ~16 bytes**: 2 bytes for BF16 weights, 2 bytes for BF16 gradients (4 bytes if FP32), 4 bytes for FP32 master weights, and 8 bytes for AdamW first and second moments. Multiply by model size:
 
-- **BF16 weights**: $2\ \mathrm{Bytes}$ for fast forward and backward compute;
-- **BF16 gradients**: $2\ \mathrm{Bytes}$ to store $\nabla_W$ ($4\ \mathrm{Bytes}$ if gradients stay in FP32);
-- **FP32 master weights**: $4\ \mathrm{Bytes}$, kept at high precision so tiny learning-rate steps do not vanish under BF16 rounding;
-- **AdamW first and second moments**: $4 + 4 = 8\ \mathrm{Bytes}$.
-
-Add them up, and **each trainable parameter takes roughly 16 bytes of static VRAM** (18 bytes with FP32 gradients). Plugging in concrete model sizes makes the scaling crystal clear:
-
-- **Qwen3.5-2B full fine-tuning**: $2\times 10^9 \times 16\ \mathrm{Bytes} \approx 32\ \mathrm{GB}$ static;
-- **7B full fine-tuning**: $7\times 10^9 \times 16\ \mathrm{Bytes} \approx 112\ \mathrm{GB}$ static (already larger than a single 80 GB or 96 GB GPU before activations);
-- **Qwen3.5-9B full fine-tuning** (the project's planned scale-up): $9\times 10^9 \times 16\ \mathrm{Bytes} \approx 144\ \mathrm{GB}$ static, requiring multi-GPU sharding (ZeRO / FSDP).
+- **Qwen3.5-2B full FT**: $2\times 10^9 \times 16\ \mathrm{Bytes} \approx 32\ \mathrm{GB}$ static;
+- **7B full FT**: $7\times 10^9 \times 16\ \mathrm{Bytes} \approx 112\ \mathrm{GB}$ static (already exceeding a single 80 GB or 96 GB card before activations);
+- **Qwen3.5-9B full FT** (our planned scale-up): $9\times 10^9 \times 16\ \mathrm{Bytes} \approx 144\ \mathrm{GB}$ static, requiring multi-GPU ZeRO or FSDP.
 
 ![Two-stage shopping agent post-training pipeline and static memory comparison between full fine-tuning and LoRA at 2B and 9B scale.](/images/notes/full-fine-tuning/en/full-ft-vs-lora-shopping.svg)
 
-*Figure 2: From SFT imitation to online GRPO refinement (left); on top of static parameter states, long-horizon trajectories create massive activation memory (right).*
+*Figure 3: From SFT imitation to online GRPO refinement (left), and static states plus long-context activations on real hardware (right).*
 
-The second bill is **intermediate activations**. Unlike short single-turn chats of a few hundred tokens, a 6-to-10-step shopping trajectory reading full `ShopSimulator` product pages routinely reaches `8,192` to `9,200+` tokens, and our GRPO window opens up to `4096 prompt + 8192 response = 12,288` tokens.
+The second bill—**long-context activations**—hurts even more in multi-step agents. Reading 6–10 turns of `ShopSimulator` pages routinely pushes single trajectories to `8,192–9,200+` tokens, and our GRPO rollout window runs to `4096 prompt + 8192 response = 12,288`. On a single 96 GB NVIDIA RTX 6000, even `Qwen3.5-2B` LoRA SFT (~4.2 GB static) peaked at **89 GiB** across 448 long trajectories. Adding ~28 GB of full-FT static states on top leaves zero breathing room on one card, and 9B full FT will not fit at all.
 
-Activation memory grows sharply with sequence length and batch size. On our project's real hardware (a single 96 GB NVIDIA RTX 6000), even `Qwen3.5-2B` with LoRA SFT—whose static footprint is only ~4.2 GB—peaked at **89 GiB** across 448 long trajectories. Switching to full fine-tuning adds ~28 GB of static state right on top of that, leaving almost zero headroom on one card, and scaling to `Qwen3.5-9B` would not fit on a single GPU at all.
+Full fine-tuning also multiplies storage: every specialized checkpoint (general shopping, budget recovery, customer support) is another full multi-gigabyte copy rather than a tiny swappable adapter on one shared base.
 
-There is also a **storage and multi-task cost**. Full fine-tuning overwrites the entire checkpoint: maintaining separate models for general shopping, budget-recovery experiments, and customer support means storing and serving multiple full multi-gigabyte copies instead of sharing one base model.
+## Fitting SFT, full fine-tuning, LoRA, and GRPO onto one map
 
-## How SFT, full fine-tuning, LoRA, and GRPO fit together
+Separating two orthogonal questions keeps the jargon straight:
 
-It is easy to blur SFT, full fine-tuning, LoRA, and GRPO together. Mapping them onto the shopping project separates the two orthogonal axes cleanly:
+- **What teaches the model (stage / objective)**: **SFT** (Supervised Fine-Tuning) imitates verified teacher trajectories (`deepseek-v4-flash` filtered by `Reward v3`) via cross-entropy loss. **GRPO** (online reinforcement learning) lets the agent act inside `ShopSimulator`, sampling multiple rollouts per prompt and reinforcing boundary decisions with deterministic terminal rewards (`+1.0` in-budget purchase, `+0.8` verified abstention when both approved options exceed budget, `-1.0` over-budget purchase, `-0.2` premature stop after checking only one option).
+- **Which parameters move (parameterization)**: Both SFT and GRPO can run with **full fine-tuning** or with **LoRA**.
 
-- **Axis 1 — What signal teaches the model (stage / algorithm)**:
-  - **SFT (Supervised Fine-Tuning)** learns by imitating demonstrations: we collect valid trajectories with `deepseek-v4-flash`, filter them with deterministic `Reward v3`, and train `Qwen3.5-2B` via cross-entropy loss to search, inspect specs, and buy.
-  - **GRPO (Online Reinforcement Learning)** learns by trial and reward: once SFT establishes valid tool habits, online GRPO samples multiple rollouts per prompt inside `ShopSimulator` and uses deterministic terminal rewards (`+1.0` for buying an approved in-budget SKU, `+0.8` for verified abstention when both approved options exceed budget, `-1.0` for buying over budget, `-0.2` for stopping after checking only one option) to sharpen boundary decisions.
-- **Axis 2 — Which weights get updated (parameterization)**:
-  - Both SFT and GRPO can run with **full fine-tuning** (updating every weight) or with **LoRA** (freezing the base and updating low-rank bypasses).
+In our actual pipeline, the two stages hand off cleanly: we run LoRA SFT first, **merge** the adapter into the base to produce a clean `SFT merged` checkpoint, and then attach a fresh LoRA adapter on top for `veRL` online GRPO.
 
-In our actual shopping pipeline, the two stages chain together: we first run LoRA SFT on the demonstrations and **merge** the adapter into the base to create a clean `SFT merged` checkpoint, then attach a fresh LoRA adapter on top of that merged base for `veRL` online GRPO.
+## When to pay for full fine-tuning—and when to choose LoRA
 
-## When to choose full fine-tuning vs. LoRA
+Full fine-tuning remains the highest-capacity option when you have hundreds of thousands of clean examples and need a major shift away from pretraining (a new language, new modality alignment, or continued pretraining). On small curated datasets of hundreds or low thousands of examples, however, moving billions of free parameters makes memorization and **catastrophic forgetting** easy—which is why full fine-tuning demands tiny learning rates ($1\times 10^{-5}$ to $5\times 10^{-5}$).
 
-Full fine-tuning is not obsolete; it simply offers the **highest capacity ceiling at the highest cost**. Choosing between full fine-tuning and LoRA usually comes down to four practical trade-offs:
+And under either method, never silently truncate the answer tail of a long trajectory: in our shopping recovery set, 8 cross-product trajectories reached `8,391–9,225` tokens past the `8,192` window, so we filtered them out rather than slicing off the final purchase or abstention decision.
 
-- **Dataset scale and domain shift**: When you have hundreds of thousands or millions of clean examples and need to teach a distribution far removed from pretraining (a new language, new modality alignment, or continued pretraining), full fine-tuning removes any low-rank capacity bottleneck.
-- **Overfitting and forgetting on small data**: When curated data counts in the hundreds or low thousands (like our budget-recovery combinations), full fine-tuning's huge degrees of freedom make it easy to memorize examples and erode general reasoning (catastrophic forgetting). That is why full fine-tuning typically requires a much smaller learning rate ($1\times 10^{-5}$ to $5\times 10^{-5}$) than LoRA.
-- **Data hygiene discipline**: Under either method, never silently truncate the answer at the end of a long trajectory. In our shopping project, 8 cross-product recovery trajectories ran `8,391–9,225` tokens—past the `8,192` window—so we filtered them out rather than slicing off the final purchase decision.
-- **Hardware and serving constraints**: When VRAM is tight, trajectories are long, or multiple tasks must share one base model, parameter-efficient adaptation is the natural starting point.
-
-With the mechanics and real costs of full fine-tuning laid out, the motivation for the next note is clear: continue to [Understanding LoRA and QLoRA through low-rank updates](/en/notes/lora/) to see how freezing $W_0$ and learning a low-rank bypass adapts a model with under $1\%$ trainable parameters.
+With full fine-tuning's mechanics and real costs clear, the next question is irresistible: how can updating less than $1\%$ of a model's weights steer it reliably on downstream tasks? Continue to [Understanding LoRA and QLoRA through low-rank updates](/en/notes/lora/) for the full story.
 
 ## References
 
