@@ -178,6 +178,11 @@ const questionCount = review ? (raw.match(/^> \*\*(?:面试追问|Interview) \d{
   import '../../../lib/study-example';
   import { installReview } from '../../../lib/study-review';
 
+  // On a direct visit Astro waits for every image before astro:page-load.
+  // This module is deferred, so the questions are already in the DOM.
+  const initialStudy = document.querySelector<HTMLElement>('.reading .prose[data-study]');
+  if (initialStudy) installReview(initialStudy);
+
   document.addEventListener('astro:page-load', () => {
     const prose = document.querySelector<HTMLElement>('.reading .prose');
     if (!prose) return;
