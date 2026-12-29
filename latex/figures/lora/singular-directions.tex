@@ -1,0 +1,28 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.25}{\bi{保留了九成多能量，丢掉了哪一个方向？}{Which direction did rank one lose?}}{\bi{奇异值 4 和 1}{Singular values 4 and 1}}
+\foreach \x/\txt in {2.38/{\bi{输入}{Input} $x$},7.81/{\bi{完整更新}{Full update} $D$},13.25/{\bi{秩一近似}{Rank one} $D_1$}}{
+ \node[strong] at (\x,5.64){\txt};
+ \draw[pathline,draw=smoke] ({\x-2.05},3.55)--({\x+2.09},3.55);
+ \draw[pathline,draw=smoke] (\x,2.36)--(\x,4.96);
+}
+\draw[fill=card,draw=muted] (2.38,3.55) circle (.94);
+\draw[hot] (2.38,3.55)--(2.38,4.49) node[right=1pt,font=\small,text=clay] {$e_2$};
+\draw[pathline] (2.38,3.55)--(3.32,3.55) node[below right,font=\small] {$e_1$};
+\draw[fill=card,draw=muted,line width=.85pt] (7.81,3.55) ellipse (1.83 and .4575);
+\draw[hot] (7.81,3.55)--(7.81,4.0075)node[above right=1pt,text=clay] {$e_2$};
+\draw[pathline] (7.81,3.55)--(9.64,3.55);
+\node[hint] at (9.24,2.83){$4e_1$};
+\draw[draw=muted,line width=2pt,line cap=round] (11.42,3.55)--(15.08,3.55);
+\draw[draw=clay,densely dashed] (13.25,4.01)--(13.25,3.55);
+\fill[clay] (13.25,3.55) circle (.085);
+\node[text=clay] at (14.20,4.44){$D_1e_2=0$};
+\node[hint] at (14.66,2.83){$4e_1$};
+\draw[pathline] (4.70,3.55)--(5.49,3.55);
+\draw[hot] (10.12,3.55)--(10.94,3.55);
+\node at (2.38,1.73) {$\|x\|_2=1$};
+\node at (7.81,1.73) {$D=\operatorname{diag}(4,1)$};
+\node at (13.25,1.73) {$D_1=\operatorname{diag}(4,0)$};
+\footline{\bi{中、右两图比例相同。红色输入在右图被压成了原点，尽管整体保留了 $16/17$ 的平方能量。}{The two outputs use the same scale. The red input maps to zero on the right despite retaining $16/17$ of the energy.}}
+\end{studyfig}
+\end{document}

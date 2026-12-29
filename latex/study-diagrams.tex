@@ -1,0 +1,43 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb,fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,calc,positioning,backgrounds}
+\setmainfont{EB Garamond}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+\setmonofont[Scale=0.9]{Latin Modern Mono}
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{665F57}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{soft}{HTML}{F1DBCE}
+\definecolor{smoke}{HTML}{AE9F8B}
+\ifdefined\studyenglish
+  \newcommand{\bi}[2]{#2}
+\else
+  \newcommand{\bi}[2]{#1}
+\fi
+\tikzset{
+  lt/.style={anchor=west,inner sep=0pt},
+  rt/.style={anchor=east,inner sep=0pt},
+  title/.style={font=\bfseries\large},
+  strong/.style={font=\bfseries\normalsize},
+  hint/.style={font=\small,text=muted},
+  tinylabel/.style={font=\footnotesize,text=muted},
+  box/.style={draw=smoke,fill=card,rounded corners=2.5pt,minimum height=0.87cm,inner xsep=5pt,align=center,line width=.65pt},
+  redbox/.style={box,draw=clay,fill=soft,text=clay},
+  pathline/.style={draw=muted,line width=.75pt,-{Stealth[length=4pt]}},
+  hot/.style={pathline,draw=clay,line width=1pt},
+  hline/.style={draw=rule,line width=.54pt},
+}
+\newenvironment{studyfig}[3]{%
+  \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+  \path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,#1);
+  \node[lt,title] at (.52,{#1-.55}) {#2};
+  \node[rt,hint] at (15.48,{#1-.55}) {#3};
+  \draw[hline] (.52,{#1-1}) -- (15.48,{#1-1});
+}{\end{tikzpicture}}
+\newcommand{\footline}[1]{%
+  \draw[hline] (.52,1.06) -- (15.48,1.06);
+  \node[lt,hint] at (.54,.55) {#1};
+}

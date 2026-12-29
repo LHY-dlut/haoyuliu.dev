@@ -1,0 +1,422 @@
+/* Only notes opting into the study layout use the narrower text measure. */
+.reading.study {
+  max-width: 1136px;
+  grid-template-columns: minmax(0, 816px) minmax(200px, 238px);
+  gap: clamp(42px, 5vw, 82px);
+}
+.study article {
+  min-width: 0;
+}
+.reading.study article .page-title {
+  margin-top: 14px;
+  font-size: clamp(30px, 3.3vw, 42px);
+  line-height: 1.28;
+}
+.reading.study article .page-title:lang(zh) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.reading.study article .prose {
+  line-height: 1.85;
+  font-size: clamp(17px, 1.45vw, 19px);
+  margin-top: 2em;
+}
+.reading.study article .prose:lang(en) {
+  font-size: clamp(18px, 1.52vw, 20px);
+  line-height: 1.66;
+}
+.reading.study article .prose p {
+  margin: 1.05em 0;
+}
+.reading.study article .prose > p:first-child {
+  margin-top: 0;
+}
+.reading.study .prose :is(ul, ol) {
+  padding-inline-start: 1.32em;
+  margin-block: 1em;
+}
+.study .prose li {
+  padding-inline-start: 0.18em;
+}
+.study .prose li::marker {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.study .prose li + li {
+  margin-top: 0.52em;
+}
+.reading.study article .prose h2 {
+  padding-top: 1.05em;
+  margin: 1.9em 0 0.72em;
+  border-top: 1px solid var(--rule);
+  font-weight: 600;
+  line-height: 1.38;
+  text-wrap: balance;
+}
+.reading.study article .prose h3 {
+  margin-top: 1.85em;
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 1.48;
+  text-wrap: balance;
+}
+.reading.study article .prose blockquote {
+  margin: 1.45em 0;
+  padding: 0.12em 0.4em 0.12em 1em;
+  border-left: 2px solid var(--accent);
+  background: transparent;
+}
+.reading.study article .prose blockquote > p:only-child {
+  margin: 0;
+}
+.reading.study article .prose code {
+  font-size: 0.81em;
+}
+.reading.study article .prose :not(pre) > code {
+  padding: 0.04em 0.18em;
+}
+.reading.study article .prose pre code {
+  font: inherit;
+}
+.reading.study article .prose .katex-display {
+  margin: 1.05em 0;
+  padding: 0.8em 0.65em;
+  background: color-mix(in srgb, var(--bg-elevated) 48%, transparent);
+}
+/* Markdown puts a standalone image and its italic caption in adjacent paragraphs. */
+.reading.study article .prose > p:has(> img:only-child) {
+  margin: 1.75em 0 0;
+}
+.study .prose p img {
+  width: 100%;
+  margin: 0;
+}
+.reading.study article .prose > p:has(> img:only-child) + p:has(> em:only-child) {
+  margin: 0.6em auto 1.8em;
+  font: 400 14px/1.7 var(--font-ui);
+  color: var(--fg-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+.study .prose p:has(> img:only-child) + p > em:only-child {
+  font-style: normal;
+}
+.study aside .toc {
+  padding: 0 8px 0 20px;
+}
+.study aside a {
+  margin-top: 0.8em;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.study aside a[data-depth='3'] {
+  font-size: 0.94em;
+  margin-top: 0.54em;
+}
+.study aside a[data-depth='2']:not(:first-child) {
+  margin-top: 1.18em;
+}
+.study .toc a.active {
+  color: var(--accent);
+}
+
+/* Small worked examples share the article's paper and type. */
+study-example:not(:empty) {
+  display: block;
+  padding-block: 1em;
+  margin: 1.5em 0;
+  border-block: 1px solid var(--rule);
+}
+study-example label,
+study-example input,
+study-example output {
+  display: block;
+  width: 100%;
+}
+study-example :is(.example-line, .example-ends) {
+  display: flex;
+  gap: 1em;
+  justify-content: space-between;
+  align-items: baseline;
+  font: 500 14.5px/1.5 var(--font-ui);
+}
+study-example .example-line b {
+  font: 500 1.14em/1.4 var(--font-ui);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+study-example input {
+  height: 36px;
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin: 0;
+}
+study-example .example-ends {
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+study-example output {
+  margin-top: 0.55em;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+#zoom:has(.zoom-viewport) {
+  width: min(96vw, 1280px);
+  height: fit-content;
+  max-height: 94dvh;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+}
+.zoom-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0 14px;
+  color: var(--fg-muted);
+  font: 500 14px/1.5 var(--font-ui);
+  border-bottom: 1px solid var(--rule);
+}
+.zoom-actions span {
+  margin-right: auto;
+}
+#zoom.enlarged .zoom-actions span:not(.pan-hint),
+#zoom:not(.enlarged) .zoom-actions .pan-hint {
+  display: none;
+}
+.zoom-actions button {
+  flex: none;
+  width: auto;
+  height: auto;
+  font: inherit;
+  white-space: nowrap;
+  min-height: 46px;
+  min-width: 44px;
+  color: var(--accent);
+}
+.zoom-actions button:focus-visible,
+.zoom-viewport:focus-visible {
+  outline-offset: -3px;
+}
+.zoom-viewport {
+  max-height: calc(94dvh - 48px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  background: #f7f5f0;
+}
+#zoom .zoom-viewport img {
+  display: block;
+  height: auto;
+  max-height: calc(94dvh - 48px);
+}
+#zoom.enlarged .zoom-viewport img {
+  width: max(900px, 160%);
+  max-width: none;
+  max-height: none;
+}
+@media (max-width: 960px) {
+  .reading.study {
+    display: block;
+    max-width: 790px;
+  }
+  .study > aside {
+    display: none;
+  }
+  .study .toc-inline {
+    display: block;
+  }
+}
+@media (max-width: 600px) {
+  .reading.study {
+    margin-top: 4px;
+  }
+  .zoom-actions {
+    gap: 10px;
+    padding-inline: 10px;
+  }
+  .reading.study article .page-title {
+    font-size: 28px;
+    line-height: 1.36;
+  }
+  .reading.study article .meta {
+    gap: 6px 12px;
+    font-size: 12px;
+  }
+  .study .pdf-download {
+    padding: 3px 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .study .toc-inline {
+    margin-top: 16px;
+    padding: 10px 0;
+  }
+  .reading.study article .prose {
+    margin-top: 1.45em;
+    line-height: 1.79;
+  }
+  .reading.study article .prose:lang(en) {
+    line-height: 1.57;
+  }
+  .reading.study article .prose h2 {
+    font-size: 1.31em;
+    margin-top: 1.68em;
+  }
+  .reading.study article .prose h3 {
+    font-size: 1.12em;
+  }
+  .reading.study article .prose .katex-display {
+    padding-inline: 0.35em;
+  }
+  .reading.study article .prose .katex-display > .katex {
+    font-size: 1em;
+  }
+  .reading.study article .prose > p:has(> img:only-child) + p:has(> em:only-child) {
+    font-size: 13px;
+    line-height: 1.62;
+    text-align: left;
+    text-wrap: pretty;
+  }
+  .reading.study article .prose pre {
+    font-size: 12.75px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .reading.study article .prose pre code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+.reading.study > article > .review-shortcut {
+  float: inline-end;
+  padding: 6px 0;
+  margin: -2px 0 0 6px;
+  font-size: 13px;
+}
+.reading.study > article > .page-title {
+  clear: both;
+}
+@media (max-width: 380px) {
+  .reading.study > article > .review-shortcut {
+    font-size: 12px;
+  }
+}
+.reading.study .recall {
+  margin-block: 1.35em;
+  border-block: 1px solid var(--rule);
+  scroll-margin-block-start: 3rem;
+}
+.reading.study .recall + .recall {
+  margin-top: -1.35em;
+  border-top: 0;
+}
+.recall summary {
+  list-style: none;
+  position: relative;
+  cursor: pointer;
+  padding: .72em 1.6em .72em 0;
+  line-height: 1.6;
+}
+.recall summary::-webkit-details-marker {
+  display: none;
+}
+.reading.study .recall summary strong {
+  display: inline-block;
+  font: 600 13px/1.45 var(--font-ui);
+  color: var(--accent);
+  margin-right: .62em;
+  letter-spacing: .025em;
+  font-variant-numeric: tabular-nums;
+}
+.recall.mastered summary strong::after {
+  content: ' ✓';
+}
+.recall summary::after {
+  content: '+';
+  font: 400 20px/1 var(--font-ui);
+  color: var(--accent);
+  position: absolute;
+  top: .95em;
+  right: .15em;
+}
+.recall[open] summary::after {
+  content: '−';
+}
+.recall[open] summary,
+.recall:target summary {
+  color: var(--accent);
+}
+.reading.study article .prose .recall > p {
+  margin: .25em 0 .8em;
+  line-height: 1.75;
+}
+.reading.study .recall > p.recall-source {
+  font: 400 13px/1.6 var(--font-ui);
+}
+.review-actions,
+study-review:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1em;
+  color: var(--fg-muted);
+  font: 500 14px/1.55 var(--font-ui);
+}
+.review-actions {
+  margin-bottom: .2em;
+}
+.review-actions button,
+study-review button {
+  min-height: 44px;
+}
+.review-actions button[aria-pressed]::before {
+  display: inline-grid;
+  place-content: center;
+  content: '';
+  width: 1.06em;
+  height: 1.06em;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  margin-inline-end: .5em;
+  vertical-align: -.1em;
+}
+.review-actions button[aria-pressed='true']::before {
+  content: '✓';
+}
+.review-actions button[aria-pressed='true'],
+.review-actions button:hover,
+study-review button {
+  color: var(--accent);
+}
+study-review:not(:empty) {
+  margin-block: 1em;
+  padding: .45em 0 .8em;
+  border-bottom: 1px solid var(--rule);
+}
+study-review span {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+study-review small {
+  font-size: 13px;
+  flex-basis: 100%;
+}
+@media (max-width: 600px) {
+  .reading.study .recall summary strong {
+    display: block;
+    margin-bottom: .22em;
+  }
+}
+@media print {
+  study-example, study-review, .review-actions, .recall summary::after {
+    display: none !important;
+  }
+  .recall::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}

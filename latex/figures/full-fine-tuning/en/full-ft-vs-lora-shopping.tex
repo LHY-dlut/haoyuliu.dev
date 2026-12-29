@@ -44,7 +44,7 @@
 
 \node[cbox] (p1) at (3.68, 3.85) {%
   {\bfseries\color{clay} Stage 1: SFT (Imitating Demonstrations)}\\[2pt]
-  {\scriptsize Action-only loss on 1,000 teacher trajectories}\\[-1pt]
+  {\scriptsize LoRA with action-only supervision}\\[-1pt]
   {\scriptsize\color{clay} Learns search, check \& stop (60.5\% on benchmark)}
 };
 
@@ -85,7 +85,7 @@
 \def\yb{4.86}
 \node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.90, \yb+0.26) {2B LoRA};
 \filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yb) rectangle ({\xzero + 4*\gbscale}, \yb+0.52);
-\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 4*\gbscale}, \yb) rectangle ({\xzero + 4*\gbscale + 0.05}, \yb+0.52);
+\fill[clay] ({\xzero + 4*\gbscale}, \yb) rectangle ({\xzero + 4.2*\gbscale}, \yb+0.52);
 \node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
   at ({\xzero + 4*\gbscale + 0.18}, \yb+0.26) {$\sim$4.2 GB {\color{clay}(4 frozen base + adapter)}};
 
@@ -99,14 +99,14 @@
 \def\yd{2.90}
 \node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.90, \yd+0.26) {9B LoRA};
 \filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yd) rectangle ({\xzero + 18*\gbscale}, \yd+0.52);
-\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 18*\gbscale}, \yd) rectangle ({\xzero + 18*\gbscale + 0.06}, \yd+0.52);
+\fill[clay] ({\xzero + 18*\gbscale}, \yd) rectangle ({\xzero + 18.3*\gbscale}, \yd+0.52);
 \node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
-  at ({\xzero + 18*\gbscale + 0.18}, \yd+0.26) {$\sim$18.3 GB {\color{clay}(leaves room for long context)}};
+  at ({\xzero + 18*\gbscale + 0.18}, \yd+0.26) {$\sim$18.3 GB {\color{clay}(18 GB base + 0.3 GB adapter states)}};
 
 % Bottom callout box on right panel
 \draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (7.80, 0.48) rectangle (16.95, 1.56);
 \node[anchor=center, text=ink, font=\scriptsize, align=left, text width=8.60cm] at (12.375, 1.02)
-  {\textbf{Why LoRA even at 2B?} Multi-step shopping traces reach 8k--12k tokens, creating massive activation memory. Even 2B LoRA SFT peaked at \textbf{89 GiB} on a 96 GB RTX 6000; full FT adds $\sim$28 GB of static state, and 9B full FT cannot fit on one card.};
+  {\textbf{The bars estimate model state only.} The upstream 2B LoRA SFT run peaked at \textbf{89 GiB}. Long sequences also require activations, temporary tensors and workspaces.};
 
 \end{tikzpicture}
 \end{document}

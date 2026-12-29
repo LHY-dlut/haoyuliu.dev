@@ -1,0 +1,24 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.26}{\bi{旧策略和参考模型，什么时候变？}{Two clocks for two policies}}{\bi{同一组的更新窗口}{One update window}}
+\foreach \x/\titletext in {4.38/{\bi{采样}{Roll out}},8.92/{\bi{训练}{Train}},13.47/{\bi{下一批}{Next batch}}}{\node[strong] at (\x,6.70){\titletext};}
+\foreach \y/\lab in {5.68/{\bi{当前}{Current}},4.08/{\bi{旧策略}{Old}},2.48/{\bi{参考}{Reference}}}{\node[lt,strong] at (.53,\y){\lab};}
+\node[redbox,minimum width=3.23cm] (one) at (4.38,5.68) {$\pi_k$};
+\node[redbox,minimum width=3.92cm] (two) at (8.92,5.68) {$\pi_\theta\ \to\ \pi_{k+1}$};
+\node[redbox,minimum width=3.37cm] (three) at (13.47,5.68) {$\pi_{k+1}$};
+\draw[hot](one)--(two);\draw[hot](two)--(three);
+\node[box,minimum width=3.23cm] (o1) at (4.38,4.08){$\log\pi_k(a\mid h)$};
+\node[box,minimum width=3.92cm] (o2) at (8.92,4.08){\bi{固定分母}{Fixed denominator}};
+\node[box,minimum width=3.37cm] (o3) at (13.47,4.08){$\log\pi_{k+1}(a\mid h)$};
+\draw[pathline](one)--(o1);\draw[pathline](o1)--(o2);\draw[pathline](three)--(o3);
+\draw[pathline](o2)--(two) node[midway,right=2pt,hint] {$\rho$};
+\foreach \x in {4.38,8.92,13.47}{
+ \node[box,minimum width=3.20cm] at (\x,2.48){$\pi_{\rm ref}=\pi_{\rm SFT}$};}
+\draw[draw=muted,dashed] (6.0,2.48)--(7.29,2.48);
+\draw[draw=muted,dashed] (10.56,2.48)--(11.84,2.48);
+\draw[hot,rounded corners=2pt] (10.54,2.48)--(11.39,2.48)--(11.39,4.89)--(10.48,4.89)--(10.48,5.22);
+\node[text=clay,fill=paper,font=\small,inner sep=1.5pt] at (11.39,3.31){KL};
+\node[hint] at (8.92,1.55){\bi{参考分布在整个恢复训练阶段保持冻结}{The reference distribution stays fixed through recovery training}};
+\footline{\bi{中间一行可以只保存采样动作的对数概率。图中画的是三种角色，不要求有三份完整模型常驻。}{Stored action log probabilities can represent the middle row. The three roles can share weights.}}
+\end{studyfig}
+\end{document}

@@ -62,7 +62,7 @@
 % ===================== BOTTOM LOOP: 4 TRAINING STAGES =====================
 \node[stage] (s1) at (2.42, 2.88) {%
   {\bfseries 1. 前向预测}\\[3pt]
-  {\scriptsize 全部权重 $W$ 参与计算}\\[-1pt]
+  {\scriptsize 根据输入与权重 $W$}\\[-1pt]
   {\scriptsize 逐 token 预测下一步输出}
 };
 
@@ -74,14 +74,14 @@
 
 \node[claystage] (s3) at (10.66, 2.88) {%
   {\bfseries\color{clay} 3. 反向传播}\\[3pt]
-  {\scriptsize 算出\textbf{全部参数}的梯度 $\nabla_W$}\\[-1pt]
-  {\scriptsize 规模与整个模型相等}
+  {\scriptsize 求损失对参数的梯度}\\[-1pt]
+  {\scriptsize $\nabla_W\mathcal L$}
 };
 
 \node[stage] (s4) at (14.78, 2.88) {%
   {\bfseries 4. 优化器更新}\\[3pt]
-  {\scriptsize AdamW 维护主权重与动量}\\[-1pt]
-  {\scriptsize 同步改写全部权重 $W$}
+  {\scriptsize AdamW 更新一阶、二阶矩}\\[-1pt]
+  {\scriptsize 按梯度调整参数 $W$}
 };
 
 \draw[arrow] (s1.east) -- (s2.west);
@@ -91,11 +91,11 @@
 % Loop-back arrow below stages
 \draw[clayarrow] (s4.south) -- (14.78, 1.38) -- (2.42, 1.38) -- (s1.south);
 \node[fill=paper, inner xsep=8pt, inner ysep=2pt, text=clay, font=\scriptsize\bfseries] at (8.60, 1.38)
-  {不断重复成百上千步：所有矩阵一齐漂移为新权重 $W = W_0 + \Delta W$};
+  {重复训练后，得到新权重 $W = W_0 + \Delta W$};
 
 % Bottom summary note
 \node[text=muted, font=\scriptsize] at (8.60, 0.56)
-  {全参数微调的「全」在于第 3、4 步不冻结任何层：每个参数都要算梯度、存动量并被改写，因此显存与多任务存储成本最高。};
+  {没有冻结层时，每一层的参数都可以调整。某个参数这一步的梯度仍可能为零。};
 
 \end{tikzpicture}
 \end{document}

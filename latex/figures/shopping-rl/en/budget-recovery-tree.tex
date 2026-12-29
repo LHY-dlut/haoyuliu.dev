@@ -47,7 +47,7 @@
 
 \node[cbox] (b3) at (4.62, 2.25) {
   {\bfseries\color{ink}3.\ Unaffordable cap \texttt{neither} (e.g.\ $\le 9.5$ yuan)}\\[2pt]
-  {\scriptsize Both exceed cap $\Rightarrow$ inspect \textbf{both \texttt{selected\_price} pages} (\texttt{checked == 2}) before calling \texttt{finish\_without\_purchase} ({\color{clay}$+0.8$}).}
+  {\scriptsize Both exceed cap $\Rightarrow$ inspect \textbf{both \texttt{selected\_price} pages} (\texttt{|checked| = 2}) before calling \texttt{finish\_without\_purchase} ({\color{clay}$+0.8$}).}
 };
 
 \draw[->, ink!70, line width=0.75pt] (pair.south) -- (b1.north);
@@ -55,7 +55,7 @@
 \draw[->, ink!70, line width=0.75pt] (b2.south) -- (b3.north);
 
 \node[text=muted, font=\scriptsize, align=center, text width=7.8cm] at (4.62, 0.72)
-  {All three prompts share identical wording and SKUs—\textbf{only the budget number changes}, closing memorization shortcuts.};
+  {All three prompts share identical wording and SKUs—\textbf{only the budget number changes}.};
 
 \draw[ink!60, line width=0.75pt] (13.38, 1.38) -- (13.38, 7.98);
 \node[font=\scriptsize, text=muted] at (13.38, 8.16) {$0.0$};

@@ -46,7 +46,7 @@
 
 \node[box, minimum width=4.1cm, minimum height=1.85cm] (env) at (14.65, 6.65) {
   {\bfseries\color{ink}ShopSimulator v2.1}\\[2pt]
-  {\scriptsize $23{,}421$ SKUs $\cdot$ Multi-field BM25}\\[1pt]
+  {\scriptsize $23{,}421$ products $\cdot$ Multi-field BM25}\\[1pt]
   {\scriptsize Renders Observation v2 (JSON)}\\[1pt]
   {\scriptsize\color{muted}Terminal Reward v3 / Recovery}
 };
@@ -62,14 +62,14 @@
 
 \draw[rule, dashed, line width=0.7pt] (0.55, 3.72) -- (16.85, 3.72);
 
-\node[anchor=west, font=\bfseries\small, text=ink] at (0.55, 3.30) {One trajectory, two masks: the model reads every observation yet pays gradients only for its own actions};
+\node[anchor=west, font=\bfseries\small, text=ink] at (0.55, 3.30) {One trajectory, two masks. Only assistant tokens contribute directly to the loss};
 
 \node[tokm, minimum width=2.25cm] (t1) at (1.78, 2.40) {System + Query\\[-1pt]\texttt{budget <= 15.5}};
 \node[toka, minimum width=2.15cm] (t2) at (4.10, 2.40) {Action 1\\[-1pt]\texttt{search\_products}};
-\node[tokm, minimum width=2.55cm] (t3) at (6.58, 2.40) {Env JSON Obs\\[-1pt]\texttt{20 ranked SKUs}};
+\node[tokm, minimum width=2.55cm] (t3) at (6.58, 2.40) {Env JSON Obs\\[-1pt]\texttt{20 products}};
 \node[toka, minimum width=2.20cm] (t4) at (9.08, 2.40) {Actions 2--3\\[-1pt]\texttt{open + select}};
 \node[tokm, minimum width=2.55cm] (t5) at (11.58, 2.40) {Detail JSON Obs\\[-1pt]\texttt{selected\_price}};
-\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {Terminal Action\\[-1pt]\texttt{buy\_now / finish}};
+\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {Terminal Action\\[-1pt]Buy or abstain};
 \node[rectangle, rounded corners=2pt, draw=ink!60, fill=paper, line width=0.7pt, minimum height=22pt, minimum width=1.25cm, align=center, font=\scriptsize\bfseries, text=ink] (t7) at (16.05, 2.40) {Terminal\\[-1pt]Reward};
 
 \foreach \nd in {t1, t3, t5} {
@@ -83,9 +83,9 @@
 \node[font=\scriptsize, text=ink, align=center] at (t7.south) [yshift=-0.44cm]
   {Settled once\\[-1pt]at termination};
 
-\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, text width=15.9cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
-  {Why mask observations?\quad Gray JSON pages take over $85\%$ of sequence tokens;\\
-  without masking, SFT wastes capacity memorizing catalog templates and GRPO wrongly updates on environment-generated price fields.};
+\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, minimum width=16.3cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
+  {Gray tokens supply instructions and observations. The agent can read them.\\
+  Red tokens are the agent's choices. Only they receive the SFT or GRPO loss.};
 
 \end{tikzpicture}
 \end{document}

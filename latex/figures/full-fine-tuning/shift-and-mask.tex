@@ -1,0 +1,23 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.35}{\bi{读到哪儿，预测哪儿？}{Read here, predict one step ahead}}{\bi{示意序列，每格代表一个 token}{One token per cell}}
+\foreach \x/\letter in {4.35/{U},6.34/{P},8.33/{H},10.32/{B},12.31/{E},14.30/{PAD}} {
+ \node[box,minimum width=1.72cm,minimum height=.76cm] at (\x,5.51){\letter};
+}
+\node[lt,strong] at (.56,5.51) {\bi{输入序列}{Input}};
+\node[lt,strong] at (.56,3.98) {\bi{原始标签}{Labels}};
+\node[lt,strong] at (.56,2.37) {\bi{预测目标}{Targets}};
+\foreach \x/\lab/\tone in {4.35/{$-100$}/box,6.34/{$-100$}/box,8.33/{$-100$}/box,10.32/{B}/redbox,12.31/{E}/redbox,14.30/{$-100$}/box}{
+ \node[\tone,minimum width=1.72cm,minimum height=.76cm] at (\x,3.98){\lab};
+}
+\foreach \x/\lab/\tone in {4.35/{$-$}/box,6.34/{$-$}/box,8.33/{B}/redbox,10.32/{E}/redbox,12.31/{$-$}/box,14.30/{$-$}/box}{
+ \node[\tone,minimum width=1.72cm,minimum height=.76cm] at (\x,2.37){\lab};
+}
+\foreach \x in {8.33,10.32}{
+ \draw[hot] ({\x+1.99},5.09)--({\x+1.99},4.44);
+ \draw[hot] ({\x+1.99},3.55)--(\x,2.82);
+}
+\node[lt,hint] at (.56,1.51) {\bi{U 指令 \quad P 报价 \quad H 助手起始符 \quad B 返回动作 \quad E 回合结束符 \quad PAD 补齐}{U request \quad P price \quad H assistant header \quad B back \quad E end of turn \quad PAD padding}};
+\footline{\bi{读到 H 预测 B，读到 B 预测 E。下排按 logits 的位置对齐，短横线表示跳过计分。}{The logit at H predicts B. The logit at B predicts E. Dashes are ignored targets.}}
+\end{studyfig}
+\end{document}

@@ -30,7 +30,7 @@
 \path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.2);
 
 % Title
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 6.65) {为什么 $A$ 随机、$B$ 归零不会卡死：两步梯度接力};
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 6.65) {当 $A$ 随机、$B$ 为零，梯度先传给谁？};
 
 % ===================== 3 STORYBOARD CARDS =====================
 % Card 1: x = 0.55..5.45 (center 3.00)
@@ -46,19 +46,19 @@
 \draw[clay!60, fill=claypale!35, rounded corners=4pt, line width=0.7pt] (6.15, 2.05) rectangle (11.05, 6.18);
 \node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (6.38, 6.02) {第 1 次反传 \textperiodcentered\ $B$ 率先破零};
 
-\node[mzero] (c2a) at (8.60, 4.92) {$\nabla_A \propto B^\top = \mathbf{0}$\\[-1pt]{\scriptsize 本步不动，保持随机值}};
-\node[mact]  (c2b) at (8.60, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}优化器更新 $B$，率先脱离零点}};
+\node[mzero] (c2a) at (8.60, 4.92) {$B=0\Rightarrow \nabla_A\mathcal L=0$\\[-1pt]{\scriptsize 本步任务梯度为零}};
+\node[mact]  (c2b) at (8.60, 3.74) {$\nabla_B\mathcal L=s g (Ax)^\top$\\[-1pt]{\scriptsize\color{clay}优化器更新 $B$，率先脱离零点}};
 \node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!55, line width=0.6pt, text=clay, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
-  at (8.60, 2.62) {第 1 步后：$A$ 非零、$B$ 也非零\\[-1pt]{\color{muted}接力棒已交到下一步}};
+  at (8.60, 2.62) {若 $B$ 成功更新为非零\\[-1pt]{\color{muted}下次反传可以更新 $A$}};
 
 % Card 3: x = 11.75..16.65 (center 14.20)
 \draw[clay!80, fill=claysoft!35, rounded corners=4pt, line width=0.75pt] (11.75, 2.05) rectangle (16.65, 6.18);
-\node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (11.98, 6.02) {第 2 次反传 \textperiodcentered\ 双双起跑};
+\node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (11.98, 6.02) {更新后再反传 \textperiodcentered\ 两个矩阵都能学};
 
-\node[mact] (c3a) at (14.20, 4.92) {$\nabla_A \propto B^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}被非零 $B$ 唤醒，开始学习}};
-\node[mact] (c3b) at (14.20, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}继续沿梯度方向更新}};
+\node[mact] (c3a) at (14.20, 4.92) {$\nabla_A\mathcal L=s B^\top g x^\top$\\[-1pt]{\scriptsize\color{clay}非零 $B$ 允许梯度传回 $A$}};
+\node[mact] (c3b) at (14.20, 3.74) {$\nabla_B\mathcal L=s g (Ax)^\top$\\[-1pt]{\scriptsize\color{clay}仍然可以收到任务梯度}};
 \node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!75, line width=0.6pt, text=ink, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
-  at (14.20, 2.62) {$A$ 与 $B$ 共同逼近 $\Delta W$\\[-1pt]{\color{clay}此后每一步均正常联合优化}};
+  at (14.20, 2.62) {$A$ 与 $B$ 共同逼近 $\Delta W$\\[-1pt]{\color{clay}两组参数都可学习}};
 
 % Connecting arrows between cards
 \draw[steparrow] (5.48, 4.20) -- (6.12, 4.20);
@@ -71,7 +71,7 @@
 
 \draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (8.90, 0.45) rectangle (16.65, 1.62);
 \node[anchor=center, text=ink, font=\scriptsize, align=left, text width=7.2cm] at (12.775, 1.035)
-  {\textbf{其他组合：}双随机破坏第 0 步一致性；$A = 0$、$B$ 随机虽可启动（$A$ 先学），但实证显示稳定学习率往往不如标准方案。};
+  {\textbf{其他组合：}两者都随机会改变初始输出。若 $A = 0$、$B$ 随机，初始输出保持不变，这次由 $A$ 先学。};
 
 \end{tikzpicture}
 \end{document}

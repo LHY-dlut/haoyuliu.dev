@@ -1,0 +1,25 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.45}{\bi{谁在共用一份报价？}{Which queries share keys and values?}}{\bi{8 个查询头的缩小示例}{Eight query heads}}
+\foreach \xx/\name/\n/\txt in {2.98/MHA/8/{\bi{各读各的}{One per query}},8/GQA/2/{\bi{每四个一组}{Groups of four}},13.02/MQA/1/{\bi{所有头共享}{One for all}}}{
+ \node[strong] at (\xx,5.83){\name};
+ \foreach \i in {1,...,8}{
+  \pgfmathsetmacro{\xq}{\xx+(\i-4.5)*.515}
+  \pgfmathtruncatemacro{\j}{ceil(\i*\n/8)}
+  \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.12/\n}
+  \draw[draw=smoke,line width=.7pt] (\xq,4.70)--(\xk,3.60);
+  \draw[draw=muted,fill=card,rounded corners=1.2pt] ({\xq-.205},4.70) rectangle ++(.41,.61);
+  \node[font=\footnotesize] at (\xq,5.005){$q_{\i}$};
+ }
+ \foreach \j in {1,...,\n}{
+  \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.12/\n}
+  \draw[draw=clay,fill=soft,rounded corners=1.2pt] ({\xk-.205},2.84) rectangle ++(.41,.76);
+  \node[text=clay,font=\scriptsize,align=center] at (\xk,3.22) {K\\V};
+ }
+ \node[strong,text=clay] at (\xx,2.28) {\n\ \bi{组 K/V}{K/V \ifnum\n=1 pair\else pairs\fi}};
+ \node[hint] at (\xx,1.60) {\txt};
+}
+\foreach \x in {5.49,10.51}{\draw[hline] (\x,1.35)--(\x,6.05);}
+\footline{\bi{固定查询头数和单头宽度。共享越多，K、V 投影的输出越窄，每个历史 token 需要缓存的数也越少。}{At fixed query count and head width, more sharing narrows K and V and shrinks the cache per token.}}
+\end{studyfig}
+\end{document}

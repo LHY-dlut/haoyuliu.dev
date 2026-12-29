@@ -7,6 +7,7 @@ import { posts, postUrl } from '../../../lib/posts';
 import { labels } from '../../../config/site';
 import 'katex/dist/katex.min.css';
 import '../../../styles/typography.css';
+import '../../../styles/study.css';
 export async function getStaticPaths() {
   const all = await posts();
   const keys = new Set();
@@ -46,15 +47,25 @@ const { lang, title, date, series } = post.data;
 const { Content, headings } = await render(post);
 const zh = lang === 'zh';
 const notes = post.collection === 'notes';
+const study = notes && post.data.study === true;
 const toc = notes && headings.length > 0;
 const pdf = articlePdf(post.collection, lang, Astro.params.slug);
 const downloadName = title.replace(/[\\/:*?"<>|]/g, '-') + '-' + lang + '.pdf';
 // ~400 CJK chars or ~220 Latin words per minute.
-const body = post.body ?? '';
+const raw = post.body ?? '';
+const body = study
+  ? raw
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/\]\([^)]*\)/g, ']')
+      .replace(/<study-example[^>]*><\/study-example>/g, '')
+  : raw;
 const cjk = (body.match(/[\u4e00-\u9fff]/g) ?? []).length;
 const words = (body.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g) ?? []).length;
 const minutes = Math.max(1, Math.round(cjk / 400 + words / 220));
 const tocLabel = zh ? '目录' : 'On this page';
+const reviewTitle = zh ? '面试前十分钟' : 'Ten minutes before an interview';
+const review = study && headings.find((h) => h.depth === 2 && h.text === reviewTitle);
+const questionCount = review ? (raw.match(/^> \*\*(?:面试追问|Interview) \d{2}\*\*/gm) ?? []).length : 0;
 ---
 
 <Base
@@ -66,8 +77,13 @@ const tocLabel = zh ? '目录' : 'On this page';
   ogType="article"
   publishedTime={date.toISOString()}
 >
-  <div class:list={['reading', { notes }]}>
+  <div class:list={['reading', { notes, study }]}>
     <article data-pagefind-meta={'section:' + labels[lang][post.collection]}>
+      {review && questionCount > 0 && (
+        <a class="review-shortcut" href={'#' + review.slug} data-pagefind-ignore>
+          {zh ? '面试前十分钟 · ' + questionCount + ' 题' : 'Quick review · ' + questionCount + ' questions'} ↓
+        </a>
+      )}
       <a href={'/' + lang + '/' + post.collection + '/'}>← {labels[lang][post.collection]}</a>
       <h1 class="page-title" data-pagefind-weight="10">{title}</h1>
       <p class="meta" data-pagefind-ignore>
@@ -90,14 +106,15 @@ const tocLabel = zh ? '目录' : 'On this page';
           <summary>{tocLabel}</summary>
           <div class="toc">
             {headings.map((h) => (
-              <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
+              <a data-depth={h.depth} style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
                 {h.text}
               </a>
             ))}
           </div>
         </details>
       )}
-      <div class="prose" data-copy={zh ? '复制' : 'Copy'} data-copied={zh ? '已复制' : 'Copied'}>
+      <div class="prose" data-study={study ? post.data.translationKey : undefined}
+        data-copy={zh ? '复制' : 'Copy'} data-copied={zh ? '已复制' : 'Copied'}>
         <Content />
       </div>
       {(prev || next) && (
@@ -123,7 +140,7 @@ const tocLabel = zh ? '目录' : 'On this page';
         <b>{tocLabel}</b>
         <div class="toc">
           {headings.map((h) => (
-            <a style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
+            <a data-depth={h.depth} style={'padding-inline-start:' + Math.max(0, h.depth - 2) + 'em'} href={'#' + h.slug}>
               {h.text}
             </a>
           ))}
@@ -138,13 +155,33 @@ const tocLabel = zh ? '目录' : 'On this page';
     </svg>
   </button>
   <dialog id="zoom" aria-label={zh ? '查看大图' : 'Image preview'}>
-    <img alt="" />
+    {study ? (
+      <>
+        <div class="zoom-actions">
+          <span>{zh ? '查看插图' : 'Figure'}</span>
+          <span class="pan-hint">{zh ? '左右滑动查看' : 'Scroll for details'}</span>
+          <button type="button" class="zoom-size"
+            data-expand={zh ? '放大' : 'Enlarge'} data-fit={zh ? '适应屏幕' : 'Fit to screen'}>
+            {zh ? '放大' : 'Enlarge'}
+          </button>
+          <button type="button" class="zoom-close" autofocus>{zh ? '关闭' : 'Close'}</button>
+        </div>
+        <div class="zoom-viewport" tabindex="0" role="region"
+          aria-label={zh ? '可滚动查看插图' : 'Scrollable figure'}>
+          <img alt="" />
+        </div>
+      </>
+    ) : <img alt="" />}
   </dialog>
 </Base>
 <script>
+  import '../../../lib/study-example';
+  import { installReview } from '../../../lib/study-review';
+
   document.addEventListener('astro:page-load', () => {
     const prose = document.querySelector<HTMLElement>('.reading .prose');
     if (!prose) return;
+    if (prose.dataset.study) installReview(prose);
     const cleanup: (() => void)[] = [];
     const on = (t: EventTarget, type: string, fn: (e: Event) => void) => {
       t.addEventListener(type, fn, { passive: true });
@@ -177,18 +214,32 @@ const tocLabel = zh ? '目录' : 'On this page';
       box.append(b);
     });
 
-    // Article images open larger in a modal; any click or Esc closes it.
+    // Wide diagrams can be read at full size by scrolling inside the dialog.
     const zoom = document.querySelector<HTMLDialogElement>('#zoom')!;
     const big = zoom.querySelector('img')!;
-    zoom.onclick = () => zoom.close();
+    const viewport = zoom.querySelector<HTMLElement>('.zoom-viewport');
+    const size = zoom.querySelector<HTMLButtonElement>('.zoom-size');
+    const setLarge = (large: boolean) => {
+      if (!size || !viewport) return;
+      zoom.classList.toggle('enlarged', large);
+      size.textContent = large ? size.dataset.fit! : size.dataset.expand!;
+      viewport.scrollTo(0, 0);
+    };
+    if (size) size.onclick = () => setLarge(!zoom.classList.contains('enlarged'));
+    zoom.onclick = (event) => {
+      const target = event.target as HTMLElement;
+      if (!viewport || target === zoom || target === big || target.closest('.zoom-close')) zoom.close();
+    };
     prose.querySelectorAll<HTMLImageElement>('img:not(a img)').forEach((img) => {
       const open = () => {
         big.src = img.currentSrc || img.src;
         big.alt = img.alt;
         zoom.showModal();
+        setLarge(matchMedia('(max-width: 700px)').matches && big.src.endsWith('.svg'));
       };
       img.tabIndex = 0;
       img.setAttribute('role', 'button');
+      img.setAttribute('aria-haspopup', 'dialog');
       img.onclick = open;
       img.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -212,6 +263,10 @@ const tocLabel = zh ? '目录' : 'On this page';
 
     // Back-to-top, revealed after scrolling past the opening.
     const top = document.querySelector<HTMLButtonElement>('.to-top')!;
+    const studyPage = prose.closest('.study');
+    const narrow = matchMedia('(max-width: 800px)');
+    let lastY = scrollY;
+    let scrollingUp = false;
     top.onclick = () =>
       scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
@@ -248,8 +303,15 @@ const tocLabel = zh ? '目录' : 'On this page';
       update();
     });
     function update() {
-      top.classList.toggle('show', scrollY > 420);
-      if (!links.length) return;
+      // On a phone, keep the corner clear while reading down the page.
+      if (Math.abs(scrollY - lastY) > 8) {
+        scrollingUp = scrollY < lastY;
+        lastY = scrollY;
+      }
+      const show = scrollY > 420 && (!studyPage || !narrow.matches || scrollingUp);
+      top.classList.toggle('show', show);
+      top.tabIndex = show ? 0 : -1;
+      if (!links.length || !toc?.clientHeight) return;
       let active = 0;
       headings.forEach((h, i) => {
         if (h && h.getBoundingClientRect().top < 125) active = i;
@@ -261,10 +323,17 @@ const tocLabel = zh ? '目录' : 'On this page';
         if (y > -40 && y < innerHeight) active = locked;
         else locked = -1;
       }
-      links.forEach((a, i) => a.classList.toggle('active', i === active));
-      toc!.scrollTop = links[active].offsetTop - toc!.clientHeight / 2;
+      if (!links[active].classList.contains('active')) {
+        links.forEach((a, i) => {
+          a.classList.toggle('active', i === active);
+          if (i === active) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        });
+        toc.scrollTop = links[active].offsetTop - toc.clientHeight / 2;
+      }
     }
     update();
     on(window, 'scroll', update);
+    on(window, 'resize', update);
   });
 </script>

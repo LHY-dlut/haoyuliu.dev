@@ -1,0 +1,22 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.56}{\bi{同一个 0.3，怎么被舍成了零？}{How does 0.3 become zero?}}{\bi{对称均匀量化，整数取 $-7$ 到 $7$}{Symmetric grid from $-7$ to $7$}}
+\foreach \y/\lab/\scale/\q/\position/\newpos/\num in {4.82/{\bi{共享大尺度}{Shared scale}}/1/0/4.94/4.49/0,2.34/{\bi{分块后}{Local scale}}/0.1/3/8.99/8.99/0.3}{
+ \node[lt,strong] at (.55,{\y+.49}){\lab};
+ \node[lt,hint] at (.55,{\y-.21}) {$s=\scale,\quad q=\q$};
+ \draw[draw=smoke,line width=.7pt] (4.49,\y)--(14.99,\y);
+ \foreach \i in {0,...,7}{
+  \pgfmathsetmacro{\xx}{4.49+1.5*\i}
+  \draw[draw=muted] (\xx,{\y-.10})--(\xx,{\y+.10});
+  \pgfmathsetmacro{\actual}{\scale*\i}
+  \node[hint] at (\xx,{\y-.42}) {\pgfmathprintnumber[fixed,precision=1]{\actual}};
+ }
+ \fill[clay] (\newpos,\y) circle (.084);
+ \node[font=\small,text=clay] at (\position,{\y+1.02}){$w=0.3$};
+ \draw[hot] (\position,{\y+.75})--(\newpos,{\y+.13});
+ \node[rt,text=clay] at (15.03,{\y+.88}){$\hat w=\num$};
+}
+\draw[hline,densely dashed] (.54,3.86)--(15.45,3.86);
+\footline{\bi{只画非负半边。上面同组有 7，下面这一组最大值是 0.7。两行都用 4 bit 存编号，刻度间距却差十倍。}{Positive half shown. The block maximum falls from 7 to 0.7. Both use 4-bit codes, with a tenfold change in spacing.}}
+\end{studyfig}
+\end{document}

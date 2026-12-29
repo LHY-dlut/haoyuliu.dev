@@ -1,0 +1,19 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.55}{\bi{同一座商城，四种学习信号}{Four ways to learn from a store}}{\bi{先看训练数据长什么样}{Start with the data}}
+\node[box,minimum width=3.65cm] (base) at (2.45,5.41) {\textbf{\bi{预训练}{Pretraining}}\\\small \bi{大量通用文本}{General text}};
+\node[box,dashed,minimum width=3.65cm] (cpt) at (2.45,3.34) {\textbf{\bi{继续预训练}{Continued pretraining}}\\\small \bi{商品手册与领域语料}{Catalogs and manuals}};
+\draw[pathline,dashed] (base)--(cpt) node[midway,right,hint]{\bi{可选}{optional}};
+\node[redbox,minimum width=3.72cm] (sft) at (7.63,5.41) {\textbf{\bi{指令微调}{Instruction tuning}}\\\small \bi{模仿核价与换购}{Imitate a verified switch}};
+\draw[hot] (base)--(sft);
+\draw[pathline,dashed,rounded corners=4pt] (cpt.east)-|(sft.south);
+\node[box,minimum width=4.25cm] (pref) at (13.29,5.41) {\textbf{\bi{偏好对}{Preference pairs}}\\\small \bi{换购比超支更好}{Switch beats overspending}};
+\node[redbox,minimum width=4.25cm] (rl) at (13.29,3.34) {\textbf{\bi{在线强化学习}{Online RL}}\\\small \bi{亲自尝试，再由商城打分}{Try actions and get a score}};
+\draw[pathline] (sft)--(pref);
+\draw[hot,rounded corners=5pt] (sft.east)--(10.45,5.41)|-(rl.west);
+\draw[hline] (.52,2.30)--(15.48,2.30);
+\node[lt,strong] at (.55,1.70) {\bi{选完学习信号，还要选哪些参数能动}{Which parameters can change?}};
+\node[rt] at (15.44,1.70) {\bi{全参数微调 \quad 或 \quad 低秩适配}{Full fine-tuning \quad or \quad LoRA}};
+\footline{\bi{红线是购物项目的在线路线。虚线表示可选步骤，偏好学习也可以单独做对照。}{Red follows the online shopping run. Dashed steps are optional. Preference pairs support a separate comparison.}}
+\end{studyfig}
+\end{document}

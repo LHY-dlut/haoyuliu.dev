@@ -51,7 +51,7 @@
 
 \node[cbox] (b3) at (4.62, 2.25) {
   {\bfseries\color{ink}3.\ 极限预算 \texttt{neither}（如上限 $9.5$ 元）}\\[2pt]
-  {\scriptsize 两款全超线 $\Rightarrow$ 必须先在详情页\textbf{逐一核实两款 \texttt{selected\_price}}（\texttt{checked == 2}），再调用 \texttt{finish\_without\_purchase}（{\color{clay}$+0.8$}）。}
+  {\scriptsize 两款全超线 $\Rightarrow$ 必须先在详情页\textbf{逐一核实两款 \texttt{selected\_price}}（\texttt{|checked| = 2}），再调用 \texttt{finish\_without\_purchase}（{\color{clay}$+0.8$}）。}
 };
 
 \draw[->, ink!70, line width=0.75pt] (pair.south) -- (b1.north);
@@ -59,7 +59,7 @@
 \draw[->, ink!70, line width=0.75pt] (b2.south) -- (b3.north);
 
 \node[text=muted, font=\scriptsize, align=center, text width=7.8cm] at (4.62, 0.72)
-  {三道题正文与授权 SKU 完全相同，\textbf{唯一变量只有预算红线}——彻底封死背题捷径。};
+  {三道题正文与授权 SKU 完全相同，\textbf{唯一变量只有预算红线}，观察决策是否随之改变。};
 
 % ===================== RIGHT PANEL: REWARD RULER =====================
 \draw[ink!60, line width=0.75pt] (13.38, 1.38) -- (13.38, 7.98);

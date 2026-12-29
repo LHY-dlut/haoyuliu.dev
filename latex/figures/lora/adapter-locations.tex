@@ -1,0 +1,43 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.95}{\bi{把可训练的参数放在哪里？}{Where do the trainable parameters go?}}{\bi{红色部分可训练}{Red marks trainable parts}}
+\foreach \y/\name in {6.91/{Prompt Tuning},5.40/{Prefix Tuning},3.89/{Adapter},2.16/{LoRA}}{
+ \node[lt,strong] at (.52,\y){\name};
+}
+\foreach \y in {6.12,4.67,3.10}{\draw[hline,densely dotted] (.53,\y)--(15.45,\y);}
+\foreach \j in {1,...,6}{
+ \pgfmathsetmacro{\x}{3.77+.67*\j}
+ \ifnum\j<3
+  \node[redbox,minimum width=.52cm,minimum height=.64cm,inner sep=2pt] at (\x,6.91) {$p_{\j}$};
+ \else
+  \pgfmathtruncatemacro{\k}{\j-2}
+  \node[box,minimum width=.52cm,minimum height=.64cm,inner sep=2pt] at (\x,6.91) {$x_{\k}$};
+ \fi
+}
+\draw[pathline](8.23,6.91)--(9.12,6.91);
+\node[box,minimum width=2.65cm] at (10.51,6.91){\bi{模型}{Model}};
+\node[rt,hint] at (15.45,6.91){\bi{输入端多几格}{Input slots}};
+\node[redbox,minimum width=2.50cm] (pre) at (5.41,5.40){\bi{前缀}{Prefix} $K,V$};
+\node[box] (kv) at (8.01,5.40){$K,V$};
+\node[box,minimum width=2.65cm] (att) at (10.51,5.40){\bi{注意力}{Attention}};
+\draw[pathline](kv)--(att);
+\draw[hot] (pre.east)--(kv.west);
+\node[rt,hint] at (15.45,5.40){\bi{逐层提供前缀}{Per layer}};
+\node[box,minimum width=1.7cm] (h) at (5.00,3.94){$h$};
+\node[redbox,minimum width=3.4cm] (ad) at (8.52,3.94){$\downarrow\quad\sigma\quad\uparrow$};
+\node[draw=muted,circle,inner sep=2pt] (sum) at (11.32,3.94){$+$};
+\draw[hot](h)--(ad);\draw[hot](ad)--(sum);
+\draw[pathline,rounded corners=2pt] (6.27,3.94)--(6.27,3.31)-|(sum.south);
+\node[rt,hint] at (15.45,3.94){\bi{非线性残差}{Nonlinear residual}};
+\node[box,minimum width=1.7cm] (x) at (5.0,2.13){$x$};
+\node[box,minimum height=.61cm,minimum width=3.4cm] (w) at (8.52,2.56){$W_0$};
+\node[redbox,minimum height=.61cm,minimum width=3.4cm] (ab) at (8.52,1.68){$A\ \rightarrow\ B$};
+\node[draw=muted,circle,inner sep=2pt] (out) at (11.32,2.13){$+$};
+\draw[pathline,rounded corners=2pt] (x.east)--(6.28,2.13)|-(w.west);
+\draw[hot,rounded corners=2pt] (6.28,2.13)|-(ab.west);
+\draw[pathline,rounded corners=2pt] (w.east)-|(out.north);
+\draw[hot,rounded corners=2pt] (ab.east)-|(out.south);
+\node[rt,hint] at (15.45,2.13){\bi{线性旁路}{Linear branch}};
+\footline{\bi{从上往下看，依次改输入、注意力可读的前缀、隐藏状态和权重增量。图中省略了 LoRA 的缩放。}{Inputs, attention prefixes, hidden states and weight updates. The LoRA scale is omitted.}}
+\end{studyfig}
+\end{document}

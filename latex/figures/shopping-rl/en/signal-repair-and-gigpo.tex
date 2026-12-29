@@ -1,106 +1,45 @@
 \documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
+\usepackage{amsmath,amssymb,fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,calc,positioning}
 \setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-
+\setmonofont{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
 \definecolor{paper}{HTML}{F7F5F0}
 \definecolor{card}{HTML}{EEEAE0}
 \definecolor{ink}{HTML}{1C1B19}
 \definecolor{muted}{HTML}{6C655C}
 \definecolor{rule}{HTML}{CFC7BA}
 \definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\definecolor{soft}{HTML}{F1DBCE}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  stbox/.style={rectangle, rounded corners=3pt, draw=ink!65, fill=card, line width=0.7pt, text width=7.30cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
-  winbox/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.85pt, text width=7.30cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
-  tnode/.style={circle, draw=ink!70, fill=card, line width=0.75pt, minimum size=15pt, inner sep=0pt, font=\scriptsize},
-  anode/.style={circle, draw=clay, fill=claysoft, line width=0.95pt, minimum size=17pt, inner sep=0pt, font=\scriptsize\bfseries, text=clay},
-]
-
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.2);
-
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.65) {V6 $\rightarrow$ V9: Reconnecting the Broken RL Signal};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (9.42, 8.65) {V10 GiGPO: Turn-Level Credit Assignment};
-
-\draw[rule, dashed, line width=0.7pt] (9.05, 0.45) -- (9.05, 8.80);
-
-\node[stbox] (v6) at (4.55, 7.45) {
-  {\bfseries V6 Baseline (20 steps, \texttt{lr=1e-6})} \hfill {\scriptsize\color{muted}Recovery: \textbf{5\%} (2/40)}\\[3pt]
-  {\scriptsize Ordinary tasks ate 38/40 groups; zero \texttt{switch} groups; eval gain \textbf{+0.00pp}.}
-};
-
-\node[stbox] (v78) at (4.55, 5.66) {
-  {\bfseries V7/V8 Hard Quota + Wait} \hfill {\scriptsize\color{muted}\textbf{1} step / 12 batches!}\\[3pt]
-  {\scriptsize Root cause: $7/12$ ordinary groups saturated at $[1,1,1,1]$, and $4/12$ were dropped invalid.}
-};
-
-\node[winbox] (v9) at (4.55, 3.35) {
-  {\bfseries\color{clay}V9 Three-Pronged Fix (40 steps, \texttt{lr=1e-5})} \hfill {\scriptsize\color{clay}Recovery: \textbf{45\%--51\%}}\\[3pt]
-  {\scriptsize \textbf{1.} Nonblocking family-preference admission (prefers 1+1, never stalls);}\\[1.5pt]
-  {\scriptsize \textbf{2.} Map ordinary policy failures to valid \texttt{0.0} (keep true unverifiable dropped);}\\[1.5pt]
-  {\scriptsize \textbf{3.} Calibrate LoRA RL \texttt{lr} to \texttt{1e-5}, escaping BF16-scale drift.}
-};
-
-\draw[->, muted, line width=0.8pt] (v6.south) -- (v78.north);
-\draw[->, clay, line width=0.95pt] (v78.south) -- (v9.north);
-
-\node[rectangle, rounded corners=3pt, draw=clay!75, fill=claysoft!75, line width=0.7pt, text=ink, font=\scriptsize, align=center, text width=7.30cm, inner xsep=6pt, inner ysep=6pt] at (4.55, 1.15) {
-  {\bfseries Blind-60 Unseen Jump (vs.\ Mixed SFT)}\\[3pt]
-  \texttt{home}: $78.3\% \to \mathbf{88.3\%}$ \quad$\cdot$\quad \texttt{checkout}: $81.7\% \to \mathbf{95.0\%}$\\[2pt]
-  Over-budget purchases: $8/8 \to \mathbf{0/0}$
-};
-
-\node[anchor=west, font=\scriptsize\bfseries, text=muted] at (9.45, 7.90) {Vanilla GRPO: every turn gets one flat terminal scalar};
-
-\node[tnode] (g1) at (10.18, 7.12) {$t_1$};
-\node[tnode] (g2) at (11.60, 7.12) {$t_2$};
-\node[tnode] (g3) at (13.02, 7.12) {$t_3$};
-\node[tnode] (g4) at (14.44, 7.12) {$t_4$};
-\node[tnode] (g5) at (15.86, 7.12) {$t_5$};
-\foreach \a/\b in {1/2, 2/3, 3/4, 4/5} {
-  \draw[->, muted, line width=0.75pt] (g\a) -- (g\b);
+\begin{tikzpicture}[font=\small,text=ink,>=Stealth,
+  lab/.style={anchor=west,inner sep=0pt},
+  num/.style={anchor=east,inner sep=0pt}]
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (15.6,7.65);
+\draw[rule] (7.43,0.5) -- (7.43,7.15);
+\node[lab,font=\bfseries\large] at (0.5,6.99) {Which tasks reached training?};
+\node[lab,text=muted] at (0.5,6.36) {Recovery groups in red, ordinary in gray};
+\foreach \yy/\version/\n/\total in {5.48/V6/2/40,3.78/V9/41/80}{
+  \node[lab,font=\bfseries] at (0.5,\yy) {\version};
+  \node[num,text=clay] at (6.93,\yy) {$\n/\total$};
+  \fill[rule,rounded corners=1.5pt] (0.5,\yy-0.85) rectangle (6.93,\yy-0.44);
+  \fill[clay,rounded corners=1.5pt] (0.5,\yy-0.85) rectangle ({0.5+6.43*\n/\total},\yy-0.44);
 }
-\foreach \i in {1,2,3,4,5} {
-  \node[font=\scriptsize, text=muted] at (g\i.south) [yshift=-0.30cm] {$A_{\text{ep}}$};
-}
-\node[font=\scriptsize, text=muted, align=center, text width=7.3cm] at (13.15, 6.20)
-  {Decisive checks and aimless detours share the exact same gradient sign};
-
-\draw[rule, dotted, line width=0.75pt] (9.45, 5.72) -- (16.85, 5.72);
-
-\node[anchor=west, font=\scriptsize\bfseries, text=clay] at (9.45, 5.34) {V10 Epistemic-State GiGPO: compare actions from identical states};
-
-\node[rectangle, rounded corners=2pt, draw=clay!70, fill=paper, line width=0.6pt, font=\scriptsize, text=clay, inner xsep=4.5pt, inner ysep=2.5pt]
-  (ancbox) at (11.80, 4.72) {Anchor hash = visible page + verified prices};
-
-\node[tnode] (s0) at (9.95, 3.60) {$t_0$};
-\node[anode] (anc) at (11.65, 3.60) {$s^*$};
-\draw[->, ink!75, line width=0.8pt] (s0) -- (anc);
-\draw[clay!70, line width=0.6pt] (11.65, 4.42) -- (anc.north);
-
-\node[rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.8pt, font=\scriptsize, text=clay, inner xsep=5pt, inner ysep=3pt]
-  (good) at (15.12, 4.02) {Rollout A: switch to B $\Rightarrow +1.0$};
-\node[rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.65pt, font=\scriptsize, text=muted, inner xsep=5pt, inner ysep=3pt]
-  (bad)  at (15.12, 3.04) {Rollout B: loop search $\Rightarrow -0.7$};
-
-\draw[->, clay, line width=0.9pt] (anc.east) .. controls (12.45, 3.90) .. (good.west);
-\draw[->, muted, line width=0.75pt] (anc.east) .. controls (12.45, 3.28) .. (bad.west);
-
-\node[rectangle, rounded corners=3pt, draw=rule, fill=card, line width=0.65pt, text=ink, font=\scriptsize, align=center, text width=7.2cm, inner xsep=6pt, inner ysep=6pt] at (13.18, 2.02) {
-  $A_{\text{total}}(t) = A_{\text{episode}} + w_{\text{step}}\cdot A_{\text{step}}\big(s_t^*,\; \gamma=0.95\big)$\\[3pt]
-  {\color{clay}Groups $\ge 2$ rollouts at shared anchors: $65.8\%$ turn coverage}
-};
-
-\node[text=clay, font=\scriptsize\bfseries, align=center, text width=7.3cm] at (13.18, 0.88)
-  {V10 result: Blind-60 \texttt{home} hits $90.0\%$ ($54/60$),\\Final-200 \texttt{repeat\_loop} drops from $6$ down to $0$!};
-
+\node[lab,text=muted] at (0.5,2.39) {20 updates in V6, 40 in V9.};
+\node[lab,text=muted] at (0.5,1.86) {Two groups per update, four paths each.};
+\draw[rule] (0.5,1.36) -- (6.93,1.36);
+\node[lab,text=clay,font=\bfseries] at (0.5,0.8) {Count accepted groups, not proposals.};
+\node[lab,font=\bfseries\large] at (7.93,6.99) {Same page. Which prices are known?};
+\node[lab,text=muted] at (7.93,6.36) {V10 compares paths at a shared decision point.};
+\node[draw=clay,fill=soft,rounded corners=3pt,inner sep=6pt] (state) at (11.53,5.43) {Search page + verified offers};
+\node[draw=clay,rounded corners=3pt,align=center,fill=paper,inner sep=6pt] (a) at (9.60,3.78) {Open another item\\[3pt]$R_1$};
+\node[draw=muted,rounded corners=3pt,align=center,fill=card,inner sep=6pt] (b) at (13.47,3.78) {Search again\\[3pt]$R_2$};
+\draw[->,clay,line width=0.85pt] (state.south) -- ++(0,-0.28) -| (a.north);
+\draw[->,muted,line width=0.85pt] (state.south) -- ++(0,-0.28) -| (b.north);
+\node[text=muted] at (11.53,2.61) {Compare discounted returns with the local mean.};
+\node[font=\large] at (11.53,1.98) {$A_{\rm step}=R_i-\bar R$};
+\draw[rule] (7.93,1.36) -- (15.1,1.36);
+\node[lab,text=clay,font=\bfseries] at (7.93,0.8) {Update 22};
+\node[num,text=clay] at (15.10,0.8) {$-0.045833+0.055069=0.009236$};
 \end{tikzpicture}
 \end{document}

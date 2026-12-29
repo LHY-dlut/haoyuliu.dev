@@ -1,0 +1,16 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.92}{\bi{屏幕相同，下一步会相同吗？}{Same screen, same decision?}}{\bi{预算 9.5 元}{Budget 9.50 yuan}}
+\foreach \x/\name in {2.52/{\bi{上一条记录}{Earlier observation}},7.93/{\bi{眼前的页面}{Current page}},13.41/{\bi{下一步}{Next action}}}{
+ \node[strong] at (\x,6.36){\name};}
+\foreach \y/\p/\h/\act/\other in {5.05/{12.0}/{\bi{两款价格都知道}{Both prices known}}/{\bi{核实后弃购}{Walk away}}/{\bi{证据齐全}{Evidence complete}},2.65/{?}/{\bi{选过，没看到价格}{Selected, no quote}}/{\bi{回去核价}{Check B again}}/{\bi{还缺 B 的价格}{Missing B's price}}}{
+ \node[box,minimum width=3.82cm,minimum height=1.23cm] (past) at (2.52,\y) {\bi{备选 B}{Option B}\quad$\p$\\[-1pt]{\small\h}};
+ \node[box,minimum width=3.82cm,minimum height=1.23cm] (now) at (7.93,\y) {\bi{当前 A}{Current A}\quad$19.0$\\[-1pt]{\small\bi{已选齐规格}{Variant selected}}};
+ \node[redbox,minimum width=3.82cm,minimum height=1.23cm] (decision) at (13.41,\y) {\act\\[-1pt]{\small\other}};
+ \draw[pathline](past)--(now);\draw[hot](now)--(decision);
+}
+\draw[draw=smoke,densely dashed,rounded corners=2pt] (5.79,1.71) rectangle (10.08,5.98);
+\node[font=\small,fill=paper,text=muted,inner sep=2pt] at (7.93,3.85){\bi{完全相同}{Identical}};
+\footline{\bi{问号表示没有观察到价格。选过一个规格、知道它的价格，是两件要分别记下来的事。}{A question mark means no price was observed. Choosing a variant and seeing its price are separate events.}}
+\end{studyfig}
+\end{document}

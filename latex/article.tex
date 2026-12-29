@@ -1,7 +1,16 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[top=28mm,bottom=28mm,left=28mm,right=28mm,headheight=15pt,headsep=10mm]{geometry}
+\usepackage[top=28mm,bottom=28mm,left=28mm,right=28mm,headheight=$if(study)$23pt$else$15pt$endif$,headsep=$if(study)$8mm$else$10mm$endif$]{geometry}
 \usepackage{amsmath,amssymb,fontspec,xcolor,fancyhdr,titlesec,etoolbox,hyperref,graphicx}
 \usepackage[breakable]{tcolorbox}
+$if(study)$
+\usepackage{needspace}
+\newenvironment{studyquestion}[1]{%
+  \begin{tcolorbox}[unbreakable,colback=paperbg,colframe=clay,boxrule=0pt,leftrule=1.35pt,
+    arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt]%
+  \linespread{1.24}\selectfont\small\setlength{\parskip}{.37em}%
+  \noindent\hypertarget{#1}{}%
+}{\end{tcolorbox}}
+$endif$
 \setkeys{Gin}{width=\linewidth,keepaspectratio}
 \setmainfont{TeX Gyre Pagella}
 \setmonofont[Scale=0.86]{Latin Modern Mono}
@@ -10,6 +19,9 @@ $if(english)$
 $else$
 \usepackage{xeCJK}
 \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+$if(study)$
+\setCJKmonofont[Scale=0.9029]{FandolFang-Regular.otf}
+$endif$
 $endif$
 \definecolor{ink}{HTML}{1C1B19}
 \definecolor{muted}{HTML}{6C655C}
@@ -33,8 +45,8 @@ $endif$
 \titleformat{\subsubsection}{\fontsize{11}{16}\selectfont\bfseries\color{muted}}{}{0pt}{}
 \titlespacing*{\subsubsection}{0pt}{1.15em}{0.3em}
 \BeforeBeginEnvironment{verbatim}{%
-  \begin{tcolorbox}[breakable,colback=paperbg,colframe=rulegray,boxrule=0pt,leftrule=1.8pt,arc=1pt,left=10pt,right=10pt,top=6pt,bottom=6pt,before skip=0.9em,after skip=0.9em]%
-  \linespread{1.22}\selectfont\small%
+  \begin{tcolorbox}[$if(study)$unbreakable$else$breakable$endif$,colback=paperbg,colframe=rulegray,boxrule=0pt,leftrule=1.8pt,arc=1pt,left=10pt,right=10pt,top=6pt,bottom=6pt,before skip=0.9em,after skip=0.9em]%
+  \linespread{$if(study)$1.12$else$1.22$endif$}\selectfont\small%
 }
 \AfterEndEnvironment{verbatim}{\end{tcolorbox}}
 \BeforeBeginEnvironment{quote}{%
@@ -42,7 +54,14 @@ $endif$
 }
 \AfterEndEnvironment{quote}{\end{tcolorbox}}
 \setlength{\parindent}{0pt}
+$if(study)$
+\setlength{\parskip}{.5em plus .07em minus .04em}
+\raggedbottom
+\widowpenalty=4500
+\clubpenalty=4500
+$else$
 \setlength{\parskip}{.6em}
+$endif$
 \providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
 \begin{document}
 {\fontsize{21}{29}\selectfont\bfseries\raggedright\hyphenpenalty=10000 $title$\par}
@@ -52,7 +71,11 @@ $endif$
 {\color{rulegray}\hrule height 0.45pt}
 \vspace{1.2em}
 $if(series)$
+$if(study)$
+\linespread{$if(english)$1.27$else$1.35$endif$}\selectfont
+$else$
 \linespread{1.38}\selectfont
+$endif$
 $else$
 \linespread{1.55}\selectfont\normalsize
 $endif$

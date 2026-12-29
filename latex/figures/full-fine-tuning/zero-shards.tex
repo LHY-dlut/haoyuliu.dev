@@ -1,0 +1,23 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.68}{\bi{四张卡，哪些东西各存一份？}{What does each of four GPUs keep?}}{\bi{示意稳态，未计临时缓冲区}{At rest, excluding temporary buffers}}
+\foreach \x/\txt in {3.50/{\bi{参数}{Parameters}},7.55/{\bi{梯度}{Gradients}},11.60/{\bi{优化器状态}{Optimizer states}}}{
+  \node[strong] at ({\x+1.83},6.05){\txt};}
+\foreach \y/\name/\stage in {5.17/{DDP}/0,4.08/{ZeRO-1}/1,2.99/{ZeRO-2}/2,1.90/{ZeRO-3}/3}{
+  \node[lt,strong] at (.57,\y) {\name};
+  \foreach \x/\threshold in {3.5/3,7.55/2,11.60/1}{
+    \foreach \j in {0,...,3}{
+      \pgfmathsetmacro{\xx}{\x+.92*\j}
+      \ifnum\stage<\threshold
+       \draw[draw=smoke,fill=card,rounded corners=1.3pt] (\xx,{\y-.32}) rectangle ++(.83,.64);
+       \node[hint] at ({\xx+.415},\y){\bi{整份}{all}};
+      \else
+       \draw[draw=clay,fill=soft,rounded corners=1.3pt] (\xx,{\y-.32}) rectangle ++(.83,.64);
+       \node[text=clay] at ({\xx+.415},\y){\bi{片}{\#}\the\numexpr\j+1\relax};
+      \fi
+    }
+  }
+}
+\footline{\bi{每列的四格对应四张卡。红色表示各持不同的四分之一，计算某层时还可能要临时汇集参数。}{Each block has four GPUs. Red means a different quarter per GPU. Layers may still need a temporary all-gather.}}
+\end{studyfig}
+\end{document}

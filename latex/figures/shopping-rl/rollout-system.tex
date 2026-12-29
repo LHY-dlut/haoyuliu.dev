@@ -1,0 +1,22 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.50}{\bi{一次更新，要等哪些订单？}{What has to finish before an update?}}{\bi{同一版策略}{One policy version}}
+\node[box,minimum width=2.54cm,minimum height=1.18cm] (run) at (1.86,5.55){\bi{采样服务}{Sampling}\\vLLM};
+\foreach \i/\y in {1/6.68,2/5.92,3/5.16,4/4.40}{
+  \node[box,minimum width=3.35cm,minimum height=.57cm,inner ysep=1pt,font=\small] (row\i) at (6.10,\y){\bi{商城会话}{Store session} \i};
+  \draw[pathline,rounded corners=2pt] (run.east)--(3.65,5.55)|-(row\i.west);
+  \draw[pathline,rounded corners=2pt] (row\i.east)--(8.50,\y)|-(9.02,5.55);
+}
+\node[redbox,minimum width=2.45cm,minimum height=1.18cm] (sieve) at (10.29,5.55){\bi{同题成组}{Group by task}\\\bi{验真、看分差}{Check spread}};
+\node[box,minimum width=2.75cm,minimum height=1.18cm] (queue) at (14.04,5.55){\bi{等第二组}{Wait for a pair}\\\bi{优先平衡}{Prefer balance}};
+\draw[hot](sieve)--(queue);
+\node[redbox,minimum width=2.75cm,minimum height=1.1cm] (update) at (14.04,2.50){\bi{更新策略}{Update policy}\\$\pi_k\to\pi_{k+1}$};
+\draw[hot](queue)--(update) node[midway,left=3pt,hint]{\bi{两组合格}{Two ready groups}};
+\node[box,minimum width=3.71cm,minimum height=1.1cm] (sync) at (6.12,2.50){\bi{同步新权重}{Sync weights}\\\bi{清理旧队列}{Retire old queue}};
+\draw[hot](update)--(sync) node[midway,above,hint]{\bi{只在更新后切版本}{Switch after update}};
+\draw[hot,rounded corners=2pt](sync.west)--(1.86,2.50)--(run.south);
+\draw[pathline,dashed,rounded corners=2pt] (sieve.south)--(10.29,3.65)--(3.28,3.65)--(3.28,4.52)--(2.37,4.52)--(2.37,4.94);
+\node[fill=paper,inner sep=1pt,hint] at (6.10,3.65){\bi{同分或无效，按上限补采}{Retry filtered groups within budget}};
+\footline{\bi{上面只展开一道题的四次尝试。V9 每步需要两组，等待时能保留的，是同一版策略产生的合格组。}{Four sessions illustrate one task. V9 needs two groups per update and retains pending groups only within a version.}}
+\end{studyfig}
+\end{document}

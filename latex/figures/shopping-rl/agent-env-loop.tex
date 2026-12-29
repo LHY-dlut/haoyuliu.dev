@@ -78,7 +78,7 @@
 \node[tokm, minimum width=2.55cm] (t3) at (6.58, 2.40) {环境观测 JSON\\[-1pt]\texttt{20 条商品列表}};
 \node[toka, minimum width=2.20cm] (t4) at (9.08, 2.40) {动作 2 / 3\\[-1pt]\texttt{open + select}};
 \node[tokm, minimum width=2.55cm] (t5) at (11.58, 2.40) {详情页观测 JSON\\[-1pt]\texttt{selected\_price}};
-\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {终局动作\\[-1pt]\texttt{buy\_now / finish}};
+\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {终局动作\\[-1pt]下单或弃购};
 \node[rectangle, rounded corners=2pt, draw=ink!60, fill=paper, line width=0.7pt, minimum height=22pt, minimum width=1.25cm, align=center, font=\scriptsize\bfseries, text=ink] (t7) at (16.05, 2.40) {终局\\[-1pt]Reward};
 
 \foreach \nd in {t1, t3, t5} {
@@ -93,9 +93,9 @@
   {仅终局结算\\[-1pt]无中间打分};
 
 % Auto-fitting centered takeaway bar
-\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, text width=15.9cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
-  {为什么必须掩码？\quad 灰色环境 JSON 往往占掉整条序列超过 $85\%$ 的 token；\\
-  如果不屏蔽，SFT 会把容量全浪费在背诵网页模板上，GRPO 更会错误地给「环境吐出的价格字段」施加策略梯度。};
+\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, minimum width=16.3cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
+  {灰色片段告诉模型用户要求什么、商城展示了什么。\\
+  红色片段才是助手做的选择。SFT 在这里计算交叉熵，GRPO 在这里计算策略损失。};
 
 \end{tikzpicture}
 \end{document}

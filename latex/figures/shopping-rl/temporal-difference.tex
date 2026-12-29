@@ -1,0 +1,19 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.02}{\bi{一张订单，两次预估}{Two predictions on one order}}{\bi{教学算例}{Worked example}\quad$\gamma=0.9,\ \lambda=0.8$}
+\foreach \x/\t/\value in {2.40/{\bi{只见 A 超支}{Only A checked}}/{V_0=0.20},7.96/{\bi{找到便宜的 B}{B is affordable}}/{V_1=0.60},13.47/{\bi{买对，结束}{Bought B, terminal}}/{V_2=0}}{
+ \node[box,minimum width=3.65cm,minimum height=1.36cm] at (\x,5.77){\t\\[2pt]$\value$};
+}
+\foreach \x/\r in {5.19/0,10.72/1}{
+ \draw[hot] ({\x-.81},5.77)--({\x+.81},5.77);
+ \node[hint] at (\x,6.18){$r=\r$};}
+\node[lt,strong] at (.62,4.37) {\bi{只往前看一步}{One-step surprises}};
+\node[lt] at (.61,3.57){$\delta_0=0+0.9\times0.60-0.20=\textcolor{clay}{0.34}$};
+\node[lt] at (8.39,3.57){$\delta_1=1+0-0.60=\textcolor{clay}{0.40}$};
+\draw[hot,rounded corners=3pt] (12.56,3.13)--(12.56,2.66)--(5.68,2.66)--(5.68,2.18);
+\node[font=\small,text=clay,fill=paper] at (9.23,2.66){$\times\,\gamma\lambda=0.72$};
+\node[lt,strong] at (.61,1.72){$\widehat A_0=0.34+0.72\times0.40=\textcolor{clay}{0.628}$};
+\node[rt,hint] at (15.45,1.72){\bi{把第二步的意外带回第一步}{Carry the later surprise back}};
+\footline{\bi{这里的价值由假设的 Critic 提供。购物项目使用组内比较，图中数值用来理解 PPO 和 GAE。}{A hypothetical critic supplies the values. This illustrates PPO with GAE. The shopping run used group comparisons.}}
+\end{studyfig}
+\end{document}

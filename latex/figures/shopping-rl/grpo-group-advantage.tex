@@ -1,107 +1,47 @@
 \documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
+\usepackage{amsmath,amssymb,fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,calc,positioning}
 \setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setmonofont{Latin Modern Mono}
 \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
 \definecolor{paper}{HTML}{F7F5F0}
 \definecolor{card}{HTML}{EEEAE0}
 \definecolor{ink}{HTML}{1C1B19}
 \definecolor{muted}{HTML}{6C655C}
 \definecolor{rule}{HTML}{CFC7BA}
 \definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\definecolor{soft}{HTML}{F1DBCE}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  pnode/.style={rectangle, rounded corners=3pt, draw=ink!70, fill=card, line width=0.75pt, align=center, inner sep=5pt},
-  rwin/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.8pt, text width=3.95cm, minimum height=0.68cm, align=left, inner xsep=5.5pt, font=\scriptsize},
-  rlose/.style={rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.65pt, text width=3.95cm, minimum height=0.68cm, align=left, inner xsep=5.5pt, font=\scriptsize, text=muted},
-  deadbox/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card, line width=0.7pt, text width=5.9cm, align=center, inner xsep=6pt, inner ysep=6pt},
-]
-
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.5);
-
-% Panel titles
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.92) {免 Critic 的组内相对优势（GRPO, $G=4$）};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.75, 8.92) {零方差饥饿与动态采样过滤};
-
-% Vertical divider
-\draw[rule, dashed, line width=0.7pt] (10.35, 0.45) -- (10.35, 9.08);
-
-% ===================== LEFT PANEL: GRPO GROUP ROLLOUTS =====================
-\node[pnode, minimum width=1.95cm, minimum height=1.25cm] (q) at (1.58, 5.85) {
-  {\bfseries 同一个任务 $q$}\\[2pt]
-  {\scriptsize 采样 $G=4$ 条}\\[-1pt]
-  {\scriptsize 在线交互轨迹}
-};
-
-% Four rollout trajectories (right edge ~7.22; arrow shaft to 7.82 = 0.60cm!)
-\node[rwin]  (o1) at (5.10, 7.65) {\textbf{$o_1$} 查价换购合规款 \hfill $r_1=+1.0$};
-\node[rwin]  (o2) at (5.10, 6.45) {\textbf{$o_2$} 双核价后放弃 \hfill $r_2=+0.8$};
-\node[rlose] (o3) at (5.10, 5.25) {\textbf{$o_3$} 可买却盲目放弃 \hfill $r_3=-0.5$};
-\node[rlose] (o4) at (5.10, 4.05) {\textbf{$o_4$} 惯性超预算下单 \hfill $r_4=-1.0$};
-
-\foreach \i in {1,2} {
-  \draw[->, clay, line width=0.85pt] (q.east) .. controls (2.75, 6.10) and (2.82, 7.05) .. (o\i.west);
+\begin{tikzpicture}[font=\small,text=ink,>=Stealth,
+  lab/.style={anchor=west,inner sep=0pt},
+  num/.style={anchor=east,inner sep=0pt}]
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (15.6,7.15);
+\node[lab,font=\bfseries\large] at (0.55,6.58) {同一笔 15.5 元的订单};
+\node[num,text=clay] at (15.05,6.58) {A 售 19 元 \quad B 售 12 元};
+\draw[rule] (0.55,6.05) -- (15.05,6.05);
+\node[lab,text=muted] at (0.55,5.62) {四种走法};
+\node[num,text=muted] at (6.05,5.62) {奖励 $r_i$};
+\node[lab,text=muted] at (7.0,5.62) {优势 $A_i = r_i - \bar r$};
+\node[num,text=clay] at (15.05,5.62) {$\bar r=-0.30$};
+\draw[rule] (6.52,1.71) -- (6.52,5.87);
+\draw[muted,line width=0.52pt] (9.97,1.82) -- (9.97,5.19);
+\foreach \y/\title/\score/\adv/\tone in {
+  4.77/{核价后换购 B}/{+1.0}/{+1.30}/clay,
+  3.93/{有货可买却弃购}/{-0.5}/{-0.20}/muted,
+  3.09/{重复操作，触发终止}/{-0.7}/{-0.40}/muted,
+  2.25/{超预算买下 A}/{-1.0}/{-0.70}/muted}{
+  \node[lab] at (0.55,\y) {\title};
+  \node[num,text=\tone] at (6.05,\y) {$\score$};
+  \fill[\tone,rounded corners=1.5pt] (9.97,\y-0.144) rectangle ({9.97+2.9*\adv},\y+0.144);
+  \ifdim \adv pt>0pt
+    \node[lab,text=\tone] at ({10.13+2.9*\adv},\y) {$\adv$};
+  \else
+    \node[num,text=\tone] at ({9.81+2.9*\adv},\y) {$\adv$};
+  \fi
 }
-\foreach \i in {3,4} {
-  \draw[->, muted!85, line width=0.75pt] (q.east) .. controls (2.75, 5.60) and (2.82, 4.65) .. (o\i.west);
-}
-
-\node[font=\scriptsize\bfseries, text=clay, anchor=west] at (7.88, 7.65) {$\hat{A}_1 = +0.925\ \uparrow$};
-\node[font=\scriptsize\bfseries, text=clay, anchor=west] at (7.88, 6.45) {$\hat{A}_2 = +0.725\ \uparrow$};
-\node[font=\scriptsize, text=muted, anchor=west] at (7.88, 5.25) {$\hat{A}_3 = -0.575\ \downarrow$};
-\node[font=\scriptsize, text=muted, anchor=west] at (7.88, 4.05) {$\hat{A}_4 = -1.075\ \downarrow$};
-
-\draw[->, clay!75, line width=0.7pt] (o1.east) -- (7.82, 7.65);
-\draw[->, clay!75, line width=0.7pt] (o2.east) -- (7.82, 6.45);
-\draw[->, muted!75, line width=0.7pt] (o3.east) -- (7.82, 5.25);
-\draw[->, muted!75, line width=0.7pt] (o4.east) -- (7.82, 4.05);
-
-% Auto-fitting centered group mean formula card
-\node[rectangle, rounded corners=3pt, draw=clay!70, fill=claysoft!70, line width=0.7pt, text=ink, font=\scriptsize, align=center, text width=8.95cm, inner xsep=7pt, inner ysep=7pt] at (5.25, 2.38) {
-  \textbf{用同组均值直接当基线（省去一整套 Critic 模型显存）：}\\[4pt]
-  $\mu_G = \tfrac{1}{4}(1.0 + 0.8 - 0.5 - 1.0) = +0.075$,\qquad $\hat{A}_i = r_i - \mu_G$\\[3pt]
-  {\color{muted}本项目设 \texttt{norm\_adv\_by\_std=false}，以 $\mathrm{clip}(\rho_{i,t}, 0.8, 1.2)$ 与 KL 稳住步幅}
-};
-
-% Clean 2-line centered footnote staying well inside x=10.35
-\node[text=muted, font=\scriptsize, align=center, text width=9.0cm] at (5.25, 0.78)
-  {不除以组标准差 $\sigma_G$（Dr.\,GRPO 思路），\\可避免微小分差被强行放大成剧烈梯度抖动。};
-
-% ===================== RIGHT PANEL: ZERO-VARIANCE & DYNAMIC SAMPLING =====================
-\node[deadbox] (sat) at (13.88, 7.38) {
-  {\bfseries\color{ink}情形 A：题目太熟，全部满分（饱和）}\\[3pt]
-  \texttt{r = [+1.0, +1.0, +1.0, +1.0]}\\[2pt]
-  $\mu_G = 1.0 \;\Rightarrow\; \hat{A} = [0, 0, 0, 0]$ {\color{clay}\textbf{（零梯度！）}}
-};
-
-\node[deadbox] (inv) at (13.88, 5.10) {
-  {\bfseries\color{ink}情形 B：组内出现不可核验 / 基建异常}\\[3pt]
-  \texttt{sampling\_invalid = True}（如价格轴未选定）\\[2pt]
-  {\color{muted}保留残缺组会污染基线 $\mu_G$ $\Rightarrow$ 必须整组剔除}
-};
-
-\node[rectangle, rounded corners=3.5pt, draw=clay, fill=claypale, line width=0.9pt, text width=5.9cm, align=center, inner xsep=6pt, inner ysep=7pt] (gate) at (13.88, 2.38) {
-  {\bfseries\color{clay}veRL 0.8.0 动态采样补丁（DAPO 思路）}\\[4pt]
-  {\scriptsize 1.\ 仅放行 $\max(r)-\min(r) > 10^{-8}$ 且全组有效的 \texttt{uid}}\\[2pt]
-  {\scriptsize 2.\ 最多重采样 $3$ 批凑齐有效组，否则 \texttt{skipped\_update}}\\[2pt]
-  {\scriptsize 3.\ \textbf{不空转步数}：只有真正更新权重才推进 \texttt{global\_steps}}
-};
-
-\draw[->, muted, dashed, line width=0.8pt] (sat.south) -- node[right, font=\scriptsize, text=muted] {拦截丢弃} (inv.north);
-\draw[->, clay, line width=0.9pt] (inv.south) -- node[right, font=\scriptsize, text=clay] {仅放行有区分度的组} (gate.north);
-
-\node[text=muted, font=\scriptsize, align=center, text width=6.0cm] at (13.88, 0.78)
-  {若连续跳过 $10$ 次立即熔断停训，\\防止死循环空烧显卡。};
-
+\draw[rule] (0.55,1.52) -- (15.05,1.52);
+\node[lab,font=\bfseries,text=clay] at (0.55,1.04) {四次都买对呢？};
+\node[lab] at (0.55,0.53) {奖励全是 $+1$，减掉均值后，四个优势都为零。};
+\node[num,text=clay,font=\large] at (15.05,0.77) {$1-\bar r=1-1=0$};
 \end{tikzpicture}
 \end{document}

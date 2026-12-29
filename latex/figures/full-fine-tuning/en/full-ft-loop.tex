@@ -60,7 +60,7 @@
 % ===================== BOTTOM LOOP: 4 TRAINING STAGES =====================
 \node[stage] (s1) at (2.48, 2.88) {%
   {\bfseries 1. Forward pass}\\[3pt]
-  {\scriptsize All weights $W$ run}\\[-1pt]
+  {\scriptsize Run the model with $W$}\\[-1pt]
   {\scriptsize Predict next token at each step}
 };
 
@@ -72,14 +72,14 @@
 
 \node[claystage] (s3) at (10.84, 2.88) {%
   {\bfseries\color{clay} 3. Backpropagation}\\[3pt]
-  {\scriptsize Compute $\nabla_W$ for \textbf{every} weight}\\[-1pt]
-  {\scriptsize Same size as whole model}
+  {\scriptsize Compute $\nabla_W\mathcal L$}\\[-1pt]
+  {\scriptsize Pass errors backward}
 };
 
 \node[stage] (s4) at (15.02, 2.88) {%
   {\bfseries 4. Optimizer step}\\[3pt]
-  {\scriptsize AdamW tracks moments \& FP32}\\[-1pt]
-  {\scriptsize Overwrites every weight $W$}
+  {\scriptsize AdamW tracks moments}\\[-1pt]
+  {\scriptsize Update parameters $W$}
 };
 
 \draw[arrow] (s1.east) -- (s2.west);
@@ -88,10 +88,10 @@
 
 \draw[clayarrow] (s4.south) -- (15.02, 1.38) -- (2.48, 1.38) -- (s1.south);
 \node[fill=paper, inner xsep=8pt, inner ysep=2pt, text=clay, font=\scriptsize\bfseries] at (8.75, 1.38)
-  {Repeat for hundreds of steps: every matrix shifts to $W = W_0 + \Delta W$};
+  {After training, the new weights are $W = W_0 + \Delta W$};
 
 \node[text=muted, font=\scriptsize] at (8.75, 0.56)
-  {Full fine-tuning leaves zero layers frozen: every parameter needs gradients and optimizer states, making VRAM and per-task storage steep.};
+  {Every layer can learn. Individual parameters may have zero gradient on a particular step.};
 
 \end{tikzpicture}
 \end{document}

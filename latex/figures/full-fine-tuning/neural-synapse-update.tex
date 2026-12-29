@@ -31,7 +31,7 @@
 \path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.6);
 
 % Panel titles
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 7.05) {全参数微调 \textperiodcentered\ 所有突触同步改写};
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 7.05) {全参数微调 \textperiodcentered\ 全网参数都可训练};
 \node[anchor=west, font=\bfseries\normalsize, text=clay] at (9.05, 7.05) {LoRA 微调 \textperiodcentered\ 冻结主干 + 低秩捷径};
 
 % Vertical divider
@@ -67,12 +67,12 @@
 
 % Layer labels
 \node[text=muted, font=\scriptsize] at (1.55, 1.18) {输入 $x$};
-\node[text=clay,  font=\scriptsize\bfseries] at (4.25, 1.18) {全部连线 $\Delta w_{ij} \neq 0$};
+\node[text=clay,  font=\scriptsize\bfseries] at (4.25, 1.18) {每个 $w_{ij}$ 都可训练};
 \node[text=muted, font=\scriptsize] at (6.95, 1.18) {输出 $y$};
 
 % Bottom summary left
 \node[text=muted, font=\scriptsize, align=center, text width=7.5cm] at (4.25, 0.56)
-  {每一条突触都要算梯度、存主权重与动量（约 $16\ \mathrm{B}$ / 边）};
+  {本例包含权重、梯度、主副本与动量（约 $16\ \mathrm{B}$ / 边）};
 
 % ===================== RIGHT PANEL: FROZEN BACKBONE + LORA BOTTLENECK =====================
 % Upper dense frozen mesh (quiet silver-gray)

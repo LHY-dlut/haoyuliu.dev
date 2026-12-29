@@ -399,6 +399,10 @@
   }
   .toc-inline {
     display: block;
+  }
+}
+@media (max-width: 960px) {
+  .toc-inline {
     margin-top: 22px;
     padding: 12px 0;
     border-block: 1px solid var(--border);
@@ -419,6 +423,8 @@
     padding: 6px 0;
     color: var(--fg-muted);
   }
+}
+@media (max-width: 800px) {
   .to-top {
     right: 12px;
     bottom: calc(14px + env(safe-area-inset-bottom));

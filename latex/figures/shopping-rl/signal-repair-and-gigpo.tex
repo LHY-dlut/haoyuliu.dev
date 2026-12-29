@@ -1,115 +1,45 @@
 \documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
+\usepackage{amsmath,amssymb,fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,calc,positioning}
 \setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setmonofont{Latin Modern Mono}
 \setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
 \definecolor{paper}{HTML}{F7F5F0}
 \definecolor{card}{HTML}{EEEAE0}
 \definecolor{ink}{HTML}{1C1B19}
 \definecolor{muted}{HTML}{6C655C}
 \definecolor{rule}{HTML}{CFC7BA}
 \definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\definecolor{soft}{HTML}{F1DBCE}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  stbox/.style={rectangle, rounded corners=3pt, draw=ink!65, fill=card, line width=0.7pt, text width=7.30cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
-  winbox/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.85pt, text width=7.30cm, align=left, inner xsep=6pt, inner ysep=5.5pt},
-  tnode/.style={circle, draw=ink!70, fill=card, line width=0.75pt, minimum size=15pt, inner sep=0pt, font=\scriptsize},
-  anode/.style={circle, draw=clay, fill=claysoft, line width=0.95pt, minimum size=17pt, inner sep=0pt, font=\scriptsize\bfseries, text=clay},
-]
-
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.2);
-
-% Headers
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.65) {V6 $\rightarrow$ V9：把断掉的 RL 信号重新接通};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (9.42, 8.65) {V10 GiGPO：把粗粒度终局分拆到每一步};
-
-\draw[rule, dashed, line width=0.7pt] (9.05, 0.45) -- (9.05, 8.80);
-
-% ===================== LEFT PANEL: V6 -> V9 EVOLUTION =====================
-\node[stbox] (v6) at (4.55, 7.45) {
-  {\bfseries V6 基线（20 步, \texttt{lr=1e-6}）} \hfill {\scriptsize\color{muted}恢复占比 \textbf{5\%}（2/40）}\\[3pt]
-  {\scriptsize 普通任务占掉 38 组，\texttt{switch} 组数为 0；评测增益 \textbf{+0.00pp}。}
-};
-
-\node[stbox] (v78) at (4.55, 5.58) {
-  {\bfseries V7 / V8 硬配额 + 同策略等待} \hfill {\scriptsize\color{muted}12 批仅更新 \textbf{1} 步！}\\[3pt]
-  {\scriptsize 暴露根因：普通任务 $7/12$ 满分零方差饱和，另 $4/12$ 被误判为不可核验丢弃。}
-};
-
-\node[winbox] (v9) at (4.55, 3.35) {
-  {\bfseries\color{clay}V9 三管齐下修复（40 步, \texttt{lr=1e-5}）} \hfill {\scriptsize\color{clay}恢复占比 \textbf{45\%--51\%}}\\[3pt]
-  {\scriptsize \textbf{1.} 非阻塞弹性放行（有 1+1 优先，不等死饱和组）；}\\[1.5pt]
-  {\scriptsize \textbf{2.} 普通策略失误改记有效 \texttt{0.0}（保住真不可核验剔除）；}\\[1.5pt]
-  {\scriptsize \textbf{3.} 学习率抬至 \texttt{1e-5}，摆脱 BF16 级别微小漂移。}
-};
-
-\draw[->, muted, line width=0.8pt] (v6.south) -- (v78.north);
-\draw[->, clay, line width=0.95pt] (v78.south) -- (v9.north);
-
-% Auto-fitting centered Blind-60 outcome card
-\node[rectangle, rounded corners=3pt, draw=clay!75, fill=claysoft!75, line width=0.7pt, text=ink, font=\scriptsize, align=center, text width=7.30cm, inner xsep=6pt, inner ysep=6pt] at (4.55, 1.15) {
-  {\bfseries Blind-60 盲测跃升（相对 Mixed SFT）}\\[3pt]
-  \texttt{home}: $78.3\% \to \mathbf{88.3\%}$ \quad$\cdot$\quad \texttt{checkout}: $81.7\% \to \mathbf{95.0\%}$\\[2pt]
-  超预算购买：$8/8 \to \mathbf{0/0}$
-};
-
-% ===================== RIGHT PANEL: GRPO vs V10 EPISTEMIC GiGPO =====================
-\node[anchor=west, font=\scriptsize\bfseries, text=muted] at (9.45, 7.90) {普通 GRPO：整条轨迹每一轮分到完全相同的终局优势};
-
-\node[tnode] (g1) at (10.18, 7.12) {$t_1$};
-\node[tnode] (g2) at (11.60, 7.12) {$t_2$};
-\node[tnode] (g3) at (13.02, 7.12) {$t_3$};
-\node[tnode] (g4) at (14.44, 7.12) {$t_4$};
-\node[tnode] (g5) at (15.86, 7.12) {$t_5$};
-\foreach \a/\b in {1/2, 2/3, 3/4, 4/5} {
-  \draw[->, muted, line width=0.75pt] (g\a) -- (g\b);
+\begin{tikzpicture}[font=\small,text=ink,>=Stealth,
+  lab/.style={anchor=west,inner sep=0pt},
+  num/.style={anchor=east,inner sep=0pt}]
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (15.6,7.65);
+\draw[rule] (7.43,0.5) -- (7.43,7.15);
+\node[lab,font=\bfseries\large] at (0.5,6.99) {哪些题真的参与了更新？};
+\node[lab,text=muted] at (0.5,6.36) {红色为恢复题，灰色为普通题};
+\foreach \yy/\version/\n/\total in {5.48/V6/2/40,3.78/V9/41/80}{
+  \node[lab,font=\bfseries] at (0.5,\yy) {\version};
+  \node[num,text=clay] at (6.93,\yy) {$\n/\total$};
+  \fill[rule,rounded corners=1.5pt] (0.5,\yy-0.85) rectangle (6.93,\yy-0.44);
+  \fill[clay,rounded corners=1.5pt] (0.5,\yy-0.85) rectangle ({0.5+6.43*\n/\total},\yy-0.44);
 }
-\foreach \i in {1,2,3,4,5} {
-  \node[font=\scriptsize, text=muted] at (g\i.south) [yshift=-0.30cm] {$A_{\text{ep}}$};
-}
-\node[font=\scriptsize, text=muted, align=center, text width=7.3cm] at (13.15, 6.20)
-  {好决策与绕远路混在同一笔账里，模型难分哪一步真正关键};
-
-\draw[rule, dotted, line width=0.75pt] (9.45, 5.72) -- (16.85, 5.72);
-
-\node[anchor=west, font=\scriptsize\bfseries, text=clay] at (9.45, 5.34) {V10 认知状态锚点 GiGPO：在相同可见状态处横向比拼单步优劣};
-
-% Anchor callout well clear above-left of Rollout A
-\node[rectangle, rounded corners=2pt, draw=clay!70, fill=paper, line width=0.6pt, font=\scriptsize, text=clay, inner xsep=4.5pt, inner ysep=2.5pt]
-  (ancbox) at (11.65, 4.72) {锚点哈希 = 可见页面 + 已核价集合};
-
-\node[tnode] (s0) at (9.95, 3.60) {$t_0$};
-\node[anode] (anc) at (11.65, 3.60) {$s^*$};
-\draw[->, ink!75, line width=0.8pt] (s0) -- (anc);
-\draw[clay!70, line width=0.6pt] (ancbox.south) -- (anc.north);
-
-% Diverging branches shifted right for >0.7cm breathing room from ancbox
-\node[rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.8pt, font=\scriptsize, text=clay, inner xsep=5pt, inner ysep=3pt]
-  (good) at (15.10, 4.02) {轨迹 A：切方案 B 查价 $\Rightarrow +1.0$};
-\node[rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.65pt, font=\scriptsize, text=muted, inner xsep=5pt, inner ysep=3pt]
-  (bad)  at (15.10, 3.04) {轨迹 B：原地打转重搜 $\Rightarrow -0.7$};
-
-\draw[->, clay, line width=0.9pt] (anc.east) .. controls (12.45, 3.90) .. (good.west);
-\draw[->, muted, line width=0.75pt] (anc.east) .. controls (12.45, 3.28) .. (bad.west);
-
-% Auto-fitting centered formula card bottom right
-\node[rectangle, rounded corners=3pt, draw=rule, fill=card, line width=0.65pt, text=ink, font=\scriptsize, align=center, text width=7.2cm, inner xsep=6pt, inner ysep=6pt] at (13.18, 2.02) {
-  $A_{\text{total}}(t) = A_{\text{episode}} + w_{\text{step}}\cdot A_{\text{step}}\big(s_t^*,\; \gamma=0.95\big)$\\[3pt]
-  {\color{clay}同一锚点下至少 $2$ 条轨迹可比，覆盖 $65.8\%$ 交互轮次}
-};
-
-\node[text=clay, font=\scriptsize\bfseries, align=center, text width=7.3cm] at (13.18, 0.88)
-  {V10 实测：Blind-60 \texttt{home} 升至 $90.0\%$（$54/60$），\\Final-200 死循环 \texttt{repeat\_loop} 从 $6$ 次彻底清零到 $0$ 次！};
-
+\node[lab,text=muted] at (0.5,2.39) {V6 更新 20 次，V9 更新 40 次。};
+\node[lab,text=muted] at (0.5,1.86) {每次用两组，每组含四条轨迹。};
+\draw[rule] (0.5,1.36) -- (6.93,1.36);
+\node[lab,text=clay,font=\bfseries] at (0.5,0.8) {统计入训组，不能只看采样数。};
+\node[lab,font=\bfseries\large] at (7.93,6.99) {同一页，已经查过哪些价？};
+\node[lab,text=muted] at (7.93,6.36) {V10 在同题、同锚点比较不同轨迹。};
+\node[draw=clay,fill=soft,rounded corners=3pt,inner sep=6pt] (state) at (11.53,5.43) {搜索页 + 已核价集合};
+\node[draw=clay,rounded corners=3pt,align=center,fill=paper,inner sep=6pt] (a) at (9.60,3.78) {打开另一款\\[3pt]$R_1$};
+\node[draw=muted,rounded corners=3pt,align=center,fill=card,inner sep=6pt] (b) at (13.47,3.78) {重复搜索\\[3pt]$R_2$};
+\draw[->,clay,line width=0.85pt] (state.south) -- ++(0,-0.28) -| (a.north);
+\draw[->,muted,line width=0.85pt] (state.south) -- ++(0,-0.28) -| (b.north);
+\node[text=muted] at (11.53,2.61) {本步多得多少？看折扣回报与组均值之差。};
+\node[font=\large] at (11.53,1.98) {$A_{\rm step}=R_i-\bar R$};
+\draw[rule] (7.93,1.36) -- (15.1,1.36);
+\node[lab,text=clay,font=\bfseries] at (7.93,0.8) {第 22 次更新};
+\node[num,text=clay] at (15.10,0.8) {$-0.045833+0.055069=0.009236$};
 \end{tikzpicture}
 \end{document}

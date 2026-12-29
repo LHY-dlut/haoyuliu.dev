@@ -47,7 +47,7 @@
 
 \node[cbox] (p1) at (3.62, 3.85) {%
   {\bfseries\color{clay} 阶段一：SFT（看示范学套路）}\\[2pt]
-  {\scriptsize 用 1000 条教师轨迹监督 Action-only 动作}\\[-1pt]
+  {\scriptsize LoRA 只在助手动作上计算监督损失}\\[-1pt]
   {\scriptsize\color{clay} 学会搜索、核价与终止（历史基准 60.5\%）}
 };
 
@@ -92,7 +92,7 @@
 \def\yb{4.86}
 \node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \yb+0.26) {2B LoRA};
 \filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yb) rectangle ({\xzero + 4*\gbscale}, \yb+0.52);
-\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 4*\gbscale}, \yb) rectangle ({\xzero + 4*\gbscale + 0.05}, \yb+0.52);
+\fill[clay] ({\xzero + 4*\gbscale}, \yb) rectangle ({\xzero + 4.2*\gbscale}, \yb+0.52);
 \node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
   at ({\xzero + 4*\gbscale + 0.18}, \yb+0.26) {约 4.2 GB{\color{clay}（冻结底座 4 + 轻量适配器）}};
 
@@ -108,14 +108,14 @@
 \def\yd{2.90}
 \node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \yd+0.26) {9B LoRA};
 \filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yd) rectangle ({\xzero + 18*\gbscale}, \yd+0.52);
-\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 18*\gbscale}, \yd) rectangle ({\xzero + 18*\gbscale + 0.06}, \yd+0.52);
+\fill[clay] ({\xzero + 18*\gbscale}, \yd) rectangle ({\xzero + 18.3*\gbscale}, \yd+0.52);
 \node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
-  at ({\xzero + 18*\gbscale + 0.18}, \yd+0.26) {约 18.3 GB{\color{clay}（单卡可轻松留足长序列空间）}};
+  at ({\xzero + 18*\gbscale + 0.18}, \yd+0.26) {约 18.3 GB{\color{clay}（冻结底座 18 + 适配器状态 0.3）}};
 
 % Bottom callout box on right panel
 \draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (7.68, 0.42) rectangle (16.68, 1.62);
 \node[anchor=center, text=ink, font=\scriptsize, align=left, text width=8.45cm] at (12.18, 1.02)
-  {\textbf{为什么 2B 也常优先选 LoRA？}购物 Agent 一条 6–10 步轨迹常达 8,000–12,000 token，中间激活显存极大。项目实测中，哪怕 2B 用 LoRA SFT，单张 RTX 6000（96 GB）峰值显存也已冲到 \textbf{89 GiB}；若改全参微调，静态状态立刻多吃近 28 GB，扩到 9B 更是单卡装不下。};
+  {\textbf{图中只估算常驻的模型状态。}上游的 2B LoRA SFT 记录过 \textbf{89 GiB} 峰值。完整训练还要容纳长轨迹的中间激活、临时张量和计算工作区。};
 
 \end{tikzpicture}
 \end{document}

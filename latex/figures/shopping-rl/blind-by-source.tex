@@ -1,0 +1,39 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+% Exact V10 outcomes for sources S01 ... S20. Verified purchase or abstention = 1.
+% LHY-dlut/shopping-agent-budget-recovery @ 97411333bd5b9b75049f668251a1a37d23a54c0c
+% project-delivery/blind60-analysis/decisions.csv
+\begin{studyfig}{9.34}{\bi{同一种模型，九成和六成半}{One model, two success rates}}{\bi{V10 盲测 \quad 20 组来源}{V10 blind test \quad 20 sources}}
+\foreach \i in {1,...,20}{
+ \node[tinylabel] at ({3.35+.535*\i},7.85) {\ifnum\i<10 0\fi\i};
+}
+\node[lt,hint] at (.56,7.85){\bi{按来源编号}{Source ID}};
+\node[rt,hint] at (15.43,7.85) {\bi{通过}{Passed}};
+\foreach \lab/\y in {{\bi{首页}{Home}}/6.24,{\bi{结算}{Checkout}}/3.85,{\bi{合计}{Both}}/2.02}{
+ \node[lt,strong] at (.51,\y) {\lab};
+}
+\draw[hline] (.54,5.03)--(15.46,5.03);
+\draw[hline] (.54,2.64)--(15.46,2.64);
+\newcommand{\resultrow}[4]{
+ \node[rt,hint] at (3.23,#1){#4};
+ \foreach \v [count=\i] in {#2}{
+  \pgfmathsetmacro{\xx}{3.35+.535*\i}
+  \ifnum\v=1
+   \fill[draw=muted,fill=muted] (\xx,#1) circle (.106);
+  \else
+   \draw[draw=clay,fill=soft,line width=.85pt] (\xx,#1) circle (.153);
+   \draw[draw=clay,line width=.8pt] ({\xx-.062},{#1-.062})--({\xx+.062},{#1+.062}) ({\xx-.062},{#1+.062})--({\xx+.062},{#1-.062});
+  \fi
+ }
+ \node[rt,strong] at (15.43,#1) {#3/20};
+}
+\resultrow{6.92}{1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1,1}{19}{\bi{任买}{Either}}
+\resultrow{6.24}{1,1,1,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1}{19}{\bi{换购}{Switch}}
+\resultrow{5.56}{1,1,1,1,1,1,1,1,1,0,1,1,0,0,0,1,1,1,1,1}{16}{\bi{弃购}{Exit}}
+\resultrow{4.53}{1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1}{20}{\bi{任买}{Either}}
+\resultrow{3.85}{1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,1}{19}{\bi{换购}{Switch}}
+\resultrow{3.17}{1,1,1,1,1,1,1,1,1,0,1,1,0,1,1,0,1,1,0,1}{16}{\bi{弃购}{Exit}}
+\resultrow{2.02}{1,1,1,1,1,1,0,1,1,0,1,1,0,0,0,0,1,1,0,1}{13}{\bi{全对}{All six}}
+\footline{\bi{深色圆点为通过，红圈为失败。前三行相加，首页答对 54/60。沿每一列看，六次全对的有 13/20。}{Dark dots pass. Red crosses fail. Home totals 54/60 across rows. Only 13 of the 20 columns pass all six tests.}}
+\end{studyfig}
+\end{document}

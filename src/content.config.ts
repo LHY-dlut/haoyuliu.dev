@@ -11,6 +11,7 @@ const articles = (section: string) =>
       translationKey: z.string().min(1),
       date: z.coerce.date(),
       series: z.string().optional(),
+      study: z.boolean().optional(),
     }),
   });
 const names = { zh: z.string(), en: z.string() };

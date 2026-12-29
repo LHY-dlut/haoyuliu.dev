@@ -27,7 +27,7 @@
 
 \path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.2);
 
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 6.65) {Why Random $A$ and Zero $B$ Never Stall: A Two-Step Gradient Relay};
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 6.65) {How the gradient reaches $B$ first and then $A$};
 
 % Card 1
 \draw[rule, fill=card!30, rounded corners=4pt, line width=0.65pt] (0.55, 2.05) rectangle (5.45, 6.18);
@@ -42,19 +42,19 @@
 \draw[clay!60, fill=claypale!35, rounded corners=4pt, line width=0.7pt] (6.15, 2.05) rectangle (11.05, 6.18);
 \node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (6.38, 6.02) {Backward 1 \textperiodcentered\ $B$ Moves First};
 
-\node[mzero] (c2a) at (8.60, 4.92) {$\nabla_A \propto B^\top = \mathbf{0}$\\[-1pt]{\scriptsize Unchanged on step 1}};
-\node[mact]  (c2b) at (8.60, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}Optimizer pushes $B$ off zero}};
+\node[mzero] (c2a) at (8.60, 4.92) {$B=0\Rightarrow \nabla_A\mathcal L=0$\\[-1pt]{\scriptsize Zero task gradient on step 1}};
+\node[mact]  (c2b) at (8.60, 3.74) {$\nabla_B\mathcal L=s g (Ax)^\top$\\[-1pt]{\scriptsize\color{clay}Optimizer pushes $B$ off zero}};
 \node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!55, line width=0.6pt, text=clay, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
-  at (8.60, 2.62) {After step 1: both $A$ and $B$ nonzero\\[-1pt]{\color{muted}Relay baton passed to step 2}};
+  at (8.60, 2.62) {If the update makes $B$ nonzero\\[-1pt]{\color{muted}$A$ can learn on the next pass}};
 
 % Card 3
 \draw[clay!80, fill=claysoft!35, rounded corners=4pt, line width=0.75pt] (11.75, 2.05) rectangle (16.65, 6.18);
 \node[anchor=north west, text=clay, font=\footnotesize\bfseries] at (11.98, 6.02) {Backward 2 \textperiodcentered\ Both Train};
 
-\node[mact] (c3a) at (14.20, 4.92) {$\nabla_A \propto B^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}Woken up by nonzero $B$}};
-\node[mact] (c3b) at (14.20, 3.74) {$\nabla_B \propto (Ax)^\top \neq \mathbf{0}$\\[-1pt]{\scriptsize\color{clay}Continues updating jointly}};
+\node[mact] (c3a) at (14.20, 4.92) {$\nabla_A\mathcal L=s B^\top g x^\top$\\[-1pt]{\scriptsize\color{clay}Woken up by nonzero $B$}};
+\node[mact] (c3b) at (14.20, 3.74) {$\nabla_B\mathcal L=s g (Ax)^\top$\\[-1pt]{\scriptsize\color{clay}Both matrices can learn}};
 \node[rectangle, rounded corners=2.5pt, fill=paper, draw=clay!75, line width=0.6pt, text=ink, font=\scriptsize, align=center, minimum width=4.05cm, inner ysep=4pt]
-  at (14.20, 2.62) {$A$ and $B$ co-adapt to fit $\Delta W$\\[-1pt]{\color{clay}Normal joint optimization onward}};
+  at (14.20, 2.62) {$A$ and $B$ co-adapt to fit $\Delta W$\\[-1pt]{\color{clay}Joint optimization is possible}};
 
 \draw[steparrow] (5.48, 4.20) -- (6.12, 4.20);
 \draw[steparrow] (11.08, 4.20) -- (11.72, 4.20);
@@ -66,7 +66,7 @@
 
 \draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (8.90, 0.45) rectangle (16.65, 1.62);
 \node[anchor=center, text=ink, font=\scriptsize, align=left, text width=7.25cm] at (12.775, 1.035)
-  {\textbf{Other choices:} random $A,B$ perturbs step 0; zero $A$, random $B$ trains ($A$ first), but typically tolerates smaller stable learning rates.};
+  {\textbf{Other choices:} two random factors change the initial output. Zero $A$ and random $B$ preserve it and let $A$ learn first.};
 
 \end{tikzpicture}
 \end{document}

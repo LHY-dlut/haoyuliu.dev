@@ -1,323 +1,797 @@
 ---
-title: 从低秩更新出发，理解 LoRA 与 QLoRA
-description: 用 X 长文式短段落、公式拆解与 6 张矢量原理图，把 LoRA 与 QLoRA 讲透：低秩几何直觉、两步梯度接力、七大注入位、显存账本、NF4 量化与六步排障清单。
+title: 用两个小矩阵读懂 LoRA 与 QLoRA
+description: 一张有 1,678 万个数的矩阵，能不能只学 13 万个数？从手算一次旁路输出开始，看看秩、初始化、显存和部署究竟怎样连在一起。
 date: 2026-12-28
 lang: zh
 translationKey: lora
 series: 大模型
+study: true
 ---
 
-## 为什么不用把七十亿个参数重新洗牌
+沿用[上一篇的购物题](/zh/notes/full-fine-tuning/)。预算 15.5 元，眼前的模具要 19 元。我们希望模型更愿意返回列表，去看看那款 12 元的备选。
 
-在上一篇 [全参数微调到底在改什么](/zh/notes/full-fine-tuning/) 里，我们算过一笔肉疼的显存账：7B 模型做全参混合精度微调，静态状态就要吃掉 **112 GB**，每多一个业务还得再存一整份十几 GB 的权重副本。
+假设你已经知道该往哪个方向调。为了让「返回」的分数升一点、「购买」的分数降一点，需要分别学两条规则吗？
 
-停下来想一秒：**一个已经读过半个互联网的大模型，为了学会输出 JSON 或在 ShopSimulator 里核价下单，真的需要把脑子里七十亿根突触全部推倒重来吗？**
+有个更省事的办法。先算出一个数，表示当前情况有多需要重新核价。再让这个数同时影响两个选项，一边加，一边减。
 
-2021 年微软提出的 **LoRA**（Low-Rank Adaptation，低秩适配），直觉像生活常识一样简单：
+**一个信号，可以带动很多输出。** 这是我理解低秩适配（Low-Rank Adaptation，LoRA）的起点。
 
-- **全参数微调** → 拿红笔涂改整本厚教科书
-- **LoRA** → **原书一字不动（冻结 $W_0$）**，只在旁边夹进一张薄薄的修订笺，换业务只需抽换修订笺
+## 先让旁路跑一遍
 
----
-
-## 核心结构：给大矩阵装一条低秩旁路
-
-看 Transformer 里的一个普通线性层（暂略偏置）。预训练前向计算是 $y = W_0 x$；若 $W_0$ 是 $4096 \times 4096$，全参更新量 $\Delta W$ 单层就高达 **1,678 万**个参数。
-
-LoRA 冻结 $W_0$，把更新量拆成两个细长矩阵的乘积，乘上缩放系数加回主路：
+把某个线性层的输入记成列向量 $x$。底座权重 $W_0$ 照常计算，旁边再走一条窄路，最后把两路结果相加。
 
 $$
-y = W_0 x + \frac{\alpha}{r} B A x
+y=W_0 x+sB(Ax),\qquad s=\frac{\alpha}{r}
 $$
 
-- $W_0 \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$：冻结的原始底座权重（零梯度、零更新）
-- $A \in \mathbb{R}^{r \times d_{\mathrm{in}}}$：降维探针，把输入压进狭窄的 $r$ 维瓶颈
-- $B \in \mathbb{R}^{d_{\mathrm{out}} \times r}$：升维画笔，把瓶颈特征拉回输出维度
-- $\alpha / r$：缩放系数，控制这条旁路说话的「音量」
+![输入同时进入冻结权重和可训练的 A、B 矩阵，两路在输出处相加。](/images/notes/lora/lora-architecture.svg)
 
-![LoRA 在训练阶段的并行低秩旁路结构与推理阶段的线性权重合并示意。](/images/notes/lora/lora-architecture.svg)
+*图 1　从右向左读公式。先经过 A，再经过 B。图右侧是部署时把两路合成一次矩阵乘法的做法。*
 
-*图 1：训练时冻结 $W_0$、只更新右侧低秩旁路 $A$ 与 $B$；推理关闭 Dropout 后，旁路可直接线性合并回原权重。*
+先把缩放 $s$ 设成 1，做一个只有两个输入、两个输出的小例子。取输入向量 $x=(3,1)^\top$。下面的数是为了看清计算过程而选的，并非从模型里提取的「预算神经元」。
 
-> **一句话记住数据流**：左边底座稳稳算出 $W_0 x$，右边旁路经可选 Dropout、$A$ 降维、$B$ 升维和 $\alpha / r$ 缩放，把修正量轻轻叠上去。
+$$
+A=\begin{bmatrix}1&-1\end{bmatrix},
+\quad B=\begin{bmatrix}1\\-1\end{bmatrix}
+$$
 
----
+第一步，$Ax=3-1=2$。原来两个数，现在只剩一个。这个中间维度就是秩参数 $r$，本例中 $r=1$。
 
-## 低秩到底是什么，为什么 1/128 的参数就能撬动大模型
+第二步，$B$ 把 2 送到两个输出。
 
-### 矩阵的「秩」= 独立旋钮的数量
+$$
+B(Ax)=\begin{bmatrix}2\\-2\end{bmatrix}
+$$
 
-看下面这个 $3 \times 3$ 矩阵：
+如果底座给「返回、购买」的分数分别是 1 和 3，加上修正后就成了 **3 和 1**。两个选项的顺序翻过来了。
+
+注意这里的分数还没过 softmax，可以是负数，也不用加起来等于 1。
+
+### 少了哪一种自由
+
+再试一个要求。能不能只让「返回」加 2，同时保持「购买」不动？
+
+固定刚才的 $B$，无论 $A$ 读出多大的数 $u$，输出都只能长成 $(u,-u)$。我们想要的 $(2,0)$ 不在这条直线上。
+
+这就是低秩约束真正限制的东西。训练能改变这条直线的方向，可只要 $r=1$，同一层对不同输入给出的修正就得共用一个方向。
+
+### 我们到底要保留几种意见
+
+换个问题，给助手两次机会。第一位顾客看重价格，第二位看重发货时间。如果我们希望两次修正分别是 $(2,-2)$ 和 $(1,1)$，一条直线就不够了。
+
+这里有个小陷阱。假如这两个数恰好是二分类的全部 logits，第二种变化会被 Softmax 完全抵消。所以接下来把它们看成**中间层的两个特征**。它们还要交给后面的网络使用。
+
+带出处的「面试追问」改编自公开面经，公司名沿用汇编里的分类。没标出处的是我留给自己的题。遇到矩阵，先把形状写在纸上，通常能找回思路。
+
+> **面试追问 01** 如果两行都允许训练，为什么不直接给每个输出加一个偏置？
+>
+> 偏置 $b$ 给每个输入加同一组常数。低秩旁路 $BAx$ 会根据输入改变修正量。同一个模型遇到 19 元和 12 元时，可以给出不同强度、甚至相反方向的调整。
+>
+> 在一个固定样本上凑出同样输出很容易。换几个线性独立的输入再看，模型能表达的函数就不同了。
+
+## 为什么 13 万个数够用
+
+初学线性代数时，最容易被一整块数字唬住。看这个矩阵。
 
 $$
 \begin{bmatrix}
-1 & 2 & 3 \\
-2 & 4 & 6 \\
-3 & 6 & 9
+1&2&3\\
+2&4&6\\
+3&6&9
 \end{bmatrix}
 $$
 
-表面有 9 个数，但第二行是第一行的 2 倍、第三行是 3 倍——真正互不重复的独立方向只有 **1 个**，所以它的秩是 $1$。
+它有九个非零元素，可每一行都是第一行的倍数。只要知道一个方向，再给出三个倍数，就能把整张矩阵写回来。它的秩是 1。
 
-回到 LoRA：把 $B$ 看成 $r$ 个列向量 $\mathbf{b}_i$，把 $A$ 看成 $r$ 个行向量 $\mathbf{a}_i^\top$，乘积恰好是 $r$ 个秩-1 外积的叠加：
-
-$$
-\Delta W = B A = \sum_{i=1}^{r} \mathbf{b}_i \mathbf{a}_i^\top
-$$
-
-![低秩分解的矩阵形状对比、秩-1 外积叠加几何直觉，以及一底座多适配器共享拓扑。](/images/notes/lora/low-rank-subspace.svg)
-
-*图 2：用两个细长条 $B$ 和 $A$ 拼出 $r$ 个独立方向的叠加（左），同时让购物、法律、抽取多个业务共享同一底座（右）。*
-
-因为底座早已懂语义，下游微调拨动的往往只是有限的决策边界与格式偏好，天然落在一个低维子空间里（$\operatorname{rank}(BA) \le r$）。
-
-> **两个最容易答反的概念**：(1)LoRA **从未假设原始权重 $W_0$ 是低秩的**——$W_0$ 完全可以满秩，低秩经验假设只针对**更新量 $\Delta W$**；(2)LoRA **不是先做全参再做 SVD 压缩**，而是直接把结构约束成 $BA$，靠梯度一步步学出来。
-
-### 亲手算一遍参数账（顺手防住 GQA 陷阱）
-
-单个 $d_{\mathrm{in}} \to d_{\mathrm{out}}$ 线性层的 LoRA 参数量非常简单：
+把 $B$ 按列拆成 $b_i$，把 $A$ 按行拆成 $a_i^\top$。暂时省略缩放，旁路的乘积可以写成
 
 $$
-N_{\mathrm{LoRA}} = r(d_{\mathrm{in}} + d_{\mathrm{out}})
+BA=\sum_{i=1}^{r} b_i a_i^\top
 $$
 
-以 $4096 \times 4096$ 矩阵（1,678 万参数）为例，参数量随 $r$ 严格线性变化：
+每一项最多贡献一个独立方向。方向还可能重合，所以 $\operatorname{rank}(BA)\le r$。
 
-- $r = 4$ → 32,768（占 **$0.195\%$**）
-- $r = 8$ → 65,536（占 **$0.391\%$**）
-- $r = 16$ → 131,072（占 **$0.781\%$**，恰好 **$1/128$**）
-- $r = 64$ → 524,288（占 **$3.125\%$**）
+![宽矩阵可以由两个窄矩阵的乘积表示，同一个底座也可以切换不同任务的适配器。](/images/notes/lora/low-rank-subspace.svg)
 
-放大到 32 层、隐藏维 4096 的 7B 模型，只给 $Q$ 和 $V$ 挂 $r = 16$：
+*图 2　左边看矩阵形状，右边看存储。切换任务时，通常只需要换掉对应的 A 和 B。*
 
-- 标准多头注意力：$32 \times 2 \times 16 \times 8192 \approx$ **839 万**（约占 7B 的 $0.12\%$）
-- 现代 **GQA** 架构（如 LLaMA 3、Qwen，设 $V$ 缩为 $1024 \times 4096$）：$32 \times 16 \times (8192 + 5120) \approx$ **682 万**
+低秩约束落在**改动量** $\Delta W=sBA$ 上。原来的 $W_0$ 完全可以满秩。训练时直接学 $A$ 和 $B$，也省去了先做全参微调、再对结果做奇异值分解（SVD）的开销。
 
-估算真实适配器体积前，先核对投影矩阵是不是 GQA 形状，准没错。
+至于「够不够」，还得看数据。[LoRA 论文](https://arxiv.org/abs/2106.09685)在多项任务上发现很小的秩也能有效适配。换一门语言、换一种数据分布，合适的秩需要重新验证。
 
----
+### 如果先知道全参微调的答案
 
-## 为什么 A 随机、B 归零不会卡死：两步梯度接力
+假装有一张可以随便用的显卡。先做完全参微调，把学到的变化量命名为 $D$。如果只能用一条方向描述它，我该选哪条？
 
-标准线性层 LoRA 的初始化看着有点偏心：**$A$ 随机初始化**（原论文高斯，PEFT 默认 Kaiming Uniform），**$B$ 全填 $0$**。
-
-把 $B$ 归零很直观：第 0 步时 $BA = 0 \Rightarrow y = W_0 x$，模型稳稳从预训练起点出发，不被随机噪声带偏。
-
-那为什么不把 $A$ 和 $B$ **一起设成 $0$**？写下两路反向传播梯度，答案一目了然：
+把矩阵做奇异值分解（Singular Value Decomposition）。
 
 $$
-\frac{\partial \mathcal{L}}{\partial B} = \frac{\alpha}{r}\,\frac{\partial \mathcal{L}}{\partial y}(Ax)^\top, \qquad \frac{\partial \mathcal{L}}{\partial A} = \frac{\alpha}{r}\,B^\top \frac{\partial \mathcal{L}}{\partial y}\,x^\top
+D=U\Sigma V^\top=\sum_i\sigma_i u_i v_i^\top
 $$
 
-- **若 $A = 0$ 且 $B = 0$**：两边乘数全为零，两个梯度一起锁死，永远动不了
-- **若 $A$ 随机、$B = 0$**：第 1 次反传时 $Ax \neq 0$，**$B$ 先拿到非零梯度破零**；优化器推着 $B$ 迈出第一步后，第 2 次反传里 $B^\top \neq 0$，**把 $A$ 瞬间唤醒**！
+从右往左看。$v_i^\top x$ 量出输入在某个方向上的投影，$\sigma_i$ 决定放大多少，$u_i$ 决定往输出的哪个方向送。把奇异值从大到小排，前 $r$ 项就给出了 Frobenius 范数下的一个最佳秩至多为 $r$ 的近似。
 
-![LoRA 标准初始化的两步梯度接力示意图：第 0 步零噪声起步，第 1 次反传 B 先破零，第 2 次反传 A 与 B 双双起跑。](/images/notes/lora/init-gradient-relay.svg)
+先别管名字。取一个最简单的对角矩阵。
 
-*图 3：标准初始化靠第 1 步 $B$ 先脱离零点、第 2 步唤醒 $A$ 完成启动；若 $A$、$B$ 同为零则双梯度锁死在原点。*
+$$
+D=\begin{bmatrix}4&0\\0&1\end{bmatrix},
+\qquad D_1=\begin{bmatrix}4&0\\0&0\end{bmatrix}
+$$
 
-> **那反过来「$A$ 归零、$B$ 随机」呢？** 虽然同样零起点且不会锁死，但 Hayou 等人（NeurIPS 2024）证明两者动力学不对称——在常见设定下，「$A$ 随机、$B$ 归零」通常允许更稳定的学习率，平均表现更好。
+![单位圆经完整更新变成椭圆，秩一近似把椭圆压成线段，纵轴上的单位向量落到原点。](/images/notes/lora/singular-directions.svg)
 
----
+*图 3　把手指放在红色箭头上，跟着看它去了哪里。右下角那个零，可能恰好对应一道少见的题。*
 
-## 挂在 Transformer 的哪几根杠杆上
+把矩阵所有元素的平方加起来，就是 Frobenius 范数的平方。原矩阵是 17，截断后还有 16，保留了约 **94.1%**。可输入恰好沿第二轴时，正确修正是 $(0,1)$，近似给出 $(0,0)$。
 
-在 LLaMA、Qwen 这类解码器里，每一层有七个最常挂 LoRA 的二维线性投影：
+如果整套评测只有一题需要「两款都买不起，主动放弃」，我能凭平均分判断那一题的能力还在吗？
 
-![Transformer 解码器层（LLaMA / Qwen 结构）中七个线性投影的 LoRA 注入位置示意。](/images/notes/lora/transformer-injection.svg)
+> **面试追问 02** 为什么低秩可能有效？看奇异值累计到 95% 就能选秩吗？
+>
+> 预训练已学到很多可复用的表示，新任务可能只需要少数协同变化方向。谱衰减是可以检查的线索。刚才的例子也表明，矩阵误差小并不保证关键输入的误差小。
+>
+> 实际 LoRA 通常拿不到全参解。我会固定数据、覆盖层和评测，比较几档秩，同时看超支、错弃和普通任务回归。若利用已有全参差分做 SVD，还要说清它来自哪一层、哪次训练。
+>
+> [面经题意改编 · 专题汇编](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L295)
 
-*图 4：经典最小基线常从 `q_proj` 与 `v_proj` 起步；显存允许时，实战中常扩展到全部七个线性投影。*
+**内在维度**（intrinsic dimension）也常被拉来解释这件事。[相关研究](https://arxiv.org/abs/2012.13255)把整个模型可训练的变化限制在低维参数空间，观察多少自由度能达到目标效果。这里的秩约束作用于一张具体矩阵。两种实验回答的问题并不完全一样。
 
-把这七个矩阵按车间拆开，一眼就能记住：
+### 同一条旁路，可以有多少种写法
 
-- **自注意力车间**：`q_proj` 提查询问题、`k_proj` 挂检索标签、`v_proj` 递内容、`o_proj` 汇总多头输出
-- **SwiGLU MLP 车间**：`gate_proj` 经 SiLU 当阀门、`up_proj` 升维展开、`down_proj` 压回主干
+给 $B$ 乘 2，给 $A$ 除以 2。模型毫无察觉。更一般地，在中间插入一个可逆的 $r\times r$ 矩阵 $C$。
 
-工程选型分三档：极简试水选 `q_proj + v_proj`（分别改变「往哪儿看」与「带走什么料」）；完整注意力覆盖 `q/k/v/o`；显存充裕时直接 **`target_modules="all-linear"` 全挂七层**（QLoRA 原论文与 Raschka 实测上限最稳）。
+$$
+(BC)(C^{-1}A)=BA
+$$
 
-> **两个踩坑提醒**：(1)不同层之间**绝不共享** $A$、$B$（32 层注 Q/V = 64 组独立旁路）；RMSNorm 是一维向量，没有低秩结构，想调直接解冻。(2)在我自己的 Qwen3.5-2B 购物 RL 项目里，GRPO 用 `all-linear` 导出时，若用简短名 `"proj"` 匹配会误伤多模态视觉编码器的 `Conv3d` 卷积层，必须用精确完整模块路径导出。
+这叫换基。瓶颈内部换了一套坐标，外面看见的函数完全相同。当两个因子都达到秩 $r$ 时，$m\times n$ 的秩 $r$ 矩阵有 $r(m+n-r)$ 个自由度，比分别存储两个因子少了 $r^2$ 个。
 
----
+> **面试追问 03** 既然乘积相同，把两份训练好的 A 取平均、B 也取平均，为什么可能出事？
+>
+> 取第一份为 $(A,B)$，第二份为 $(-A,-B)$。两份给出的更新完全相同，逐个平均后两个因子却全零。这个反例只需要一个负号。
+>
+> 要表达两个更新的加权和，可以把两组 A 上下堆叠，把带系数的 B 左右拼接。新秩上限为两个秩之和，缩放也要算进去。如果还想压回原秩，就要接受近似并重新评测。
 
-## 五个超参数旋钮：怎么调才不是玄学
+### 算到一层，再算到整网
 
-最稳的起步配方：`r = 16`、`lora_alpha = 32`、`lora_dropout = 0.05`、`bias = "none"`、学习率 $1\times 10^{-4}$。每个旋钮的手感如下：
+设输入、输出宽度分别为 $d_{\rm in}$ 和 $d_{\rm out}$。$A$ 有 $r$ 行，$B$ 有 $r$ 列。忽略偏置，两块相加就是
 
-- **秩 $r$（容量天花板）**：太小（如 4）容易欠拟合；一路拉大到 64/128 以上，小数据反倒容易过拟合且显存线性涨。以 16 起步，做 8 / 16 / 32 对照最靠谱。
-- **缩放 $\alpha$（旁路音量）**：前向缩放系数 $s = \alpha / r$。假设底座算出 10、旁路算出 2，当 $s = 0.5, 1, 2, 4$ 时输出分别是 11, 12, 14, 18——越大旁路话语权越重。
-- **区分 $\alpha$ 与学习率**：学习率只在训练期管优化器步长，**推理退场**；$\alpha / r$ 直接写进前向公式，**推理与合并一直生效**。
-- **`lora_dropout`**：只作用在旁路输入 $y = W_0 x + \frac{\alpha}{r} B A \cdot \operatorname{Dropout}(x)$，推理自动关闭；小数据过拟合时设 0.05 或 0.1。
-- **`bias` 与学习率**：`bias="none"` 保证卸载适配器后分毫不差退回底座；LoRA 学习率通常比全参大一个量级（SFT 常用 $5\times 10^{-5} \sim 2\times 10^{-4}$）。
+$$
+N_{\rm LoRA}=r(d_{\rm in}+d_{\rm out})
+$$
 
----
+对一个 $4096\times4096$ 的投影，原矩阵有 16,777,216 个数。取 $r=16$，旁路只学 $16\times8192=131{,}072$ 个，刚好是 **1/128**。
 
-## 显存账本与冻结层的梯度接力
+<study-example kind="rank"></study-example>
 
-新手常问：「LoRA 参数少了 $99\%$，显存是不是也省 $99\%$？」**远远不是。**
+这个比例只属于这一层。换成一个假设有 32 层的模型，每层只给查询投影 Q 和值投影 V 装旁路，能直接乘 64 吗？
 
-以 7B 混合精度 AdamW（每可训练参数静态占 16 B）对比静态显存：
+- **标准多头注意力**里，如果两块都是方阵，可以。结果是 8,388,608 个可训练参数。
+- **分组查询注意力**（GQA）里，多组查询共享键和值。假设 V 的输出只有 1,024 维，它的旁路就只需 $16\times5120$ 个参数。
 
-- **7B 全参数微调** → 14（权重）+ 14（梯度）+ 28（FP32 主权重）+ 56（Adam 动量）= **112 GB**
-- **7B LoRA（1,000 万可训练参数）** → 14 GB 冻结底座 + 160 MB 适配器状态 ≈ **14.16 GB**
-- **7B QLoRA（4-bit 冻结底座）** → 底座压至 4-bit，静态直落 **4 GB 级**
+后一种情况下，整网是 $32\times16\times(8192+5120)$，即 **6,815,744**。两个估算差了一百多万。读配置时，先找矩阵的真实形状。
 
-![7B 模型在全参数微调、LoRA 与 QLoRA 下的静态显存对比，以及冻结层中的前向与反向梯度传播路径。](/images/notes/lora/memory-and-backprop.svg)
+> 还记得开头那个二乘二的例子吗？原矩阵有 4 个数，两个秩一因子加起来也有 4 个。那个例子只用来展示方向，维度大起来才看得出节省。
 
-*图 5：LoRA 砍掉了底座参数梯度与优化器状态的大头（左），但激活显存仍在，且反向传播仍须穿过冻结层（右）。*
+### 读模型配置时，别把头数看成层数
 
-### 为什么开了 LoRA 还会 OOM，且速度不会快 100 倍
+假设查询头有 32 个，每个头宽度为 128。拼在一起就是 $32\times128=4096$。值投影的 1,024 又是从哪来的？
 
-看懂图 5，两大实战疑惑立刻迎刃而解：
+![八个查询头分别连接八组、两组或一组键值头。](/images/notes/lora/kv-sharing.svg)
 
-**(1)激活显存才是长序列的真正大头**
+*图 4　每根线表示上面的查询去读下面那一组键和值。先数红色方块，再去数模型的参数。*
 
-静态账本里**不含中间激活值**。我的 Qwen3.5-2B 购物项目跑 8K–12K 多步轨迹，LoRA 静态才 4 GB 多，单卡 96 GB 峰值仍飙到 **89 GiB**。
+- **MHA**（Multi-Head Attention）给每个查询头配一组 K、V。
+- **MQA**（Multi-Query Attention）让所有查询头共用一组 K、V。
+- **GQA**（Grouped-Query Attention）折中。32 个查询头分成 8 组，就只需要 $8\times128=1024$ 维的 K 和同样宽的 V。
 
-遇到 OOM 别急着把 $r$ 从 16 砍到 8：优先降单卡 Batch Size 配**梯度累积**、开 **Gradient Checkpointing**、用 **FlashAttention** 或缩序列长度；底座装不下再换 QLoRA。
+再多算一步。若一次只服务一条序列，保存 $L$ 层、每层 $T$ 个位置的键和值，有 $h_{kv}$ 个键值头，每头宽 $d$，每个数用 $b$ 字节，那么常见的稠密 KV 缓存大小为
 
-**(2)冻结层省了权重梯度，没省输入梯度**
+$$
+M_{\rm KV}=2LTh_{kv}db
+$$
 
-只要前面第 1 层挂了 LoRA，误差就必须反向穿过冻结的第 3、第 2 层递回去。冻结层省掉了更新自身的 **$\nabla_{W_0}$**，但传递误差用的 **$\nabla_x$** 一点不能少——所以训练速度绝不会线性快 100 倍。
+取 $L=32,T=4096,d=128,b=2$。键值头从 32 降到 8，缓存从 **2 GiB 降到 512 MiB**。这是生成时保留的历史，和训练时保存的优化器状态是两笔开销。
 
----
+> **面试追问 04** MHA 到 GQA、MQA，再到 MLA，各自在省什么？和 LoRA 有关系吗？
+>
+> [分组共享](https://arxiv.org/abs/2305.13245)减少独立的 K/V 头，节省缓存容量和解码读带宽。共享越多，独立表示的自由也越少，质量和速度要实测。
+>
+> [MLA](https://arxiv.org/abs/2405.04434) 用低维潜变量联合压缩键和值，还单独处理位置编码相关部分。LoRA 约束训练出来的权重增量。给普通注意力挂上 LoRA，不会自动缩短 KV Cache。
+>
+> [面经题意改编 · 字节跳动](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1367)
 
-## QLoRA：用正态分布把底座压进 4 bit
+> **面试追问 05** 模型把 Q、K、V 放在一个融合投影里，还能直接套前面的参数公式吗？
+>
+> 先找实际形状。刚才的 GQA 例子把三块沿输出拼起来后是 $6144\times4096$。挂一对秩 16 的因子，需要 $16\times10240=163{,}840$ 个参数，三个输出共享一个输入投影 A。
+>
+> 若分开给 Q、K、V 各放一对，同样秩下是 294,912 个参数。要只训练 Q、V，还得看实现是否支持分块选择。按字符串匹配一个不存在的 `q_proj`，什么都装不上。
 
-**QLoRA** 在 LoRA 基础上再进一步：**4-bit 冻结底座存储 + 高精度 LoRA 训练**，把 65B 微调塞进了单张 48 GB 显卡。核心三板斧：
+## 第一次反传，为什么 A 没梯度
 
-![NF4 正态分位点与均匀 4-bit 量化的刻度分布对比，以及双重量化与混合精度计算流程。](/images/notes/lora/qlora-nf4.svg)
+标准线性 LoRA 常把 $A$ 随机初始化，$B$ 全部设为零。原论文用高斯初始化，PEFT 的常规线性层默认给 $A$ 用 Kaiming 均匀初始化。
 
-*图 6：NF4 把 16 个 4-bit 刻度按正态分位点排布（左），再配合双重量化与按需反量化把显存门槛压到极致（右）。*
+这样，训练刚开始时 $BA=0$，模型的输出和底座相同。可如果我们只是想从零出发，为什么不把两个矩阵都清零？
 
-- **NF4（4 位正态浮点）**：4 bit 只有 16 个刻度。预训练权重近似服从零均值正态分布 $\mathcal{N}(0, \sigma^2)$，NF4 按正态分位点排刻度（中间密、两端疏），大幅降低量化误差。
-- **Double Quantization（双重量化）**：每 64 个权重配一个 FP32 缩放常数会多占 0.5 bit/参数；对缩放常数再量化一次，平均再省约 0.37 bit/参数。
-- **Paged Optimizers（分页优化器）**：遇上超长样本显存尖峰时，借统一内存自动把优化器状态暂存到 CPU，防止 OOM 崩盘。
+把输出端传回来的梯度简写为 $g=\partial\mathcal L/\partial y$。先不考虑 Dropout，两条导数就可以并排记在脑子里。
 
-> **关键辨析**：QLoRA **不是全程 4-bit 训练**——底座以 NF4 存储，矩阵乘时按需反量化为 BF16，LoRA 与优化器全程高精度。它赢在显存低，但多了反量化耗时，显存够用时依然优先标准 LoRA。
+$$
+\begin{aligned}
+\nabla_B\mathcal L &= s\,g(Ax)^\top \\
+\nabla_A\mathcal L &= s\,B^\top g x^\top
+\end{aligned}
+$$
 
----
+读第一行，$B$ 能否收到梯度，要看 $A$ 有没有读出信号。读第二行，$A$ 能否收到梯度，又要看 $B$ 有没有把误差传回来。
 
-## 代码落地：从二十行手写到 PEFT 部署
+![先把 B 置零，第一次反传由 B 接收信号，更新 B 后 A 也有机会接收梯度。](/images/notes/lora/init-gradient-relay.svg)
 
-### 手写一个最小 LoRA 线性层
+*图 5　两次反传中间要有一次参数更新。只累积梯度、还没走优化器，B 仍然为零。*
 
-剥掉封装，标准 LoRA 的全部核心只有二十多行 PyTorch（注意前向按结合律先算 `A(x)` 再乘 `B`，避免物化 $d_{\mathrm{out}} \times d_{\mathrm{in}}$ 稠密大矩阵）：
+沿用刚才的 $Ax=2$，设上游梯度 $g=(1,-1)^\top$，这次从 $B=0$ 开始。算一次就能看到差别。
+
+$$
+\nabla_B\mathcal L=\begin{bmatrix}2\\-2\end{bmatrix},
+\qquad \nabla_A\mathcal L=0
+$$
+
+因此第一次打印梯度时，看到 $A$ 全零先别急着改代码。等优化器更新了 $B$，再看下一次反传。
+
+换几种初值，结果也能从上面两行直接读出来。
+
+- **都为零**。两边同时缺少乘数，普通梯度下降无法启动。
+- **都随机**。通常能学，代价是第一步就干扰了底座输出。
+- **A 为零，B 随机**。起点也不变，先动的是 A。两种初始化的训练动态有差别，见[初始化研究](https://arxiv.org/abs/2406.08447)。
+
+### 试着把反向的两行公式自己推出来
+
+把 $h=Ax$ 当成中转站。只看旁路的第 $i$ 个输出，它包含 $s\sum_j B_{ij}h_j$。单独拨动 $B_{ij}$，这个输出的变化率就是 $s h_j$。再乘从后面传来的 $g_i$，得到
+
+$$
+\frac{\partial\mathcal L}{\partial B_{ij}}=s g_i h_j
+$$
+
+把所有位置排起来，正是两个向量的外积。再往前走一步，误差先经过 $B^\top$ 到达 $h$，得到 $sB^\top g$。把它和输入 $x$ 做外积，就有了 $A$ 的梯度。
+
+> **面试追问 06** 一个样本给 B 的梯度最多秩一，训练出来的 B 也只能秩一吗？
+>
+> 一次单向量输入得到一个外积。换一个 token，输入特征和上游误差都会换。对一批 token 求和时，多个外积可以指向不同方向，秩也可以增加。
+>
+> 若损失对有效 token 求平均，梯度也要带上相同的分母。还要区分 B 自己的秩和 $BA$ 的秩，后者始终受瓶颈宽度限制。
+
+> **面试追问 07** 第一次反传 A 梯度为零，为什么检查点里的 A 还是变了？
+>
+> 先查拿到的是零张量还是 `None`。标准 AdamW 若拿到零张量且启用了权重衰减，随机初始化的 A 仍可能缩小。恢复了旧优化器时还要查历史动量。
+>
+> 若只是累积八个微批次，B 还没经过优化器更新，A 的这部分任务梯度可以连续八次为零。要验证初始化，临时关掉衰减和 Dropout，用干净状态跑两个更新步。
+
+## 把旁路装到哪一层
+
+同一页上有商品标题、历史报价、用户预算。模型需要从中找到相关信息，再把有用的内容带到下一步。
+
+在常见的解码器里，可以把这两件事分别联系到查询 Q 和值 V。这是先试 `q_proj` 和 `v_proj` 的一个直觉。
+
+![解码器层里，注意力包含 Q、K、V 和输出投影，前馈网络里还有门控、升维与降维投影。](/images/notes/lora/transformer-injection.svg)
+
+*图 6　沿着数据流看七个常见位置。具体模型还可能合并投影，或者使用另一种注意力结构。*
+
+为什么 K 也能调？注意力分数取决于 $QK^\top$。改变查询或改变键，都能影响模型把注意力放到哪里。注意力输出还要经过 `o_proj` 汇合。
+
+接着是前馈层。`gate_proj` 决定哪些特征通过，`up_proj` 把表示展开，`down_proj` 再送回主干。这三处也能加旁路。
+
+在普通 LoRA 中，每个命中的模块都有自己的 $A,B$。32 层只挂 Q 和 V，通常就是 64 对。想把覆盖面扩大，可以试试 `all-linear`，再打印出它实际选中了谁。
+
+**我的购物模型踩过一次这个坑。** Qwen3.5-2B 还带着视觉编码器和线性注意力模块。导出时只记一个末尾名字 `proj`，重载就可能误中视觉分支的卷积层。
+
+最后我从权重键还原出 **284 条完整模块路径**，按每层 A、B 两个张量，逐一检查 568 个张量有没有装回去。比起配置文件里的一个字符串，这个数字更能说明评测时究竟加载了什么。
+
+### 哪一层负责比较价格
+
+我很想把某个头圈起来，写上「预算头」。问题在于，知道它能读报价，离证明它决定了最终购买还差一步。
+
+看一眼常见的 SwiGLU 前馈层。用 $x$ 表示它的输入，$\odot$ 表示逐元素相乘。
+
+$$
+\begin{aligned}
+a&=\operatorname{SiLU}(W_{\rm gate}x)\\
+u&=W_{\rm up}x\\
+y&=W_{\rm down}(a\odot u)
+\end{aligned}
+$$
+
+门控和升维投影走的是两条平行路径。即便注意力已经把 19 元和 15.5 元带到同一位置，后续网络如何组合这些信息，也会影响最后的动作。
+
+试一次消融（ablation）。只挂 Q、V，再扩到整个注意力，最后加入前馈层。每组记录命中的路径、总可训练量和训练时间。多挂几层的方案若赢了，还得再做一次参数量相近的对照。
+
+> **面试追问 08** 给同样多的参数，你会把秩翻倍，还是多挂几层？
+>
+> 我会先用同一验证集区分失败类型。若当前覆盖很窄，优先比较更多位置的小秩与少数位置的大秩。按真实形状配平参数预算，保持相同训练数据，给各组可比的调参机会。
+>
+> 先看训练样本能不能拟合，再看换商品的泛化。覆盖、秩和缩放同时在变时，只凭一条更低的损失曲线没法归因。
+>
+> [面经题意改编 · 美团](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1768)
+
+> **面试追问 09** `target_modules`、`modules_to_save` 和 `bias` 是一回事吗？
+>
+> 第一项决定在哪些模块加旁路。第二项常用于额外完整训练并保存某个模块，例如新任务的分类头。第三项决定原有偏置是否也开放训练。实际行为可对照 [PEFT 参数说明](https://huggingface.co/docs/peft/en/package_reference/lora)。
+>
+> 如果额外训练了一个与词表一样宽的输出头，参数账会完全不同。我会列出所有 `requires_grad=True` 的名称和形状，再把存盘结果重载一次。
+
+### 一次只改一个量
+
+我的第一轮对照会从 $r=16$、$\alpha=32$、旁路 Dropout 为 0.05、`bias="none"` 开始。SFT 的学习率先试 $10^{-4}$。这些是起点，在线强化学习要另调。
+
+**先看缩放。** 若主路输出 10，未缩放的旁路输出 2，那么 $s=0.5,1,2,4$ 时，总输出依次是 11、12、14、18。
+
+这也说明了缩放和学习率的区别。模型训练完，再改 $\alpha$，同一输入的结果仍可能变化。改优化器的学习率，单次推理不会受到影响。
+
+**再看秩。** 从 16 改到 32，如果 $\alpha$ 仍为 32，缩放也会从 2 掉到 1。要单独观察容量的作用，可以把 $\alpha$ 同步改到 64，把 $s$ 固定住。
+
+**最后看正则化。** Dropout 加在旁路输入，推理时关闭。`bias="none"` 让原有偏置保持冻结。如果还训练了解冻的输出头，卸下适配器也未必能回到原模型。
+
+### 放大秩时，为什么有人要改分母
+
+先做一个不涉及训练的思想实验。把 $BAx$ 的某个分量写成 $r$ 个小贡献的和。暂时假设它们相互独立、均值为零、方差相同，那么总方差与 $r$ 成正比，典型幅度按 $\sqrt r$ 增长。
+
+在这个简化模型里，乘 $\alpha/r$ 之后，典型幅度反而按 $1/\sqrt r$ 缩小。换成 [rsLoRA](https://arxiv.org/abs/2312.03732) 的 $\alpha/\sqrt r$，就能把这一项抵消。真实训练里的贡献会相关，这个算例只用来建立直觉。
+
+> **面试追问 10** 把秩从 16 提到 64，固定 alpha，普通 LoRA 和 rsLoRA 的缩放各变多少？
+>
+> 普通缩放变成原来的四分之一，rsLoRA 变成一半。这里比较的是公式前的系数。旁路内部同时增加了 48 个方向，最终输出并不一定按同样比例变化。
+>
+> 若改用 rsLoRA 后直接沿用原先的 alpha，原本秩为 16 的系数也会立刻放大四倍。比较时要记录起点，再决定是否重新搜索学习率。
+
+**LoRA+** 从另一处下手。前面看到 A 和 B 的梯度收到不同信号。[LoRA+](https://arxiv.org/abs/2402.12354) 让两组因子使用不同学习率，试图让二者都能有效更新。它和改变前向缩放是两次不同的实验。
+
+**AdaLoRA** 关注另一笔预算。如果所有层共用一笔钱，能不能把更多方向留给更重要的矩阵？[它的做法](https://arxiv.org/abs/2303.10512)是在训练过程中评估重要性，动态分配更新预算。
+
+> **面试追问 11** DoRA 和 PiSSA 都提到分解，各自拆了什么？
+>
+> [DoRA](https://arxiv.org/abs/2402.09353) 把权重的幅值与方向分开，让低秩更新参与方向学习，幅值另外可调。[PiSSA](https://arxiv.org/abs/2404.02948) 从预训练权重的主要奇异分量初始化可训练部分，把剩余分量留给冻结部分。
+>
+> PiSSA 提醒我，起步和原模型一致有不止一种办法。只要两路加起来还原原权重，旁路本身可以非零。标准 LoRA 里「B 第一步先动」的结论不能直接搬过来。
+
+## 参数少了，显存去哪了
+
+沿用[上一篇的显存口径](/zh/notes/full-fine-tuning/)，可训练参数按每个 16 字节估算，冻结的 BF16 权重每个只算 2 字节。
+
+对 7B 模型，全参训练的模型状态约 112 GB。如果只训练 1,000 万个旁路参数，账就变成
+
+$$
+14\ \mathrm{GB}+0.16\ \mathrm{GB}=14.16\ \mathrm{GB}
+$$
+
+底座占 14 GB，旁路的权重、梯度和优化器状态加起来约 160 MB。即使把秩再减半，这笔账也只少约 80 MB。
+
+![全参、LoRA 和 QLoRA 的静态显存对比，右边展示误差怎样穿过冻结层。](/images/notes/lora/memory-and-backprop.svg)
+
+*图 7　左图没有算激活值。右图里误差仍在往回走，留意冻结层两侧的箭头。*
+
+> **面试追问 12** 7B 做 LoRA，换成 24 GB 单卡，剩下近 10 GB 都能拿来塞样本吗？
+>
+> 先看单位。上面按十进制 GB 估，工具可能显示 GiB。再确认基座的实际精度、词嵌入是否解冻，以及是否为优化器保留了额外副本。余量还要容纳激活、临时矩阵和通信缓冲。
+>
+> 用两条长度差别很大的样本分别跑到优化器更新，比较峰值。若仅长样本失败，我会先找随长度增长的项。继续降低秩可能只省几十 MB。
+>
+> [面经题意改编 · 专题汇编](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L310)
+
+### 冻结了还要求导吗
+
+只看一层 $y=W_0x$。如果前一层有待训练的旁路，它需要知道输出误差怎样随 $x$ 改变。
+
+$$
+\nabla_x\mathcal L=W_0^\top g
+$$
+
+右边仍然出现了 $W_0$。我们可以不保存它自己的权重梯度，却仍要用它计算传给前层的梯度。前向计算也照常进行。
+
+这解释了为什么参数量减少 99%，速度不会自动提高一百倍。长序列训练遇到显存不足，微批次、激活重算和融合交叉熵常比继续减秩更值得先查。
+
+把两条路都写全，暂时关闭 Dropout。
+
+$$
+\nabla_x\mathcal L=W_0^\top g+sA^\top B^\top g
+$$
+
+第一项沿着老路往回传，第二项沿着旁路往回传。冻结权重只省掉了老路自己那份参数梯度。
+
+> **面试追问 13** 为了省显存，能否把整个冻结底座放进 `torch.no_grad()`？
+>
+> 若底座内部夹着待训练的旁路，包住整个前向会让这些旁路一起失去计算图。即便只包住其中一个冻结线性层，也可能截断本应沿主路返回的输入梯度。
+>
+> 如果某段冻结前缀之前确实没有任何需要求导的量，可以单独评估是否省去那段图。先画出从损失到最早可训练参数的全部路径，再决定边界。
+
+## QLoRA 怎么把底座压到 4 bit
+
+刚才那 14 GB 里，绝大部分是冻结权重。能不能平时只存一个短编号，真正乘矩阵时再把它还原成近似值？
+
+**QLoRA** 做的正是这件事。4 bit 有 16 种取值，关键问题变成「把这 16 个刻度放在哪里」。
+
+![NF4 在零附近布置更密的刻度，并将每个权重块的缩放常数再次量化。](/images/notes/lora/qlora-nf4.svg)
+
+*图 8　左图看刻度间距，右图看存储与计算精度的变化。*
+
+**NF4。** 如果一组权重在零附近密、两端疏，把刻度等距铺开，边缘就会有不少刻度很少用到。NF4 参考正态分布的分位点，把更多刻度留在密集的区域。
+
+**双重量化。** 每一小块权重还要保存缩放常数。假设 64 个权重共用一个 FP32 常数，每个权重就会多占 $32/64=0.5$ bit。把常数本身再量化，论文报告平均还能省约 0.37 bit/参数。
+
+**分页优化器。** 显存吃紧时，统一内存机制可以在 CPU 和 GPU 之间迁移部分优化器状态。它能缓解峰值，频繁搬运也会消耗时间。
+
+7B 权重的纯 4 bit 数据约 3.5 GB，实际还要加上量化元数据、未量化模块和适配器。矩阵乘法可在 BF16 等精度下进行，旁路仍用浮点数训练。底座已经放得下时，应该实测速度再决定是否量化。
+
+### 先做一把会犯错的尺子
+
+NF4 的刻度不均匀。为了看明白为什么要费这番心，先试一把**等距**的尺子。约定 4 bit 中只用 $-7$ 到 $7$ 这 15 个对称编号，空出一个编码。
+
+拿一小块权重，找出绝对值最大的那个，除以 7 得到每格的间距 $s_q$。先假设这块里至少有一个非零值。
+
+$$
+\begin{aligned}
+q&=\operatorname{clip}(\operatorname{round}(w/s_q),-7,7)\\
+\hat w&=s_q q
+\end{aligned}
+$$
+
+![上方块中最大绝对值为 7，0.3 舍到零。下方块中最大绝对值为 0.7，0.3 恰好落在第三格。](/images/notes/lora/quantization-blocks.svg)
+
+*图 9　只动隔壁那个大数，0.3 就从看不见变得清清楚楚。这把尺子是均匀量化的教学例子。*
+
+一块里混进一个离群值（outlier），它会把刻度撑开，连身边的小数也跟着受损。按张量（per-tensor）、按通道（per-channel）、按组（group-wise）量化，是在不同范围内共用一把尺子。分得越细，通常要多存一些尺度和零点。
+
+还有一种仿射量化会给实数零分配一个整数编号 $z$，叫**零点**（zero point）。例如只考虑 $[-1,2]$，把它铺进 $[0,15]$，步长就是 0.2，零点为 5。实数 0.6 对应的编号是 $0.6/0.2+5=8$。
+
+还原时先减去零点，$\hat w=s_q(q-z)$。这个例子里的 8 代表 0.6。光拿到一串编号，却不知道尺度和零点，模型就没法工作。
+
+> **面试追问 14** 既然能分块，NF4 为什么还要用不等距的 16 个值？
+>
+> 缩放解决的是一块数有多宽，码本决定有限的刻度用在哪里。假如大多数值挤在零附近，均匀间距会让密集区分得太粗。NF4 借助正态分布分位点安排代表值，并保留精确的零。
+>
+> 分块归一化以后的真实分布未必完全符合这个假设。NF4、FP4 和均匀整数格式存的都是短编号，还原规则不同。评价时要看实际任务及硬件实现。
+>
+> [面经题意改编 · 专题汇编](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L298)
+
+### 到底什么叫分位点
+
+找一条熟悉的[正态曲线](/zh/notes/gaussian/)。在横轴上切一刀，让左边面积刚好占四分之一。切口的位置就是第 25 百分位点。把累计概率记成 $\Phi$，反过来找位置就写成 $\Phi^{-1}(p)$。
+
+在正态密度最高、累计曲线最陡的地方，同样增加一点累计面积，只需要横着挪一小步。到了尾部，得走得远得多。这就是用概率去分配刻度的直觉。真正的 NF4 码本还会处理零点和归一化，不能把这里的 15 格整数例子直接当成实现。
+
+> **面试追问 15** 双重量化省下的 0.37 bit 是怎么算出来的？
+>
+> 先按每 64 个权重一个 FP32 尺度算，原来每个权重要摊 0.5 bit。把尺度改存为 8 bit，每 256 个尺度再配一个 FP32 的二级尺度，平均开销约为 $8/64+32/(64\times256)=0.127$ bit。
+>
+> 相减约为 0.373 bit。这里用论文的块大小估算主项，实际文件还有偏移量、对齐和其他模块。7B 个参数若全部适用，差额约为 0.33 GB，记得把 bit 除以 8。
+
+### 训练时，一条梯度究竟会经过几个精度
+
+读入 4 bit 编号和分块尺度，按码本还原出近似权重 $\widehat W_0$，在合适的计算精度下与输入相乘。内核可以边计算边还原，并不要求显存里一直躺着一份完整的浮点底座。
+
+反向时，输入梯度要经过 $\widehat W_0^\top$。需要优化的 $A,B$ 仍然是浮点参数。**这条路径没有要求优化器学会更新一个 4 bit 整数。**
+
+> **面试追问 16** QLoRA 和量化感知训练是同一件事吗？PTQ 又在哪里？
+>
+> 训练后量化（PTQ）从训练好的权重出发，有些方案需要校准数据。量化感知训练（QAT）常在前向模拟部署时的舍入和截断，反向可以用直通估计（STE）近似跨越不可导的操作。可对照 [PyTorch 的 QAT 例子](https://pytorch.org/blog/quantization-aware-training/)。
+>
+> QLoRA 把量化底座固定下来，在它旁边学浮点增量。目标参数和上面的常见 QAT 路线不同。若部署还要把增量合回去再量化，最后那一步得另外验收。
+>
+> [面经题意改编 · Apple](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1195)
+
+> **面试追问 17** 购物项目为什么用普通 LoRA？能证明它比 QLoRA 好吗？
+>
+> 项目的可验证事实是 Qwen3.5-2B 用了普通 LoRA。底座放得下时，它提供了一个容易检查装载和合并的起点。换成 QLoRA 可以压缩权重，长轨迹的激活和词表输出仍要单算。
+>
+> 我没有用同预算的全参、LoRA、QLoRA 对照证明哪一个更准。若要补这个实验，我会固定样本和评测，分开记录显存峰值、每秒有效 token、预算违规率和旧任务回归。
+>
+> [面经题意改编 · 京东](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1685)
+
+## 动手验证两次反传
+
+先不用下载模型。下面这个小层只依赖 PyTorch，接一个普通的浮点 `nn.Linear`，就能在 CPU 上验证刚才的推导。
 
 ```python
 import torch
-import torch.nn as nn
-
+from torch import nn
 
 class LoRALinear(nn.Module):
     def __init__(
-        self,
-        base: nn.Linear,
-        r: int = 8,
-        alpha: float = 16.0,
-        dropout: float = 0.0,
+        self, base, r=8, alpha=16, p=0.0
     ):
         super().__init__()
-        self.base = base.requires_grad_(False)
-        self.dropout = nn.Dropout(dropout) if dropout > 0 else nn.Identity()
-        self.A = nn.Linear(base.in_features, r, bias=False)
-        self.B = nn.Linear(r, base.out_features, bias=False)
-        nn.init.zeros_(self.B.weight)       # B 归零，零噪声起步
-        self.scale = alpha / r
+        base.requires_grad_(False)
+        self.base = base
+        self.drop = nn.Dropout(p)
+        d = base.in_features
+        k = base.out_features
+        self.A = nn.Linear(
+            d, r, bias=False
+        )
+        self.B = nn.Linear(
+            r, k, bias=False
+        )
+        self.to(base.weight)
+        nn.init.zeros_(self.B.weight)
+        self.s = alpha / r
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.base(x) + self.scale * self.B(self.A(self.dropout(x)))
+    def forward(self, x):
+        h = self.A(self.drop(x))
+        delta = self.s * self.B(h)
+        return self.base(x) + delta
 ```
 
-### 用 PEFT 跑通 QLoRA、保存与合并
+前向时先算 $Ax$，再乘 $B$。如果每次前向都先算出 $BA$，会临时造出一张和底座一样大的稠密矩阵。
+
+接着跑两次更新。这里用输出的平方均值构造一个简单损失，只观察梯度能不能走通。
+
+```python
+torch.manual_seed(7)
+base = nn.Linear(4, 3)
+m = LoRALinear(base, r=2, alpha=4)
+x = torch.randn(8, 4)
+opt = torch.optim.SGD(
+    m.parameters(), lr=0.01
+)
+
+assert torch.equal(m(x), m.base(x))
+for step in range(2):
+    opt.zero_grad()
+    m(x).square().mean().backward()
+    a = m.A.weight.grad.norm().item()
+    b = m.B.weight.grad.norm().item()
+    print(step, a, b)
+    opt.step()
+
+m.eval()
+delta = m.B.weight @ m.A.weight
+w = base.weight + m.s * delta
+y = nn.functional.linear(
+    x, w, base.bias
+)
+torch.testing.assert_close(m(x), y)
+```
+
+在本机用 PyTorch 2.12.1、CPU 和默认浮点精度跑这段代码，打印的两列梯度范数是这样的。
+
+- 第一次反传，A 为 **0**，B 约为 **0.57572**。
+- 更新一次再反传，A 约为 **0.00682**，B 约为 **0.56228**。
+
+最后一行也通过了。合并前后的最大绝对误差约 $5.96\times10^{-8}$。换版本或设备时，先核对梯度从哪一步出现，末几位小数不必完全一致。
+
+### 动手写一遍，给矩阵做两次体检
+
+先把上面的 `LoRALinear` 盖住，凭记忆写一遍。只给自己四个验收条件。起点和底座一致，底座没有参数梯度，B 能先收到梯度，合并前后的输出足够接近。
+
+下面两段可以另开一个 CPU 会话顺序执行。第一段不做训练，直接用 [SVD](https://docs.pytorch.org/docs/stable/generated/torch.linalg.svd.html) 检验开头的几何反例。
 
 ```python
 import torch
-from transformers import AutoModelForCausalLM, BitsAndBytesConfig
+
+D = torch.diag(torch.tensor([4., 1.]))
+U, S, Vh = torch.linalg.svd(D)
+B = U[:, :1] * S[:1]
+A = Vh[:1, :]
+approx = B @ A
+keep = approx.square().sum()
+print(float(keep / D.square().sum()))
+print(approx @ torch.tensor([0., 1.]))
+```
+
+先看两个输出是否分别接近 0.9412 和零向量。再把保留的方向从第一个换成第二个。对纵轴输入的表现恢复了，整体平方能量又剩多少？
+
+第二段把两笔容易口算错的账交给断言。这里返回的是还原后的浮点数，真实的 4 bit 打包和内核都没有参与。
+
+```python
+def count_lora(layers, r, width, kv):
+    q = r * (width + width)
+    v = r * (width + kv)
+    return layers * (q + v)
+
+n = count_lora(32, 16, 4096, 1024)
+assert n == 6_815_744
+
+def roundtrip(w):
+    s = w.abs().max() / 7
+    if s.item() == 0:
+        return w.clone()
+    q = (w / s).round().clamp(-7, 7)
+    return q * s
+
+for top in (7., 0.7):
+    w = torch.tensor([0.3, top])
+    first = roundtrip(w)[0].item()
+    print(round(first, 2))
+```
+
+参数量应当是 **6,815,744**，两次还原分别得到 **0.0** 和 **0.3**。把最后一个权重换成 70，看看第一个小数还剩多少。
+
+### 换成真正的量化模型
+
+下面是一份单卡配置示例，换用 Qwen2.5-7B 展示标准线性层。需要安装 Transformers、PEFT 和 bitsandbytes，并使用支持 BF16 的设备。购物实验的 Qwen3.5-2B 用的是常规 LoRA。
+
+```python
+import torch
+from torch import bfloat16
+from transformers import (
+    AutoModelForCausalLM as LM,
+    BitsAndBytesConfig,
+)
 from peft import (
-    LoraConfig,
-    TaskType,
-    get_peft_model,
+    LoraConfig, get_peft_model,
     prepare_model_for_kbit_training,
 )
 
-quant_config = BitsAndBytesConfig(
+quant = BitsAndBytesConfig(
     load_in_4bit=True,
     bnb_4bit_quant_type="nf4",
     bnb_4bit_use_double_quant=True,
-    bnb_4bit_compute_dtype=torch.bfloat16,
+    bnb_4bit_compute_dtype=bfloat16,
 )
-
-base_model = AutoModelForCausalLM.from_pretrained(
-    "Qwen/Qwen2.5-7B-Instruct",
-    quantization_config=quant_config,
+name = "Qwen/Qwen2.5-7B-Instruct"
+base = LM.from_pretrained(
+    name, quantization_config=quant,
 )
-base_model = prepare_model_for_kbit_training(base_model)
-
-lora_config = LoraConfig(
-    task_type=TaskType.CAUSAL_LM,
-    r=16,
-    lora_alpha=32,
+base = prepare_model_for_kbit_training(
+    base
+)
+cfg = LoraConfig(
+    task_type="CAUSAL_LM",
+    r=16, lora_alpha=32,
     lora_dropout=0.05,
     target_modules="all-linear",
     bias="none",
 )
-
-model = get_peft_model(base_model, lora_config)
+model = get_peft_model(base, cfg)
 model.print_trainable_parameters()
+```
+
+**到这里，模型还没学过任何示范。** 接下来需要自己的 `dataloader`。它应当给出按模型对话模板编码的输入、注意力掩码和标签，非助手位置的标签为 `-100`。
+
+```python
+model.train()
+params = [p for p in model.parameters()
+          if p.requires_grad]
+opt = torch.optim.AdamW(params, lr=1e-4)
+device = model.device
+
+for ids, mask, labels in dataloader:
+    opt.zero_grad(set_to_none=True)
+    loss = model(
+        input_ids=ids.to(device),
+        attention_mask=mask.to(device),
+        labels=labels.to(device),
+    ).loss
+    loss.backward()
+    opt.step()
+
 model.save_pretrained("./lora_adapter")
 ```
 
-训练完部署二选一：
+> **面试追问 18** 4 bit 的配置已经写好了，怎样判断程序真的照做了？
+>
+> 检查加载后的层类型、量化配置和实际存储。接着打印全部可训练参数，确认底座没有意外开放。计算精度、存储格式和优化器状态要分开核对。
+>
+> 拿一个非空小批次做两次更新，查损失是否有限、A/B 的梯度和权重差，再存盘重载做一次固定输入对照。打印出一行可训练比例只能证明其中一小步。
 
-- **独立挂载**：多业务共享一个底座、按需热切换适配器，省存储，带少量旁路延迟
-- **线性合并**：推理关 Dropout 后，算一次 $W_{\mathrm{merged}} = W_0 + \frac{\alpha}{r}BA$（`model.merge_and_unload()`），**零额外延迟**（实测合并误差约 $10^{-7}$）
+## 卸下、重载与合并
 
-> **两条合并红线**：(1)QLoRA 不可直接把浮点增量加回 4-bit 权重，应先合回高精度底座验完再重新量化；(2)极小学习率短步 RL（如 $10^{-6}$ 走 20 步）切勿盲目合并进 BF16，谨防舍入精度把微小更新吞没。
+保存出来的目录主要是适配器权重和配置。重新部署时，要先加载训练用的同版底座和分词器，再装适配器。下面的 `base` 是新加载的底座。
 
----
+```python
+from peft import PeftModel
 
-## 微调谱系定位与三大改进变体
+agent = PeftModel.from_pretrained(
+    base, "./lora_adapter"
+).eval()
+```
 
-- **SFT / DPO / GRPO vs. LoRA**：前者定训练信号与目标，后者定动哪些参数，完全正交、自由组合
-- **RAG vs. LoRA**：高频变动知识与来源引用交给 RAG，固定格式与工具调用习惯交给 LoRA，实战常双剑合璧
-- **对比其它 PEFT**：串联 Adapter 含非线性消不掉；Prefix/Prompt Tuning 吃上下文长度；LoRA 兼顾不占序列长度与合并零延迟
-- **三大主流改进**：**rsLoRA** 改用 $\alpha/\sqrt{r}$ 稳定大秩更新；**DoRA** 拆分幅值与低秩方向逼近全参；**AdaLoRA** 按层重要性动态分配不同秩
+独立挂载很适合一个底座轮流服务多个任务。如果只服务一个任务，关闭 Dropout 后，可以利用乘法分配律。
 
----
+$$
+W_0 x+sBAx=(W_0+sBA)x
+$$
 
-## 工程手记：六步排障与十句速查
+合并把括号里的矩阵算一次、存下来。前面小实验最后的合并检查，验证的正是合并前后输出在浮点误差范围内一致。
 
-### 微调完输出纹丝不动？按信号链查这六步
+实际部署要多看一眼精度。把很小的更新加回 BF16 权重，有些改动可能被舍入掉。QLoRA 还多了一层差异，反量化后的近似底座和原来的高精度底座并不完全相同。
 
-1. 跑 `print_trainable_parameters()`，核对模块名是否配对成功
-2. 在 `loss.backward()` 后、清梯度前查梯度范数（第 1 步 $\nabla_A = 0$ 正常，$\nabla_B$ 必须非零）
-3. 核对优化器是否注册了 LoRA 参数
-4. 抽查 `labels` 是否全被误掩成 `-100`，或目标答案是否被截断
-5. 核对推理服务是否真挂上了 `lora_adapter/`（尤其 FSDP 导出产物）
-6. 抽 20–30 条干净样本做小样本过拟合冒烟——连极小集都记不住，立刻回查模板与梯度链
+我的做法是先留一份**独立挂载**的结果，固定输入，比较合并前后的 logits 和实际工具调用。需要重新量化时，再对量化后的版本做一遍同样的测试。
 
-> **别被训练 Loss 下降骗了**：Loss 降只说明背住了目标，可能隐藏过拟合、模板错位或灾难性遗忘（冻结底座后 $W_0 + \Delta W$ 照样会忘，需混入通用数据、控制轮数并同时监控通用与业务硬指标）。
+![第一行用反量化底座加独立旁路，第二行把同一增量合到原始底座，第三行重新量化合并结果。](/images/notes/lora/merge-precision.svg)
 
-### 合上笔记前的十句速查
+*图 10　第一次比较时换了底座。第二次比较时多走了一次量化。一次只变一步，才知道差异从哪里来。*
 
-- LoRA 约束的是更新量 $\Delta W$，从未假设原始权重 $W_0$ 低秩
-- 秩 $r$ 控制容量上限，小数据上绝非越大越好
-- $A$、$B$ 同零会锁死梯度；$A$ 随机 $B$ 归零靠两步接力稳健起步
-- $\alpha / r$ 进前向留推理；学习率只管训练期步长
-- 现代实战显存够用时优先 `all-linear`，且各层旁路独立不共享
-- 参数少 $99\%$ 不等于显存省 $99\%$——长序列激活显存仍是主角
-- 冻结层省了 $\nabla_{W_0}$，但仍须反向回传 $\nabla_x$，速度不会快 100 倍
-- 合并后零额外分支延迟，QLoRA 须先合回高精度底座再量化
-- 冻结底座依然可能灾难性遗忘，需通用数据回放与双指标监控
-- LoRA 与 SFT、DPO、GRPO、RAG 均可自由组合
+把最容易混淆的一步写成减法。若两边的旁路完全一样，且暂时忽略算术舍入，那么
 
-下一篇进入完整项目实战：[从零到九成盲测：多步购物 Agent 后训练全链路笔记](/zh/notes/shopping-rl/)。
+$$
+y_{\rm merged}-y_{\rm attached}
+=(W_0-\widehat W_0)x
+$$
 
-## 参考资料
+这时即使合并代码一行也没写错，输出仍可能发生变化。验证乘法分配律时要用同一份底座。验证部署时则要用线上真正加载的那份。
 
-- 本站姊妹笔记：[全参数微调到底在改什么](/zh/notes/full-fine-tuning/)、[多步购物 Agent 后训练全链路笔记](/zh/notes/shopping-rl/)
-- Edward J. Hu et al., [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685) (ICLR 2022)
-- Tim Dettmers et al., [QLoRA: Efficient Finetuning of Quantized LLMs](https://arxiv.org/abs/2305.14314) (NeurIPS 2023)
-- Soufiane Hayou et al., [The Impact of Initialization on LoRA Finetuning Dynamics](https://arxiv.org/abs/2406.08447) (NeurIPS 2024)
-- Damjan Kalajdzievski, [rsLoRA](https://arxiv.org/abs/2312.03732) · Shih-Yang Liu et al., [DoRA](https://arxiv.org/abs/2402.09353) · Qingru Zhang et al., [AdaLoRA](https://arxiv.org/abs/2303.10512)
-- Hugging Face [PEFT](https://huggingface.co/docs/peft/en/package_reference/lora) · Sebastian Raschka, [Practical Tips for Finetuning LLMs Using LoRA](https://magazine.sebastianraschka.com/p/practical-tips-for-finetuning-llms)
+> **面试追问 19** 合并前后只差千分之一，怎样证明用户无感？
+>
+> 看看最接近的两个候选。如果它们的分数只差万分之一，千分之一就可能把动作翻过来。先比较相同前缀上的分数误差、首选项翻转率，再完整重放订单，记录第一次分叉。
+>
+> 尤其要查价格刚好等于预算、两款同价和二者都超支的题。还要在目标设备测预填充、逐 token 解码和显存峰值，不能把合并成功当作吞吐达标。
+>
+> [面经题意改编 · Mistral AI](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L798)
+
+> **面试追问 20** 同时服务十家店，每家一个适配器，要存十份底座吗？
+>
+> 若模型版本、词表和服务框架兼容，可以共用冻结权重，按请求选择适配器。独立挂载有路由和额外计算成本。固定任务合并后可以消掉线性旁路，代价是每个独立合并版本需要自己的权重或切换机制。
+>
+> 这里还有个隐蔽条件。不同适配器可能算出不同的键和值，复用前缀缓存时必须把影响结果的适配器身份纳入隔离条件。
+
+### 训练完怎么还跟以前一样
+
+我一般按下面的顺序排查。每一步都能排掉一类不同的问题。
+
+1. **看模块名。** 目标层真的挂上了吗？有没有误中视觉分支？
+2. **看标签。** 解码一条样本里参与损失的 token，最后的换购或弃购还在吗？
+3. **看梯度。** 在反传后、清梯度前检查 A 和 B，至少跨过一次优化器更新。
+4. **看权重。** 优化器里有没有旁路参数？更新前后抽同一小块做差。
+5. **看加载。** 固定输入，开关适配器比较原始分数。最高分选项没变，分数也可能已经动了。
+6. **看小样本。** 先尝试拟合二三十条干净轨迹，再回到独立测试集测泛化。
+
+还有一种更隐蔽的情况。训练损失一直降，旧任务却越来越差。冻结底座能让我们卸掉旁路恢复原模型，但部署时用的是两路之和。保留一些普通任务回放，同时测新旧任务，才知道这次改动换来了什么。
+
+### 还可以把同一笔参数花在哪里
+
+把能以少量可训练参数适配任务的方法放在一起，常用的总称是 **PEFT**（Parameter-Efficient Fine-Tuning）。下图我会从最上面开始问，训练结束后，那些新学到的数是放在哪里的？
+
+![四条横向路径分别标出输入软提示、逐层键值前缀、非线性串行适配器和低秩并联更新。](/images/notes/lora/adapter-locations.svg)
+
+*图 11　顺着红色读。新参数摆放的位置，决定了推理时还需要做什么。*
+
+[Prompt Tuning](https://arxiv.org/abs/2104.08691) 在输入前面放一小排可训练向量。它们和词嵌入住在同一个空间，却不一定能翻译成一句人能读懂的提示词。
+
+[Prefix Tuning](https://arxiv.org/abs/2101.00190) 给各层注意力提供可学习的前缀，常以键值的形式进入。[P-Tuning v2](https://arxiv.org/abs/2110.07602) 也把连续提示深入多层。看到具体实现时，先问这些向量接到哪一层、怎样生成。
+
+[串行 Adapter](https://arxiv.org/abs/1902.00751) 往隐藏状态的计算路径里插入小模块，常见结构是降维、非线性、升维，再加回原输入。中间那次非线性，恰好决定了它通常不能像线性 LoRA 那样直接合成一张权重。
+
+> **面试追问 21** 软提示参数更少，为什么有时推理更慢？
+>
+> 输入软提示会增加要处理的前缀长度。逐层前缀要占用额外的键值空间。串行适配器会多走若干算子。线性 LoRA 合并后可以让原线性层一次完成计算。
+>
+> 参数量、请求的上下文长度和算子数量分别影响不同成本。要在目标并发和长度下测首个 token 延迟、解码速度与峰值显存。
+>
+> [面经题意改编 · 专题汇编](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L301)
+
+> **面试追问 22** 如果明天换成推荐排序任务，会直接沿用购物模型的秩和覆盖层吗？
+>
+> 先看输入和目标。新任务若多了随机初始化的排序头，至少得把它学起来并正确保存。若用户特征与现成表示相近，可以先比较软提示和 LoRA。若分布差异很大，再比较扩大覆盖面或全参训练。
+>
+> 评测也要跟着换。按时间切分防止未来信息泄漏，观察排序质量、冷启动人群和在线延迟。购物成功率无法替代排序任务的指标。
+>
+> [面经题意改编 · 腾讯](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1485)
+
+## 合上笔记，换一道题
+
+商城每天都改价，要不要每天训练一份 LoRA？
+
+价格去查实时工具，资料可以用检索增强生成（RAG）。「看到模糊价格先选规格」「超出预算就查备选」这类可复用的操作习惯，才值得考虑写进参数。
+
+至于用示范、偏好对还是在线奖励来学，可以分别配合 SFT、DPO、GRPO。LoRA 决定让哪一部分参数接收这些信号。
+
+原始实现还可以对照 [LoRA 论文](https://arxiv.org/abs/2106.09685)、[QLoRA 论文](https://arxiv.org/abs/2305.14314)和 [PEFT 量化指南](https://huggingface.co/docs/peft/en/developer_guides/quantization)来读。
+
+我们已经知道怎样省下训练的显存。下一篇回到购物车，看看[为什么学会下单以后，反而更难学会放弃](/zh/notes/shopping-rl/)。
+
+## 面试前十分钟
+
+<study-review></study-review>
+
+- **第 1–2 分钟**　用[丢掉的方向](#ask-02)讲清低秩约束。能否给出一个[逐个平均因子会失败](#ask-03)的反例？
+- **第 3–4 分钟**　自己画 [GQA](#ask-04)，算一遍[融合投影](#ask-05)的参数，写出两条[外积梯度](#ask-06)。
+- **第 5–7 分钟**　讲清[覆盖范围](#ask-08)、[秩和缩放](#ask-10)、[为什么冻结仍要反传](#ask-13)。说出一个只改一项的实验。
+- **第 8–10 分钟**　手算[双重量化](#ask-15)，解释[实际选型](#ask-17)与[合并后验收](#ask-19)。最后拿[软提示](#ask-21)换个角度讲代价。
+
+### 试着自己讲一遍
+
+**30 秒。** 不用「降维」两个字，说清一条输入信号怎样改变多个输出。自查有没有把底座本身误说成低秩。
+
+**2 分钟。** 用一张 $4096\times4096$ 的矩阵，从形状讲到第一步梯度。说完把 B 改成随机、A 改成零，判断结论哪里翻转。
+
+**3 分钟。** 面试官给一张 24 GB 的卡和一批长订单。分别估算全参、LoRA、QLoRA 的常驻部分，解释哪一笔仍随序列增长，再说准备怎样测峰值。
+
+**5 分钟。** 复述购物项目的 284 条路径和 568 个张量。假设重载后的成功率下降，按底座、模板、挂载、精度和完整轨迹逐步隔离。最后说清哪些是项目记录，哪些只是下一轮想做的对照。
