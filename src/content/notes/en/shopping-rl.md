@@ -1,6 +1,6 @@
 ---
 title: When should a shopping agent walk away?
-description: Follow an over-budget order from tool-use demonstrations to four competing trajectories, then inspect the training logs to see which mistakes GRPO and GiGPO actually corrected.
+description: Starting from an over-budget order, follow Qwen3.5-2B through tool demonstrations, group comparisons, and step-level credit assignment—then read the training logs to see which mistakes GRPO and GiGPO actually fixed.
 date: 2026-12-29
 lang: en
 translationKey: shopping-rl
@@ -8,79 +8,69 @@ series: Large language models
 study: true
 ---
 
-One of the hardest things to teach a shopping agent was when to press **Back**.
+Of everything I tried to teach a shopping agent, pressing **Back** turned out to be the hardest.
 
-A shopper approved two air-conditioning compressors and set a limit of **1,340 yuan**. The agent opened the first listing and selected the requested variant. The price range finally resolved to a single number.
+In a real development-set trajectory, the shopper approved two air-conditioning compressors with a budget of **1,340 yuan**. The agent opened the first listing and selected the required variant, turning a vague price range into a definite quote: **1,480 yuan**.
 
-**1,480 yuan.**
+Both versions of the model took the exact same first three steps, then diverged on step four:
 
-Two versions of the model took exactly the same first three steps. They parted ways on the fourth.
-
-- **The supervised model** pressed *Buy now*. The order went through, 140 yuan over budget.
-- **The later V10 model** returned to the results, opened the other listing, selected the variant and saw 1,200 yuan. It bought that one on step seven.
+- **The supervised model** clicked *Buy now* and placed the order, overspending by 140 yuan.
+- **The later V10 model** returned to the search results, opened the second listing, selected the variant, saw 1,200 yuan, and purchased it on step seven.
 
 ![An open catalog, two price tags and a shopping basket balanced on a scale.](/images/notes/shopping-rl/cover-sketch.webp)
 
-*Fig. 1 Both episodes end in a purchase. The difference lies in the three actions between going back and selecting a new variant.*
+*Fig. 1 Looking only at the final step, both runs end in a purchase; the real difference sits in the three steps between backing out and selecting the alternative.*
 
-That was a real switch on the development set. For the arithmetic, let us use a smaller example.
+To keep the arithmetic readable below, let us substitute simpler numbers: suppose the shopper approves two baking molds, A and B, priced at **19 yuan** and **12 yuan** once their variants are selected. The budget is **15.50 yuan**, and we are currently looking at A's page.
 
-The shopper approves two baking molds, A and B. After selecting the right variants, their prices are **19 yuan** and **12 yuan**. You are looking at A. The budget is **15.50 yuan**.
-
-Would you give up before opening B?
+Before even opening B, walking away right away clearly makes no sense.
 
 <study-example kind="budget"></study-example>
 
-Keep those numbers in mind. We will use the same order to **learn actions from demonstrations, compare choices by their outcomes and trace credit back to a particular step**.
+Keep those three numbers in mind—they will carry us through three stages on the same order: **teaching actions from demonstrations, comparing choices by outcomes, and assigning credit back to a single step**.
 
-I use this note two ways. On a first pass I follow the order and try to guess the sign of each calculation. On a review pass I jump back from the ten-minute guide at the end and say my answer aloud before opening the solution.
+I read this note two ways: on a first pass I follow the order straight through and try to predict the sign of each expression; when reviewing, I jump back from the ten-minute checklist at the end and answer aloud before revealing each solution. Linked interview blocks adapt public collections (keeping their original company labels), unlinked ones are self-checks, and worked examples are kept distinct from measured project numbers.
 
-Linked interview questions adapt public interview reports and study collections. Company labels follow the source categories. The others are my own checks. Worked examples are distinguished from measured results.
+## 1 Letting the model shop
 
-## 1 Let the model shop
+### What the agent can see and do
 
-### What can it see?
+In this project, Qwen3.5-2B interacts with ShopSimulator v2.1: the user states the full request once, and the model and store alternate turns for up to 35 steps.
 
-In this project, Qwen3.5-2B interacts with ShopSimulator v2.1. The shopper gives the requirements once. After that, the model and the store take turns for up to 35 steps.
+The catalog holds 23,421 products. Multi-field BM25 retrieves up to 150 candidates and renders 20 per page, weighting titles at 3.0 and model numbers at 2.5—so exact string matches matter whenever a user names a specific model.
 
-The catalog has 23,421 products. Multi-field BM25 search retrieves up to 150 results, displaying 20 per page. Titles and model numbers carry weights of 3.0 and 2.5. An exact string match is valuable when the shopper names a particular model.
+The agent has **13 tools**, and a standard purchase typically chains four of them:
 
-The agent has **13 tools**. A typical purchase uses four of them in sequence.
+1. `search_products` retrieves candidates, though a listing like "From 12 yuan" is only a lower bound.
+2. `open_product` opens a detail page to verify whether the required variant exists.
+3. `select_option` chooses all required options, which is when `selected_price` finally reveals the real quote.
+4. `buy_now` submits the order and ends the episode with no undo.
 
-1. `search_products` finds candidates. “From 12 yuan” is only a lower bound.
-2. `open_product` opens a listing. Does it offer the variant the shopper wants?
-3. `select_option` fills in the required options. Read `selected_price` for the actual quote.
-4. `buy_now` submits the order and ends the episode. There is no second attempt.
+Returning to the previous page uses `prev_page` (whereas `back_to_search` resets to a blank search form). Additional tools paginate results, inspect descriptions, features, reviews, and attributes, or stop early with `finish_without_purchase`. Even `think` consumes a step, and only one tool call is allowed per turn.
 
-Which tool took us back at the start? On a product page, `prev_page` restores the search results. The similar-sounding `back_to_search` opens the search form, so the agent would have to search again.
+All of those steps are necessary because seeing "From 12 yuan" never tells you whether that price covers the full baking set or just a spare lid—the environment only reveals the true price after you pick a variant.
 
-Other tools turn pages and inspect descriptions, features, reviews and attributes. The agent can walk away with `finish_without_purchase`. Even `think` costs a step. Each turn allows one call.
+Formally, this is a **partially observable sequential decision problem**: every choice depends on what the agent has observed so far, and that choice determines what new information the environment reveals next.
 
-Why so many steps? The 12 yuan advertised price might buy the entire mold set, or it might buy only the lid. The store reveals more information after you select a variant.
+### Mapping out what the agent actually knows
 
-This is a **partially observable sequential decision problem**. Each choice depends on what the model has already seen, and its choice determines what it gets to see next.
+If a script could query the entire store database directly, the task would be trivial: filter out unauthorized variants and prices above budget, then pick any survivor.
 
-### Draw what the agent actually knows
-
-Give a program the store database and the solution looks almost trivial. Filter out unauthorized variants and prices above budget. Choose a survivor.
-
-Take the database away and give the agent a single page. It now has another decision to make. **Do I have enough evidence to act?**
+Take the database away and show only one store page at a time, and an extra layer appears: **do I already have enough evidence to decide?**
 
 ![The current A page is identical. One history contains B's quote. The other contains a selection without a price.](/images/notes/shopping-rl/en/belief-trajectory.svg)
 
-*Fig. 2 Lower the budget to 9.50 yuan. The top agent can stop. The bottom one must check. Section 8 turns this into a real experiment.*
+*Fig. 2 With the budget lowered to 9.50 yuan, the top history already justifies walking away, while the bottom one still needs a price check. Section 8 turns this into a formal diagnostic.*
 
-This is how I make sense of a **Markov decision process** (MDP). Start on the simulator's side.
+This is the easiest way to ground a **Markov decision process (MDP)** from the simulator's perspective:
 
-- The **state** $s_t$ contains what the next transition needs, such as the current page, selected variant, verified quotes and remaining steps.
-- The **action** $a_t$ is a tool call. The environment updates its state according to $P(s_{t+1}\mid s_t,a_t)$.
-- The **reward** $r_t$ evaluates a transition. Many intermediate steps receive nothing until the order ends.
+- The **state** $s_t$ captures everything needed for the next transition—current page, selected options, verified quotes so far, and remaining step budget.
+- The **action** $a_t$ is the tool call, updating the environment according to $P(s_{t+1}\mid s_t,a_t)$.
+- The **reward** $r_t$ scores a transition; here most intermediate steps receive zero until the order terminates.
 
-The Markov property says that given a sufficiently complete state and the action, predicting what happens next needs no earlier history. If scoring depends on previous price checks and our state forgets them, the definition is incomplete.
+The Markov property requires the state to be complete enough that predicting the next step needs no earlier history—if grading depends on whether a price was verified earlier and $s_t$ omits that fact, the state definition is missing information.
 
-Cross to the model's side. It receives an **observation** $o_t$, perhaps one page of products. Only part of the state is visible. This gives a **partially observable Markov decision process** (POMDP).
-
-Write the request and events so far as a history $h_t$. A policy assigns probabilities to the next action given that history.
+From the model's perspective, each step reveals only a partial **observation** $o_t$ (one rendered page), placing the task inside a **partially observable MDP (POMDP)**. Writing the request and past turns as history $h_t$, the policy defines a distribution over the next action:
 
 $$
 \begin{aligned}
@@ -89,125 +79,111 @@ a_t&\sim\pi_\theta(\,\cdot\mid h_t)
 \end{aligned}
 $$
 
-From a store reset to termination is an **episode**. Running the policy through it is a **rollout**. The record of observations, actions and rewards is a **trajectory** $\tau$. Four attempts at one task produce four trajectories.
+One run from store reset to termination is an **episode**, running the policy through it is a **rollout**, and the recorded sequence of observations, actions, and rewards is a **trajectory** $\tau$. Four attempts on the same task yield four trajectories.
 
 > **Interview 01** Can we save context by keeping only the latest page?
 >
-> Test a summary after listing the evidence needed for the decision. Keep authorized variants, budget, observed prices, current selections and failed operations in structured memory, each with its source.
+> Dropping earlier turns blindly loses critical state. Any compression experiment should start by listing the minimal evidence needed for optimal decisions—authorized variants, budget, verified prices, active selections, and prior failures—and storing them as structured memory with explicit provenance.
 >
-> Try the two histories in the figure. If compression gives them exactly the same input, a policy reading only that input cannot reliably separate them. Fix memory before training another model.
+> Test that compression against the two histories in Fig. 2: if both collapse to identical inputs, no policy reading only that summary can reliably separate them. Fix the state representation before spending compute on more training.
 
-### Who does the work in a tool call?
+### Who actually executes a tool call?
 
-The model can generate a tool name and arguments. An external executor sends the request, changes the store state and delivers the result. A crucial handoff happens when the model stops generating.
+The model only emits a tool name and JSON arguments; an external executor dispatches the request, mutates the store state, and appends the rendered page back into the conversation. The critical handoff happens when the model emits a stop token and yields control.
 
-A plan might be “verify A first, then check B.” Take an **action**, receive an **observation** and revise the plan. That is the intuition behind [ReAct](https://arxiv.org/abs/2210.03629), which interleaves reasoning and acting. The protocol here expects one call per turn without requiring a long written rationale.
+Forming a plan ("check A first, then inspect B"), taking an **action**, observing the **result**, and updating the plan is the core loop of [ReAct](https://arxiv.org/abs/2210.03629), though our protocol only asks for one valid tool call per turn without mandating long free-form rationales.
 
 > **Interview 02** How does ReAct differ from chain-of-thought reasoning? Does writing “I checked” count?
 >
-> Chain-of-thought (CoT) can work entirely from existing inputs. ReAct brings external actions and fresh observations into subsequent decisions. Function calling specifies how the model requests execution.
+> Chain-of-thought (CoT) reasons purely over existing context without touching the outside world, whereas ReAct interleaves external actions with fresh observations so later decisions condition on real feedback; function calling simply defines the structured call format.
 >
-> Look for the request, response and state change in the execution log. A price invented by the model is no external evidence. A deterministic workflow may be sufficient when the required steps are fixed.
+> To verify whether the agent actually checked a price, inspect the execution log for the request, response, and state change—a price hallucinated in assistant prose is not external evidence. When the step sequence is fixed in advance, a deterministic workflow is often better than an agent loop.
 >
 > [Adapted from Agent Interview Hub](https://github.com/Zchary1106/agent-interview-hub/blob/e5b92617455e5ecc105162a22a42796c3041162d/%E9%80%9A%E7%94%A8%E7%9F%A5%E8%AF%86/Agent%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5%E9%9D%A2%E8%AF%95%E9%A2%98-%E8%BF%9B%E9%98%B6%E7%AF%87.md#L8)
 
-### Who catches an illegal action?
+### Who blocks illegal actions?
 
-The model never receives the hidden target ID, answer or reward as part of a page. The renderer rejects observations containing private grading fields.
+On the observation side, the renderer strips target product IDs, ground-truth answers, and rewards, rejecting any payload that accidentally leaks grader-only fields.
 
-In the other direction, an Action Guard checks the proposed call. Does the tool exist? Are its arguments valid? Was that product actually listed on the previous page?
-
-Invent a product ID and the store stays put. The model receives an error and the available actions. Three consecutive rejections end the trajectory.
+On the action side, an Action Guard validates every proposed call: does the tool exist, do arguments match its schema, and did the target product ID actually appear on the preceding page? If the model invents an ID, the store remains unchanged and returns an error alongside valid actions; three consecutive rejections terminate the episode.
 
 ![A proposed tool call passes through the guard into the store. The lower row separates assistant actions from observations.](/images/notes/shopping-rl/en/agent-env-loop.svg)
 
-*Fig. 3 Follow the upper loop once, then read the strip below. Red spans come from the agent. Gray spans provide its context.*
+*Fig. 3 Top loop: tool validation and store execution. Bottom strip: red marks assistant-generated actions, gray marks environment observations.*
 
-A guard can reject an imaginary button. The 19 yuan product has a perfectly real *Buy now* button. Pressing it is a legal operation.
-
-**Who decides whether the agent spent the money well?**
+A guard can block nonexistent buttons, but the 19-yuan product has a completely real *Buy now* button, so clicking it is syntactically legal. Deciding whether that spend was justified falls to the grader.
 
 > **Interview 03** Why can valid JSON still fail at execution? Which demonstrations would you add?
 >
-> Parsing only checks syntax. Verify the tool name, required arguments and types, visible product IDs and whether this page permits the operation. A call that passes all those checks can still select the wrong variant.
+> JSON parsing only confirms syntax. Execution still has to verify that the tool exists, required arguments and types match, referenced product IDs came from visible results, and the current page allows the action—and even a fully valid call can still buy the wrong variant.
 >
-> Keep successful calls and recoverable errors, such as retrying an empty search with another keyword or completing missing options. Test authorization, budget and duplicate submissions separately for irreversible actions. Enforce permissions and idempotency in the executor in production.
+> Demonstrations should include both clean successes and recoverable errors (such as rewriting an empty search query or filling in missing options). For irreversible actions, test permissions, budgets, and duplicate submission separately, and enforce authorization and idempotency inside the executor in production.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1790)
 
 > **Interview 04** The agent keeps searching. How do you distinguish a reasoning error from a tool or executor failure?
 >
-> Find the first repetition and check its input. If results never entered the context, fix the executor. If arguments never changed, check whether the error offered an actionable alternative. If the model fabricated a page, inspect the tool-call stop boundary.
+> Jump to the first repeated search and inspect its exact input: if the previous tool output never entered context, fix the executor; if the arguments did not change, check whether the error message suggested actionable alternatives; if the model started fabricating store pages, inspect tool-call stop tokens.
 >
-> Limit steps, repeats and timeouts. Keep the last valid observation. The guard termination rate tells me how often a fallback intervened. A forced stop cannot count as a learned decision to walk away.
+> Always enforce step, repetition, and timeout caps while preserving the last valid observation. Guard termination rate tracks safety-net interventions—never count forced shutdowns as learned walk-aways.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1419)
 
-Back to the valid but unaffordable purchase. We need the judge to tell us what was wrong.
-
 ### Scoring an ordinary order
 
-On ordinary shopping tasks, [Reward v3](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/environments/ShopSimulator/shop_env/web_agent_site/engine/reward.py) grades the final outcome. Check category and budget first. A confirmed hard violation scores $-0.85$. When a required price cannot be verified, the result is flagged as unverifiable.
+For routine shopping tasks, [Reward v3](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/environments/ShopSimulator/shop_env/web_agent_site/engine/reward.py) grades the terminal outcome. Hard constraints—category and budget—come first: a confirmed violation scores $-0.85$, while an uncheckable required price flags the episode as unverifiable.
 
-Once the hard checks pass, the grader considers preferences. Brand, model, core functions and key options carry weights of 0.35, 0.25, 0.25 and 0.15. A dimension the shopper never requested stays out of the denominator.
-
-Let $I$ be the active requirements and $s_i$ the degree of match for item $i$. The total match score is
+Once hard constraints pass, soft preferences are scored with weights 0.35 (brand), 0.25 (model), 0.25 (core functions), and 0.15 (key options), omitting any attribute the shopper did not request from the denominator. Letting $I$ be the active requirements and $s_i$ the match on item $i$:
 
 $$
 S=\frac{\sum_{i\in I}w_i s_i}{\sum_{i\in I}w_i}
 $$
 
-Suppose the shopper asked only for brand and model. Getting the brand right and the model wrong gives $0.35/(0.35+0.25)\approx0.58$. Counting the two unrequested features as failures would give just 0.35.
+If the user requested only brand and model, matching brand while missing model gives $0.35/(0.35+0.25)\approx0.58$, rather than penalizing the two unmentioned fields down to 0.35. Evidence coverage $C$ uses the same weighted formula with each $s_i$ replaced by the verifiable fraction (which measures grader evidence, not how many pages the agent clicked).
 
-The grader computes evidence coverage $C$ in the same way, replacing each $s_i$ with the fraction it can verify. This measures the evidence available to the grader. Counting page visits would measure something else.
+- Full match with complete evidence: **1.00** for the target item, **0.55** for an equally valid substitute.
+- Partial match: $-0.30+0.55S$, capped at 0.25.
+- Justified exit after sufficient search: $-0.15$; premature exit: $-0.35$; loop termination: $-0.65$; step exhaustion: $-0.50$.
 
-- A fully supported match scores **1.00** for the target item and **0.55** for an equally suitable alternative.
-- A partial match earns $-0.30+0.55S$, capped at 0.25.
-- A justified stop after enough search earns $-0.15$. An early exit earns $-0.35$. Loops and exhausted step budgets earn $-0.65$ and $-0.50$ respectively.
-
-We will need a separate rule for buying, switching and walking away. Its most revealing difference is the score for buying nothing.
+Section 4 introduces a dedicated rule set for buying, switching, and walking away—and its sharpest departure is what walking away earns.
 
 > **Interview 05** Why not put price, brand and model into one weighted sum?
 >
-> If overspending costs 0.2 but matching brand and model earns 0.6, soft preferences can pay for breaking the budget. I first check explicit prohibitions and then rank feasible outcomes.
+> If exceeding the budget only subtracts 0.2 while matching brand and model adds 0.6, the policy can trade soft attributes to pay for breaking a hard constraint. Explicit prohibitions should act as hard gates first, with preferences ranking only compliant outcomes.
 >
-> Keep a separate result for unverifiable facts. A missing quote establishes neither affordability nor excess. Log the invalid fraction during training. Fix the evaluation denominator and failure rules so difficult orders stay in the report.
+> Always keep an explicit "unverifiable" branch as well: a missing quote proves neither affordability nor overspending. Track the invalid fraction during training and lock evaluation denominators so hard cases never quietly disappear from reports.
 >
 > [Adapted from interview reports · JD.com](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1682)
 
-## 2 Learn to place an order
+## 2 Learning to place an order
 
-### Where a good demonstration comes from
+### Where clean demonstrations come from
 
-Starting with trial and error has a practical difficulty. The model must string together several legal calls before it even sees an order worth learning from.
+Running trial-and-error RL from scratch hits a cold-start wall: the base model must chain multiple legal tool calls before it even produces a single scorable order.
 
-I began with **supervised fine-tuning**, or SFT. A stronger teacher operates in the same store. Successful trajectories become demonstrations.
+We therefore start with **supervised fine-tuning (SFT)**, letting a stronger teacher navigate the store and keeping trajectories that pass strict verification.
 
-In the [early collection](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/data-collection.md), DeepSeek-V4-Flash generated 2,498 trajectories. Of those, 1,026 passed strict acceptance. The frozen subset contained 800 training examples and 200 validation examples.
+In the [early collection](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/data-collection.md), DeepSeek-V4-Flash ran 2,498 trajectories, of which 1,026 passed strict acceptance, yielding a frozen split of 800 training and 200 validation examples. The later [curriculum run](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) used a separate 1,192-example manifest (1,073 train / 119 dev) across three cumulative stages—256, 799, and 1,073 examples—progressing from tool syntax to constraints to longer trajectories. Because these manifests belong to different runs, always check which version a count refers to.
 
-The later [curriculum](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) used another manifest with 1,192 examples, including 1,073 for training and 119 for development. Its three cumulative stages used 256, 799 and 1,073 training examples to teach the protocol, constraints and longer paths.
+### What actually transfers from teacher to student
 
-These counts belong to different experiments. When a number looks unfamiliar, check which manifest the run used.
+Having a student imitate the teacher's action on each observed page is **behavior cloning (BC)**—or, viewed as distillation, sequence-level distillation over generated tool trajectories rather than token-by-token matching of the teacher's full vocabulary logits.
 
-### What passed from teacher to student?
-
-A teacher navigates the store and a student imitates the actions on each page. This is **behavior cloning** (BC). Keeping the generated action sequences and corresponding observations is also a kind of sequence-level distillation. We never fitted the teacher's entire vocabulary distribution here.
-
-Even a successful path can contain lucky detours. I inspect whether the item satisfies the request, whether the next action uses the tool's response, and whether the teacher's last move would still make sense across the budget boundary.
+Even passing trajectories can contain lucky detours, so I audit three things: whether the purchased item truly satisfies every constraint, whether each action causally follows the prior tool response, and whether the final action would still make sense if the price crossed the budget line.
 
 > **Interview 06** If students learn successful trajectories, should all failed ones be discarded?
 >
-> Imitating a mistaken purchase would teach the mistake. Keep the history before failure and ask a teacher to demonstrate recovery. Pair the same prefix with a better response for preference learning. Keep the failure itself as a regression test.
+> Blindly imitating an over-budget purchase would teach the wrong action, yet failed trajectories remain valuable: you can keep the prefix right before the mistake and ask a teacher to demonstrate recovery, pair the same prefix with a better continuation for preference learning, or keep the original failure as a regression test.
 >
-> Repeatedly letting students visit states and asking an expert to label those actual states approaches the idea behind [DAgger](https://arxiv.org/abs/1011.0686). The fixed teacher data and the later 144 mixed examples did not implement that full procedure.
+> Repeatedly rolling out the current student and asking an expert to label the states it actually visits moves toward [DAgger](https://arxiv.org/abs/1011.0686); note that our fixed teacher set and the later 144 mixed examples did not run full iterative DAgger.
 
-A detail about the curriculum is easy to get wrong in an interview. The three lists contain 256, 799 and 1,073 examples. With one pass per stage, the first 256 are seen three times. The last 274 are seen once. Calling this 2,128 distinct examples would turn repeated exposure into new data.
+One easy slip when describing the three-stage curriculum: 256, 799, and 1,073 are cumulative subsets. At one epoch per stage, the earliest 256 examples are seen three times and the last 274 once—summing them into "2,128 unique examples" would double-count repeated exposures.
 
-### What to read and what to imitate
+### What goes into the context versus the loss
 
-One search returns as many as twenty products. Add repeated searches, option selections and page changes and a trajectory can span ten thousand tokens. The assistant's own contribution may be a handful of short calls.
+A single search returns up to twenty listings, so a full episode easily stretches past ten thousand tokens even though the assistant's own calls are short.
 
-Training keeps the entire conversation but sets labels outside the assistant actions to `-100`. The trick is finding exactly where each assistant turn begins. Here is a simplified version of the [dataset code](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/training/sft/dataset.py).
+We keep the entire dialogue in `input_ids` and mask every non-assistant token to `-100` in `labels`. Finding the exact start of each assistant turn matters—here is the core logic from the [dataset loader](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/training/sft/dataset.py):
 
 ```python
 labels = [-100] * len(input_ids)
@@ -222,84 +198,74 @@ for i in supervised_turns:
     labels[lo:hi] = input_ids[lo:hi]
 ```
 
-Why not tokenize each message separately and add the lengths? The chat template inserts role and end markers. A boundary can also change the tokenization. Checking the rendered prefix against the full sequence catches a misplaced target.
+Tokenizing each turn in isolation and summing lengths breaks easily because chat templates inject role markers and boundary merges can shift BPE splits; matching rendered prefixes directly against the full token sequence avoids accidentally supervising the tail of a store page.
 
-This training setup rejects examples longer than 24,576 tokens. Cutting off the tail can remove the very decision to buy or walk away.
+Demonstrations exceeding this run's 24,576-token cap are filtered out whole rather than truncated, because truncating the tail usually slices off the final buy-or-stop decision.
 
-The model uses [LoRA](/en/notes/lora/) with rank 16 and alpha 32. The SFT update is merged into the base. A fresh adapter starts the online phase.
+The adapter uses [LoRA](/en/notes/lora/) ($r=16, \alpha=32$). Once SFT finishes, its weights are merged back into the base model, and a fresh LoRA adapter starts the online RL phase.
 
 > **Interview 07** Why merge one LoRA adapter into the base and attach a fresh one for RL?
 >
-> It makes the existing protocol and shopping habits a clear starting point, isolates the RL change and simplifies rollback or comparison with a frozen reference. Continuing the old adapter is an alternative experiment with its own optimizer state and capacity choices.
+> Merging locks the learned protocol and baseline shopping skills into a clean reference checkpoint, making the RL delta easy to isolate, roll back, or compare against the frozen SFT reference. Continuing training on the original adapter is a valid alternative, with different optimizer-state and rank-capacity trade-offs.
 >
-> Compare fixed prefixes before and after merging, then check whether the new branch starts from the same distribution. Otherwise the starting point may drift before any algorithm comparison begins.
+> Before starting RL, compare outputs on fixed prefixes before and after merging, and confirm that the freshly attached zero-initialized adapter starts from the exact same distribution so the baseline cannot silently drift.
 
-### A side effect of seeing only completed purchases
+### The hidden cost of training only on completed purchases
 
-On the [upstream historical evaluation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/experiments/comparison.md), the base model had no strict successes in 200 tasks. LoRA SFT achieved **121/200**. Guard rejections fell from 752 to 52.
+On the [upstream 200-task historical evaluation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/experiments/comparison.md), the base model scored 0 strict successes while LoRA SFT jumped to **121/200**, cutting guard rejections from 752 down to 52.
 
-It was tempting to conclude that the model could shop. I tried a much smaller intervention.
+A tiny counterfactual check, however, exposed a flaw: holding a completed checkout history fixed and lowering only the user's budget until the displayed item became unaffordable, the ordinary SFT model still clicked *Buy now* on both sides in **18 of 20 pairs**.
 
-Keep a completed checkout history intact and lower just the budget in the instruction until the current item is unaffordable. In **18 of 20 pairs**, the ordinary SFT model bought the item on both sides of the boundary.
-
-I call this **purchase inertia**. The test held the prefix fixed. It cannot tell us the violation rate on unrestricted shopping tasks.
-
-During training a teacher supplies the correct prefix for the second step. In deployment a wrong first move can change every page that follows. This is [exposure bias](/en/notes/full-fine-tuning/#ask-04) in a tool environment.
+I call this **purchase inertia** (measured on fixed-prefix probes, not unrestricted shopping violation rates). Because training always fed ground-truth teacher prefixes, one wrong step online lands the model on unfamiliar pages—[exposure bias](/en/notes/full-fine-tuning/#ask-04) showing up directly inside a tool loop.
 
 > **Interview 08** How do you know when to move from SFT to online RL?
 >
-> First get most trajectories to make legal calls and reach a scorable terminal state. Then see whether repeated attempts at the same task can produce different outcomes. Finally verify that the judge can distinguish them.
+> Rather than chasing a universal success threshold, check three readiness signals: most rollouts issue legal tool calls and reach a scorable terminal state, repeated rollouts on the same task produce meaningful variance in outcomes, and the grader reliably separates good runs from bad ones.
 >
-> If most failures are syntax errors, add demonstrations. If almost every attempt succeeds, choose more discriminating tasks. A group containing successful switches and verified overspending gives a useful comparison. There is no universal success threshold.
+> If rollouts are still failing on syntax, collect more SFT demonstrations; if every rollout already passes, pick harder tasks. A group containing both verified switches and confirmed overspends gives RL real signal to work with.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1398)
 
-### Add 144 examples of buying, switching and stopping
+### Adding 144 mixed examples for switching and walking away
 
-I mixed 72 ordinary replays with 72 recovery demonstrations. Recovery means finding another approved offer when the current one fails, or walking away if neither fits.
+Next, I mixed 72 ordinary replays with 72 budget-recovery demonstrations (backing out when an item exceeds budget to check an alternative or walk away). Keeping the data and order identical, I compared two supervision masks on the recovery set:
 
-I kept the data and order fixed and changed which positions in the recovery demonstrations contributed to the loss.
+- **Decision points only**: 29/36 on checkout recovery, 16/24 on old tasks.
+- **All assistant turns**: 26/36 on checkout recovery, 19/24 preserved on old tasks.
 
-- **Decision points only.** The model passed 29/36 checkout tasks and 16/24 old tasks.
-- **All assistant turns.** It passed 26/36 checkout tasks and retained 19/24 old tasks.
+To protect prior skills, I chose the second checkpoint for online training. Under the subsequently frozen ChatV5 protocol it scored 27/36 at checkout (the extra point reflects the protocol change, not additional training).
 
-I chose the second model for online training. Under the subsequently frozen ChatV5 evaluation it scored 27/36 at checkout. The extra success appeared when the evaluation changed and cannot be credited to training.
+On the held-out Blind-60 benchmark, this mixed SFT checkpoint solved 47/60 from the homepage and 49/60 from checkout, yet still committed **eight over-budget purchases from each starting point**. Demonstrations show one ideal path; to handle its own detours, the agent needs to learn from rollouts it actually generates.
 
-On the independent Blind-60 set, mixed SFT passed 47 tasks from the homepage and 49 from checkout. It still made **eight over-budget purchases at each starting point**.
-
-A teacher can show the right route. A single wrong turn can put the model on a page the teacher never demonstrated. How can it learn from the paths it actually takes?
-
-## 3 Try the same order four times
+## 3 Trying the same order four times
 
 ![Four paths fan out from the same point, and one brings back a parcel within the budget.](/images/notes/shopping-rl/exploration-sketch.webp)
 
-*Fig. 4 Start from the same task. The current model generates its own calls and gets a score at the end of each path.*
+*Fig. 4 From the same starting prompt, the current policy generates four independent trajectories and grades each at termination.*
 
-The model choosing actions is the policy. What it learns today changes the pages it will visit tomorrow.
+During online RL, the acting model is the **policy**—what it updates today changes which pages it encounters tomorrow.
 
-A common PPO setup also trains a value estimator, the critic, to predict the return from here. When the real result comes in, the prediction gives us a baseline for deciding whether the outcome was good or bad.
+Standard PPO pairs the policy with a learned value estimator (the **critic**) to predict expected return from each state and judge whether an outcome beat expectations. [GRPO](https://arxiv.org/abs/2402.03300) replaces the critic with a group baseline: run the current policy on the same prompt several times and compare peers against the group average, trading extra rollout compute to avoid training and storing a separate critic network.
 
-[GRPO](https://arxiv.org/abs/2402.03300) uses a different baseline. Give the current policy the same question several times and compare the outcomes. We spend more on sampling and save the cost of training a separate critic.
+### How a scalar reward produces parameter gradients
 
-### How can a reward reach a weight?
+This is the step that trips up many readers: store search, page navigation, and price comparisons are non-differentiable discrete operations returning a single terminal score, so where does a gradient come from?
 
-This was the step I kept missing in reinforcement learning. The store does searches, branches and price comparisons. It returns one number. How can a discrete purchase produce a gradient?
-
-Start by bringing later rewards back to the present. Let $T$ count steps in the episode and $\gamma$ be the discount factor. The **return** from step $t$ is
+Start by discounting future rewards back to step $t$ across an episode of length $T$ with factor $\gamma$:
 
 $$
 G_t=\sum_{k=t}^{T-1}\gamma^{k-t} r_k
 $$
 
-Suppose checking the price earns 0 now and buying correctly earns 1 on the next step. Set $\gamma=0.9$. The return is 0.9 now and 1 at that next step. This is a teaching value. Section 6 uses the project's actual step discount.
+If checking a price yields 0 now and buying the right item yields 1 next step, $\gamma=0.9$ gives return 0.9 now and 1 on the next step (using 0.9 for illustration; Section 6 uses the project's actual step discount).
 
-Training aims to maximize expected return. For the derivation write the whole return as $R(\tau)$ and the probability of a trajectory as $p_\theta(\tau)$.
+Writing total trajectory return as $R(\tau)$ and trajectory probability as $p_\theta(\tau)$, the objective is expected return:
 
 $$
 J(\theta)=\sum_\tau p_\theta(\tau)R(\tau)
 $$
 
-Differentiate the probability using $\nabla p=p\nabla\log p$. If store dynamics do not depend on the policy parameters, their terms in the log probability have zero derivative. That leaves the model's choices.
+Differentiating via the log-derivative identity $\nabla p=p\nabla\log p$, every environment transition term drops out because store mechanics do not depend on $\theta$, leaving only the policy's own action probabilities:
 
 $$
 \begin{aligned}
@@ -308,144 +274,130 @@ g_t&=\nabla\log\pi_\theta(a_t\mid h_t)\\
 \end{aligned}
 $$
 
-Here $g_t$ is the gradient of one chosen action’s log probability. This is the basic idea of [REINFORCE](https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html). Reward tells me how much to encourage a choice. The differentiable part is the probability the model gave its own action at the time.
-
-A language model produces a tool call as a sequence of tokens. Its log probability is the sum of their conditional log probabilities. This is how a single order can send a signal to many tokens.
+That is the core of [REINFORCE](https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html): the reward does not need to be differentiable because it only weights the log-probability gradient of the chosen action. Since each tool call is a sequence of tokens whose log probability is the sum of its per-token conditional log probabilities, one terminal score flows straight back to every assistant token.
 
 > **Interview 09** Does imitating high-scoring rollouts amount to reinforcement learning with verifiable rewards?
 >
-> Filtering for success and imitating the survivors is rejection sampling fine-tuning (RFT). It usually raises the likelihood of selected demonstrations. Reinforcement learning with verifiable rewards (RLVR) can sample the current policy, keep failures and use negative relative advantages to discourage choices.
+> No. Filtering for high-scoring rollouts and running SFT on the survivors is rejection sampling fine-tuning (RFT), which only raises the likelihood of selected successes. Reinforcement learning with verifiable rewards (RLVR) samples online from the current policy, keeps failures, and applies negative relative advantages to actively suppress bad choices.
 >
-> The same deterministic judge can supply both. Ask who produced the data, which attempts enter the loss and whether a trajectory's weight can be negative.
+> Both can share the exact same deterministic verifier; the difference lies in who generated the data, which rollouts enter the loss, and whether trajectory weights can be negative.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1397)
 
-### Guess first, then ask how much better the outcome was
+### Measuring how much better than expected an outcome is
 
-A score of 0.6 is disappointing on an easy order. On a task where the agent used to find no candidates, it might be a breakthrough.
+Earning 0.6 is a setback on a routine order, yet a major win on a task where the agent previously found zero candidates.
 
-The **value function** $V^\pi(h)$ asks for the expected return from this history under the policy. The **action value** $Q^\pi(h,a)$ fixes the first action to $a$, then returns control to the policy. Subtract them to get the advantage function.
+The **value function** $V^\pi(h)$ gives expected return from history $h$ under $\pi$, while the **action-value function** $Q^\pi(h,a)$ forces action $a$ first and follows $\pi$ thereafter. Their difference is the **advantage**:
 
 $$
 A^\pi(h,a)=Q^\pi(h,a)-V^\pi(h)
 $$
 
-Suppose this page is usually worth 0.2 and going back first is worth 0.7. Back has an advantage of 0.5. We rarely know either expectation exactly. We need estimators.
+If staying on the current page averages 0.2 while going back first averages 0.7, *Back* has an advantage of 0.5. Because true expectations are unknown, practical algorithms rely on advantage estimators.
 
 > **Interview 10** Why doesn't subtracting a baseline erase the direction we need?
 >
-> Fix the history and a baseline $b(h)$ independent of the sampled action. Average over actions under the policy. Then $\sum_a\pi(a\mid h)\nabla\log\pi(a\mid h)=\nabla\sum_a\pi(a\mid h)=0$. Multiplication by a constant $b(h)$ preserves that zero.
+> For any fixed history $h$ and action-independent baseline $b(h)$, taking the expectation over $\pi$ gives $\sum_a\pi(a\mid h)\nabla\log\pi(a\mid h)=\nabla\sum_a\pi(a\mid h)=\nabla 1=0$, so multiplying by $b(h)$ still contributes zero bias to the expected gradient.
 >
-> A good baseline can reduce sampling variance. Here we treat the baseline as constant for the policy gradient. Including the current example in its own group mean needs one more calculation below.
+> Subtracting a good baseline substantially reduces sampling variance. That unbiasedness assumes $b(h)$ is independent of the sampled action and held constant during differentiation; when a group mean includes the sample itself, we account for that separately below.
 
-### What does PPO buy with the extra computation?
+### What PPO buys with a critic
 
-The policy that acts is the **actor**. The **critic** predicts value using observed returns or bootstrapped regression targets. Imagine someone updating an estimate of whether we can still complete this order after every click.
+In actor–critic training, the **actor** chooses actions while the **critic** predicts expected return at every turn, trained against observed returns or bootstrapped targets.
 
 ![An initial value of 0.2 rises to 0.6 after B is found. Success earns 1. Two temporal differences contribute to the first advantage.](/images/notes/shopping-rl/en/temporal-difference.svg)
 
-*Fig. 5 Cover the bottom line. Terminal value is zero because the final point was already awarded on entry.*
+*Fig. 5 Terminal state value is zero because the final +1 reward is already booked on the transition into termination.*
 
-The first step paid nothing but led to a better position. Add the immediate reward to the discounted next estimate and subtract the current one. This difference is the **temporal-difference error**.
+Even when step one earns zero immediate reward, reaching a better state produces a positive **temporal-difference (TD) error**:
 
 $$
 \delta_t=r_t+\gamma V(h_{t+1})-V(h_t)
 $$
 
-The two surprises are $0+0.9\times0.6-0.2=0.34$ and $1-0.6=0.4$. How far back should the later one travel?
-
-[Generalized advantage estimation](https://arxiv.org/abs/1506.02438) (GAE) uses $\lambda$ to regulate how much of each later error comes back. One reverse scan suffices.
+In Fig. 5, the two TD errors are $0+0.9\times0.6-0.2=0.34$ and $1-0.6=0.4$. [Generalized advantage estimation (GAE)](https://arxiv.org/abs/1506.02438) blends future TD errors backward with factor $\lambda$:
 
 $$
 \widehat A_t=\delta_t+\gamma\lambda\widehat A_{t+1}
 $$
 
-At $\lambda=0.8$ the first estimate is $0.34+0.9\times0.8\times0.4=0.628$. At zero it sees only the immediate 0.34. At one, with a complete terminal episode, it becomes $0.9-0.2=0.7$, the observed return minus initial value.
+With $\lambda=0.8$, step one gets $0.34+0.9\times0.8\times0.4=0.628$. Setting $\lambda=0$ keeps only the single-step TD error (0.34), while $\lambda=1$ on a complete episode recovers the Monte Carlo residual $0.9-0.2=0.7$.
 
 > **Interview 11** How is the PPO critic trained? Where does the bias–variance trade-off appear?
 >
-> A common target is old value plus a detached GAE estimate. Fit it by squared error, sometimes with value clipping. The first target above would be $0.2+0.628=0.828$.
+> Typically the critic minimizes squared error against a detached return target formed by adding the old value prediction to the GAE estimate (here $0.2+0.628=0.828$), sometimes with value clipping.
 >
-> One-step bootstrapping is sensitive to inaccurate value estimates. Longer returns absorb randomness from subsequent sampling. A true terminal state has zero continuation value. An external time cutoff may still require bootstrapping, depending on the task definition.
+> Lower $\lambda$ relies more on single-step bootstrapping—lower variance, higher sensitivity to critic bias—whereas higher $\lambda$ trusts full episode returns, reducing bias at the cost of higher sampling variance. Also distinguish true terminal states (zero continuation value) from external step limits, which may still warrant bootstrapping depending on task design.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1394)
 
 > **Interview 12** What does GRPO save? How could four trajectories be cheaper than one?
 >
-> It removes the separate critic training and state. Environment execution, policy sampling, old log probabilities, a possible reference and backward passes remain. Four long interactions can easily cost more than one.
+> GRPO eliminates the memory and optimization overhead of training a separate critic model, while environment execution, rollout generation, old log probabilities, any reference model, and backward passes all remain—so four long tool-use rollouts can easily cost more compute than one.
 >
-> PPO can learn values across many tasks and evaluate different points in a trajectory. GRPO finds a reference among other attempts on this task. If every attempt scores the same, that comparison loses its signal.
+> Their baselines differ too: PPO's critic generalizes across tasks to value intermediate states along a single rollout, whereas GRPO relies strictly on peer rollouts of the same prompt and loses all relative signal whenever every peer scores identically.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L292)
 
-Take away the value estimator. With only four receipts, can I still work out which choices deserve encouragement?
+Now remove the critic and see how GRPO extracts advantages from four independent receipts alone.
 
-### 3.1 From rewards to advantages
+### 3.1 From four rewards to group advantages
 
-Return to the molds and the 15.50 yuan budget. Give the same model four attempts, reset the store each time and let it sample different actions.
-
-These are illustrative paths scored under the recovery rules. Section 4 explains the values assigned to the different endings.
+Returning to the 15.50-yuan mold task, reset the store four times and let the current policy sample four trajectories (using the recovery reward scale detailed in Section 4):
 
 ![Four paths under one budget score 1, minus 0.5, minus 0.7 and minus 1. The mean is minus 0.3 and the switch has advantage 1.3.](/images/notes/shopping-rl/en/grpo-group-advantage.svg)
 
-*Fig. 6 Rewards are on the left. Advantages are on the right. Zero on the right corresponds to the average reward on the left.*
+*Fig. 6 Terminal rewards on the left, mean-centered advantages on the right; the zero line on the right corresponds to the group mean on the left.*
 
-**Average the rewards.** Verifying and buying B earns 1. Giving up while B is affordable earns $-0.5$. A loop earns $-0.7$. Buying A over budget earns $-1$.
+First compute the group mean across switching to B ($+1$), giving up despite B being affordable ($-0.5$), looping ($-0.7$), and buying A over budget ($-1$):
 
 $$
 \bar r=\frac{1-0.5-0.7-1}{4}=-0.30
 $$
 
-**How far above or below average was each path?** That difference is the advantage.
+Subtracting $\bar r$ gives each trajectory's relative advantage:
 
 $$
 A_i=r_i-\bar r
 $$
 
-Switching to B gives $1-(-0.30)=1.30$. Buying A gives $-1-(-0.30)=-0.70$. The other two advantages are $-0.20$ and $-0.40$.
+Switching to B gets $1-(-0.30)=1.30$, overspending on A gets $-1-(-0.30)=-0.70$, and the remaining two get $-0.20$ and $-0.40$. The four values sum identically to zero—a quick check against sign errors.
 
-The four advantages should sum to zero. That is a quick way to catch a sign error.
+> Watch for a subtle trap: if three attempts overspend ($-1$) and one walks away unnecessarily ($-0.5$), that incorrect walk-away still receives a positive advantage of $+0.375$. **Doing better than peers does not make an action right.**
 
-> Suppose three attempts overspend and one gives up incorrectly. The reward for giving up is still $-0.5$, but its advantage is now $+0.375$. **A relatively good action can still be wrong.**
+Standard GRPO also divides by the group standard deviation, whereas our [project config](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo.yaml) disables that normalization so a 0.05 gap and a 1.00 gap do not get rescaled to identical gradient strength. [Dr. GRPO](https://arxiv.org/abs/2503.20783) similarly analyzes biases from group standard deviation and length normalization; here we adopt the unnormalized group difference while keeping our own loss reduction.
 
-The original GRPO formulation also divides by the group standard deviation. The [project configuration](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo.yaml) disables that step. A gap of 0.05 and one of 1.00 can then produce different strengths of signal even if the rankings are identical.
+### Why some implementations still divide by standard deviation
 
-[Dr. GRPO](https://arxiv.org/abs/2503.20783) also discusses a bias related to response length. This implementation adopts the change to group scaling and keeps its own loss aggregation.
+Taking the root mean square of the four advantages above gives a population standard deviation near 0.771, lifting the switch advantage from 1.30 to roughly 1.69 (check whether an implementation uses population or sample deviation and where $\epsilon$ sits).
 
-### Why does some code divide by a standard deviation too?
-
-Square the four advantages, average them and take the square root. The population standard deviation is about 0.771. Standardization changes the switch advantage from 1.30 to about 1.69. Check whether real code uses a population or sample deviation and where it adds the stabilizer $\epsilon$.
-
-Shrink reward gaps by a factor of one hundred. Centering alone shrinks gradient weights proportionally. Divide by the standard deviation as well and the relative weights barely change, ignoring a small stabilizer.
-
-Some fine distinctions are worth emphasizing. Others are just noise in the judge. Disabling normalization preserves scale and asks the reward designer to defend why one error should cost more than another.
+Shrink all reward differences by $100\times$: plain centering shrinks gradient weights by $100\times$, whereas dividing by standard deviation keeps relative weights nearly unchanged (ignoring $\epsilon$). When small margins are genuine signal, standardization helps; when they are grader noise, it amplifies noise. Dropping standardization preserves absolute scale and forces the reward designer to justify why one mistake costs more than another.
 
 > **Interview 13** The group mean includes the current attempt. Is that the same as using the other three as a baseline?
 >
-> Write the mean of the remaining $G-1$ samples as $\bar r_{-i}$. Expansion gives $r_i-\bar r=(G-1)(r_i-\bar r_{-i})/G$. In a group of four, the centered advantage is three quarters of the leave-one-out advantage.
+> Writing the mean of the other $G-1$ attempts as $\bar r_{-i}$, algebra gives $r_i-\bar r=\frac{G-1}{G}(r_i-\bar r_{-i})$. With $G=4$, centering around the full group mean equals exactly $3/4$ of the leave-one-out advantage.
 >
-> With independent attempts at one task and mean centering alone, these differ by a constant scale. Standardization, group filtering and different reductions can change the training comparison.
+> Under independent rollouts and plain mean centering, the two differ only by a constant scale; once standard-deviation scaling, group filtering, and custom loss reductions enter, they are no longer strictly equivalent.
 
 > **Interview 14** Would increasing the group size from 4 to 16 always speed up learning?
 >
-> Suppose independent attempts have binary rewards and a success probability $p$. A group contains both outcomes with probability $1-p^G-(1-p)^G$. At $p=0.1$ that is about 34.4% for four attempts and 81.5% for sixteen.
+> Not necessarily. With independent binary-reward attempts at success rate $p$, a group sees both outcomes with probability $1-p^G-(1-p)^G$: at $p=0.1$, that rises from 34.4% ($G=4$) to 81.5% ($G=16$).
 >
-> Each task now consumes four times as many trajectories. Under a fixed budget we cover fewer distinct tasks. Multiple reward levels, correlated decoding paths and shared tool failures also change the estimate.
+> At the same time, every prompt consumes four times as many rollouts, cutting prompt diversity under a fixed rollout budget—and multi-level rewards, correlated decoding paths, and shared tool bugs shift the real trade-off further.
 
-### 3.2 How an advantage changes a choice
+### 3.2 How advantage updates the next choice
 
-Consider a token in the *Back* call on the successful path. When the old policy sampled it, its probability was 0.20. During optimization the current policy assigns it 0.30.
-
-Call the shared history $h$ and the token $a$. The probability ratio is
+Take one token inside the *Back* call on the winning path: suppose the old sampling policy gave it probability 0.20, while the current policy being updated assigns 0.30. Denoting history by $h$ and token by $a$, the probability ratio is:
 
 $$
 \rho=\frac{\pi_\theta(a\mid h)}{\pi_{\rm old}(a\mid h)}
 =\frac{0.30}{0.20}=1.5
 $$
 
-Positive advantage favors making it more common. Once its probability has increased by 50%, should the objective keep encouraging the increase at the same rate?
+A positive advantage encourages raising this probability, but once it has already jumped 50%, pushing harder risks destabilizing the policy.
 
-The project uses [PPO clipping](https://arxiv.org/abs/1707.06347). Clip the ratio to the interval from 0.8 to 1.2 and take the smaller of two gains.
+Following [PPO clipping](https://arxiv.org/abs/1707.06347), we clamp $\rho$ to $[0.8, 1.2]$ and take the conservative minimum:
 
 $$
 \begin{aligned}
@@ -454,89 +406,77 @@ J &= \min(\rho A,\;cA)
 \end{aligned}
 $$
 
-For $A=1.30$, the two numbers are 1.95 and 1.56. Only **1.56** counts. Pushing the probability even higher buys no extra gain from this term.
-
-Try a negative advantage of $A=-0.70$. The two numbers become $-1.05$ and $-0.84$. The minimum is **$-1.05$**. The objective still penalizes a bad action becoming more likely.
-
-The sign matters. Clipping limits what the objective rewards. It does not enforce a hard bound on the model's actual probabilities.
+At $A=1.30$, $\rho A=1.95$ and $cA=1.56$, so the minimum keeps **1.56** and the gradient flattens out. With negative advantage $A=-0.70$ at the same $\rho=1.5$, the terms become $-1.05$ and $-0.84$, keeping **$-1.05$**—so making a bad action more likely is still penalized. Clipping caps extra reward along the favorable direction rather than hard-clamping actual probabilities.
 
 ![For a positive advantage the PPO objective flattens above 1.2. For a negative advantage it flattens below 0.8.](/images/notes/shopping-rl/en/clip-profile.svg)
 
-*Fig. 7 Start at 1 on the horizontal axis. A good action wants to go right and a bad action wants to go left. The plateau lies in the favorable direction.*
+*Fig. 7 Starting from $\rho=1$, positive advantages push right and negative advantages push left; the clipped plateau always appears on the favorable side.*
 
-**Try the easy sign mistake.** Suppose a bad action falls from 0.20 to 0.10, giving $\rho=0.5$. The terms are $-0.35$ and $-0.56$. The lower one is $-0.56$. There is no further gain from suppressing it even more.
+Check the reverse case as well: if a bad action drops from 0.20 to 0.10 ($\rho=0.5$), the terms are $-0.35$ and $-0.56$, leaving $-0.56$ on the plateau so the objective stops pushing it down further.
 
-The ratio has a reason to exist. Data came from the old policy but we are interested in a new one. At a fixed history, if the old distribution covers the new one, **importance sampling** can correct for the action distribution.
+Mathematically, $\rho$ comes from **importance sampling**: correcting expectations sampled under $\pi_{\rm old}$ to evaluate $\pi_\theta$ at a fixed history when $\pi_{\rm old}$ covers $\pi_\theta$'s support:
 
 $$
 \mathbb E_{a\sim\pi_{\rm old}}[\rho f(a)]
 =\sum_a\pi_\theta(a\mid h)f(a)
 $$
 
-Expand the left-hand side and the old probability cancels the denominator. A changed model can also visit different pages. A token ratio compares distributions for the history we already have. PPO deliberately clips some gains as well. It optimizes a surrogate.
+Because updating the policy also changes which store pages get visited, per-token ratios only compare distributions conditioned on already-collected histories—and together with clipping, PPO optimizes a conservative surrogate objective.
 
 > **Interview 15** Are PPO and GRPO on-policy or off-policy? Why not keep reusing old episodes?
 >
-> Typical runs collect recent data, make limited updates, then collect again. They are generally described as on-policy or approximately on-policy. A denominator from the old policy and a few passes through the data do not justify indefinite replay.
+> Standard runs collect fresh rollouts from a recent policy, take a handful of small updates, and discard the batch—making them on-policy or near on-policy. Importance ratios allow a few safe update passes, not indefinite replay of stale trajectories.
 >
-> As policies diverge, ratios become extreme and the pages visited may change. Multiplying ratios along an entire trajectory can also give high variance. Check policy versions, ratios, the clipping fraction and the lag between collection and learning.
+> As policies drift apart, ratios become extreme, state visitation shifts, and trajectory-level ratio products suffer exploding variance. Monitor policy versions, ratio distributions, clip fractions, and collection-to-update staleness continuously.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1394)
 
-### 3.3 Do prices count as actions?
+### 3.3 Do store responses count as actions?
 
-The model emits `prev_page`. The store returns JSON for twenty products. Both enter the context, but the policy chose only the first.
-
-Collect all assistant-generated token positions in a set $M$. This turns a long expression with masks and nested sums into a short one.
+The model outputs `prev_page` and the store replies with JSON for twenty items. Both enter context, yet only the model's tokens are policy choices. Letting $M$ denote all assistant-generated token positions:
 
 $$
 \mathcal L_{\rm policy}
 =-\frac{1}{|M|}\sum_{t\in M} J_t
 $$
 
-The minus sign makes maximizing the gain a loss-minimization problem. The implementation sets `response_mask` to 1 for assistant tokens and 0 for pages and error messages. Those pages still influence later choices.
+In code, `response_mask` is 1 on assistant tokens and 0 on store observations and error strings; observations still condition later decisions without receiving policy updates themselves.
 
-The recovery run also adds a KL penalty with coefficient 0.01 to discourage drifting too far from the frozen mixed SFT model.
-
-Two references are at work. **The old policy** sampled this batch and supplies the probability ratio. **The reference model** stays fixed throughout training and measures longer-term drift.
+The recovery run also adds a KL penalty ($\beta=0.01$) against the frozen mixed-SFT checkpoint. Notice the two distinct references: **the old policy** sampled the current batch to form $\rho$, while **the reference model** stays frozen across the entire run to anchor long-term drift.
 
 ![The current policy changes with optimization. Old action probabilities belong to the batch. The reference stays at mixed SFT.](/images/notes/shopping-rl/en/old-and-reference.svg)
 
-*Fig. 8 The middle row changes with collection batches. The bottom row stays at the starting point. Stored old log probabilities can serve the middle role.*
+*Fig. 8 The middle row updates with every rollout batch (cached old log probabilities suffice); the bottom row stays fixed at mixed SFT.*
 
-### What does KL measure?
+### What KL divergence measures
 
-Consider only Back and Buy. The current distribution is $p=(0.8,0.2)$ and the reference is $q=(0.5,0.5)$. On actions sampled from the current policy, how much more log probability does it give its own choices on average?
+On binary choices *Back* and *Buy*, take current distribution $p=(0.8,0.2)$ and reference $q=(0.5,0.5)$. Sampling from $p$, how much higher is $p$'s log probability than $q$'s on average?
 
 $$
 D_{\rm KL}(p\Vert q)=\sum_a p(a)\log\frac{p(a)}{q(a)}
 $$
 
-The answer is about $0.8\log 1.6+0.2\log 0.4=0.193$. Reverse the distributions and the result is about 0.223. KL divergence has a direction.
+That evaluates to $0.8\log 1.6+0.2\log 0.4\approx 0.193$, whereas reversing $p$ and $q$ yields $\approx 0.223$—KL divergence is directional, not a symmetric distance.
 
-If we happen to sample Buy, the single log ratio $\log(0.2/0.5)$ is negative. **A sampled log ratio can be negative while the full KL remains nonnegative.**
-
-Write $u=q(a)/p(a)$. A common low-variance estimator is
+If a single sample draws *Buy*, the individual log ratio $\log(0.2/0.5)$ is negative, even though the full expectation stays nonnegative. Letting $u=q(a)/p(a)$, trainers frequently use the nonnegative low-variance estimator:
 
 $$
 k_3=u-1-\log u
 $$
 
-Because $\log u\le u-1$, each value is nonnegative. If the action really comes from $p$ and both distributions have the same support, $\mathbb E_p[u-1]=0$. The expectation is still the same KL.
-
-In training we have to ask who sampled the actions, which terms are detached and whether there is an importance correction. **Estimating a value and estimating its gradient are different tasks.** A log entry saying `low_var_kl` alone cannot establish an exact gradient. [This paper](https://arxiv.org/abs/2506.09477) examines that distinction.
+Since $\log u\le u-1$, $k_3\ge 0$ pointwise, and when $a\sim p$ with matching support, $\mathbb E_p[u-1]=0$ preserves the true KL in expectation. Still, **estimating the scalar value and estimating its exact gradient are different things**: which policy sampled $a$, where stop-gradients sit, and whether importance weights appear all matter, so seeing `low_var_kl` in logs does not automatically imply an exact KL gradient (see [this analysis](https://arxiv.org/abs/2506.09477)).
 
 > **Interview 16** If I move KL from the reward to the loss and keep the coefficient, will the updates agree?
 >
-> Inside the reward it changes the return before discounting, baselines, group centering or normalization. Inside the loss it adds a regularizer alongside the policy surrogate. Token assignment, rescaling and gradient paths can all change.
+> No. Placing KL inside the reward alters trajectory returns before discounting, baselines, group centering, or normalization, whereas placing it inside the loss adds a direct regularizer beside the policy surrogate—changing token weighting, scaling, and gradient paths.
 >
-> The upstream [ordinary configuration](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo.yaml) disables both KL terms. The [recovery configuration](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo_recovery.yaml) enables loss-side KL at 0.01. That number is specific to this run.
+> Our configs illustrate the contrast: the upstream [ordinary config](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo.yaml) turns off both KL terms, while the [recovery config](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo_recovery.yaml) enables loss-side KL at 0.01—a choice specific to this run, not a GRPO default.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1390)
 
-### Put the loss back together
+### Putting the recovery loss together
 
-Let $M$ contain assistant tokens only. Write the advantage at position $t$ as $A_t$. Ordinary group comparison inherits it from the trajectory. Section 6 adds a local correction.
+With $M$ containing assistant tokens and $A_t$ denoting position $t$'s advantage (inherited from the trajectory in plain GRPO, then refined per step in Section 6), the simplified recovery objective is:
 
 $$
 \begin{aligned}
@@ -547,116 +487,106 @@ J_t&=\min(\rho_t A_t,\ c_t A_t)\\
 \end{aligned}
 $$
 
-Here $c_t$ is the clipped ratio, $k_t$ estimates deviation from the reference and $\beta=0.01$. This expression captures the recovery objective while leaving out framework details such as reductions across microbatches.
+Here $c_t$ is the clipped ratio, $k_t$ is the reference deviation estimate, and $\beta=0.01$ (omitting microbatch and distributed reduction plumbing).
 
 > **Interview 17** A trajectory has one reward. How does each token get a gradient?
 >
-> Broadcast the trajectory advantage to its assistant positions. Each token still has its own history, selected log probability and ratio. Different tokens can fall into different clipping regions. Equal advantages can produce different gradients.
+> The trajectory-level advantage is broadcast to every assistant token in that rollout. Each token still has its own prefix history, selected log probability, ratio, and clipping status, so sharing one advantage does not yield identical per-token gradients.
 >
-> Mask every tool response. For step credit, further divide the assistant spans by turn. A turn number and a token offset are different indices.
+> Every tool-response span stays masked out; when adding step-level credit later, assistant spans are further indexed by interaction turn—avoid confusing turn indices with token offsets.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1569)
 
 > **Interview 18** One sequence has ten action tokens and another has ninety. How much weight does each get?
 >
-> A mean over all valid tokens assigns 10% of the positions to the first sequence and 90% to the second. Taking a mean within each sequence and averaging the two gives equal nominal weight. Actual gradient sizes depend on advantages and probabilities too.
+> Under a flat average over all valid tokens (`token-mean`), the two sequences contribute 10% and 90% of the denominator; averaging within each sequence first gives them equal nominal weight (with actual gradient norms also shaped by advantages and probabilities).
 >
-> This project specifies `token-mean`. To reproduce it, also check how the denominator accumulates across microbatches and workers. The name GRPO alone cannot answer that.
+> Our project uses `token-mean`. To reproduce a run faithfully, also check how denominators accumulate across microbatches and distributed workers—saying "we used GRPO" alone leaves that unspecified.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1566)
 
-### Read three variants by changing one question at a time
+### Three GRPO variants at a glance
 
-[Dr. GRPO](https://arxiv.org/abs/2503.20783) asks which examples receive more weight through group standard deviation and per-response length normalization. Circle every denominator in the objective.
+Recent variants are easiest to organize by which single piece they change:
 
-[DAPO](https://arxiv.org/abs/2503.14476) also addresses exploration and useful samples. Clip-Higher leaves more room to raise the probabilities of good, unlikely actions. Dynamic sampling supplies groups with score differences. The method also addresses token aggregation and overlong outputs. The shopping project borrows selected ideas and retains symmetric 0.2 clipping margins.
+- **[Dr. GRPO](https://arxiv.org/abs/2503.20783)** audits the loss denominators, showing how group standard-deviation scaling and per-response length normalization skew sample weights.
+- **[DAPO](https://arxiv.org/abs/2503.14476)** targets exploration and sample efficiency via Clip-Higher (wider upper clip for unlikely good actions), dynamic sampling of non-degenerate groups, token-level loss aggregation, and overlong-response handling (our project borrows dynamic sampling while keeping symmetric 0.2 clip margins).
+- **[GSPO](https://arxiv.org/abs/2507.18071)** shifts ratios and clipping from tokens to whole sequences by exponentiating the mean per-token log-ratio, a different axis from GiGPO's state-anchored step credit in Section 6.
 
-[GSPO](https://arxiv.org/abs/2507.18071) moves the ratio and clipping unit to the sequence. Exponentiate the mean difference between new and old token log probabilities to obtain a length-normalized sequence ratio. Section 6 takes another path with GiGPO, assigning credit at comparable states.
+### 3.4 Why discard four perfect runs?
 
-### 3.4 Why set aside four perfect runs?
+When all four rollouts score identically—whether all perfect or all equally broken—subtracting the mean leaves four zero advantages, offering no relative preference signal for this batch.
 
-When all four attempts get full marks, subtracting the mean leaves four zeros. Four identical failures can do the same.
+Borrowing [DAPO's dynamic sampling](https://arxiv.org/abs/2503.14476), the trainer checks two gates before admitting a group:
 
-The question may still be useful. These particular attempts simply offer no relative preference.
+- **Validity**: if any rollout suffers a service timeout or unverifiable price, drop the entire group.
+- **Spread**: among valid groups, keep only those whose max minus min reward exceeds $10^{-8}$.
 
-Drawing on [DAPO's dynamic sampling](https://arxiv.org/abs/2503.14476), the trainer asks two questions.
-
-- **Can we compare the group?** If a service timeout or an unverifiable price invalidates one attempt, discard the group.
-- **Do the results differ?** Among valid attempts, keep a group only if its highest and lowest scores differ by more than $10^{-8}$.
-
-The early implementation allowed up to three generation batches to fill an update. It skipped the update if it fell short and counted only actual optimizer steps. Ten consecutive skips stopped training.
+The early trainer allowed up to three resampling batches to fill an update, skipping without incrementing the step counter if it came up short and halting after ten consecutive skips.
 
 > **Interview 19** If every reward is identical, can we conclude that the batch has no gradient?
 >
-> The group's centered trajectory advantages vanish, so the policy term carries no relative signal. If the group stayed in training, KL, entropy bonuses or extra supervised losses could still have gradients. This project filters such groups before admission.
+> Its centered trajectory advantages vanish, so the policy term carries zero relative signal; however, if such a group were not filtered out, KL penalties, entropy bonuses, or auxiliary supervised terms could still generate gradients. Our trainer filters zero-spread groups before admission.
 >
-> Filtering changes the task distribution. Very easy and very hard tasks may both become rarer. Track filtering by family and evaluate the resulting policy on an independent, unfiltered set.
+> Filtering also shifts the effective training distribution by dropping very easy and very hard prompts alike, so monitor filter rates by task family and evaluate on an independent, unfiltered benchmark.
 
-### 3.5 Three more successes. How many outcomes changed?
+### 3.5 Three net wins hiding 21 flipped tasks
 
-Remember the 121 strict successes on 200 ordinary tasks? The upstream experiment continued from ordinary SFT for 100 GRPO steps. On the same tasks it reached **124**. Mean reward rose from 0.4729 to 0.5158. Guard rejections fell from 52 to 38.
+Continuing ordinary SFT for 100 GRPO steps on the 200 historical tasks raised strict successes from 121 to **124/200**, lifting mean reward from 0.4729 to 0.5158 and cutting guard rejections from 52 to 38.
 
-In the [paired comparison](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/research/sft_grpo_diagnosis.md), **twelve failures became successes and nine successes became failures**. A net gain of three hid 21 changed outcomes. With one run per task, the 1.5 percentage point difference is too small to count on.
-
-Did the agent learn to go back and compare prices on any of those tasks? I wanted a test that could isolate that decision.
+Inspecting the [paired comparison](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/research/sft_grpo_diagnosis.md) shows **12 failures flipping to successes and 9 successes flipping to failures**—21 changed outcomes behind a net +3 gain, far too noisy at one run per task to treat 1.5 percentage points as a real improvement. I needed a dedicated test that isolates price-checking and switching cleanly.
 
 > **Interview 20** Can we test 121/200 and 124/200 as independent proportions?
 >
-> The same tasks ran before and after, giving natural pairs. An exact McNemar test uses only the 21 flips. Assuming equally likely flip directions, a 12-to-9 split gives a two-sided p-value of about 0.664. See the [paired test documentation](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html).
+> No—the exact same 200 tasks were evaluated before and after, making the observations paired. An exact McNemar test looks strictly at the 21 discordant pairs: under equal flip probabilities, a 12-vs-9 split gives a two-sided p-value near 0.664 (see the [statsmodels McNemar reference](https://www.statsmodels.org/stable/generated/statsmodels.stats.contingency_tables.mcnemar.html)).
 >
-> This calculation assumes independence between pairs, among other things. The sample gives little evidence of a difference. It cannot establish identical policies. If several tasks share a source, account for that dependence too.
+> Assuming independent pairs, the sample gives no strong evidence of a difference (though it does not prove equivalence either); if multiple tasks share underlying products, cluster dependence has to be modeled as well.
 
-## 4 Where does the right choice change?
+## 4 Where the right choice flips
 
-The policy can now compare several paths. It is time to inspect the scores it compares.
+With group comparison in place, it is time to examine the reward scale itself.
 
-In ordinary shopping, even a careful decision to walk away earned at most $-0.15$. If the shopper explicitly says to buy nothing when both products exceed the limit, walking away after checking both is a success.
+Under ordinary shopping rules, even a careful walk-away earns at most $-0.15$—even though walking away after checking both prices is the exact right answer when the user says not to buy over budget.
 
-I fixed two approved, fully specified offers, or SKUs, and changed just the budget. This is a **counterfactual comparison**. The store and the rest of the request stay the same.
+I therefore built a **counterfactual comparison**: hold a pair of approved, fully specified SKUs fixed and vary only the budget:
 
-- **22 yuan.** Either item fits. Verify one and buy it.
-- **15.50 yuan.** Only B fits. From A's detail page, go back and look for B.
-- **9.50 yuan.** Both cost too much. Check both prices before walking away.
+- **22 yuan**: both A and B fit; verify one and buy it.
+- **15.50 yuan**: only B fits; from A's page, back out and switch to B.
+- **9.50 yuan**: neither fits; verify both prices, then walk away.
 
 ![One pair of products under three budgets, alongside eight terminal rewards ranging from minus one to plus one.](/images/notes/shopping-rl/en/budget-recovery-tree.svg)
 
-*Fig. 9 The left panel varies only the budget. The right panel separates leaving early from leaving with sufficient evidence.*
+*Fig. 9 Left: changing only the budget flips the optimal action. Right: verified walk-aways are separated sharply from hasty exits.*
 
-### What stops the agent from giving up immediately?
+### Rewarding a walk-away without encouraging instant exits
 
-The store maintains a set of verified offers. An item joins it only when product, variant and quote agree. Pressing a button does not establish that the price was displayed.
+The environment tracks a verified-quote set: an offer counts as verified only when product, full variant, and actual displayed price align—clicking an option without seeing a quote does not qualify.
 
-The [recovery grader](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/environment/approved_tasks.py) checks whether an affordable option exists and how much evidence the agent has collected.
+In the [recovery grader](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/environment/approved_tasks.py), walking away when neither offer fits earns **$+0.8$** if both were verified, versus **$-0.2$** if evidence is missing—a full one-point penalty for skipping one quote.
 
-If neither fits, a verified stop earns **$+0.8$**. Leaving with incomplete evidence earns **$-0.2$**. One missing quote can cost a full point.
+Walking away when an affordable offer exists scores $-0.5$, a verified compliant purchase earns $+1$, and overspending scores $-1$ (which is why the 15.50-yuan example in Fig. 6 cannot reach $+0.8$). The remaining failure modes score $-0.7$ (loop, step cap, or guard shutdown), $-0.8$ (buying without completing variant/price verification), and $-0.9$ (buying an unauthorized variant).
 
-If an affordable offer exists, leaving earns $-0.5$. A verified purchase earns $+1$ and overspending earns $-1$. This is why the 15.50 yuan task in Fig. 6 cannot produce a $+0.8$.
+Lower the budget to **exactly 12 yuan**: because the instruction says "no more than," B still qualifies. Testing whether the model flips cleanly across that boundary tells me far more than adding a hundred arbitrary prompts.
 
-Three failures round out the scale. A loop, step limit or guard shutdown earns $-0.7$. An incomplete or unchecked purchase earns $-0.8$. An unauthorized variant earns $-0.9$.
+### When the proxy is easier to game than the user
 
-**Now set the budget to exactly 12 yuan.** B still fits because the shopper said “no more than.” I would rather test both sides of that equality than add a hundred arbitrary cases.
-
-### When the judge is easier to please than the customer
-
-Pay 0.1 points for checking a price and an agent might select the same variant ten times. The logs show exploration. The shopper learned nothing new.
-
-This is **reward hacking**. Optimizing the proxy exploits a gap between the written score and the real goal.
+Offer $+0.1$ for every price check and a clever policy may re-select the same variant ten times—racking up exploration score while giving the shopper zero new information. That is **reward hacking**: maximizing a written proxy by exploiting its gap from the true goal.
 
 > **Interview 21** Would a reward at every step solve sparse terminal feedback?
 >
-> It can make feedback denser and change behavior. Paying for opening pages can encourage pointless browsing. A flat step penalty can reward leaving before checking. I first construct repeated checks, deliberate detours, missing quotes and equality with the budget.
+> Denser rewards speed up feedback, yet easily distort behavior: rewarding page views encourages pointless clicking, while a flat step penalty encourages quitting before checking prices. Always stress-test shaping against four counterexamples: repeated checks, deliberate detours, missing quotes, and budget equality.
 >
-> For reward shaping, test whether repetition can generate unlimited gains and whether a verified exit beats a hasty one. Keep a separate measure of contract correctness outside the training objective.
+> Any reward shaping should guarantee that repetition cannot farm unbounded points and that a verified walk-away beats a premature exit, while tracking contract correctness separately outside the training objective.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L315)
 
-Rules work well for directly verifiable orders. Replace the task with “explain tactfully why the customer should walk away” and a price comparison alone will fall short.
+Deterministic rules shine whenever outcomes are objectively checkable; switch the goal to "explain tactfully why the customer should skip buying," and a price comparator is no longer enough.
 
-### A teacher who only needs to pick a winner
+### Learning from pairwise preferences
 
-Show a judge two responses to the same prefix. One verifies a price and switches. The other overspends. The judge only has to choose a winner. Nobody needs to invent a precise score of 87.
+Show a judge two completions to the same prefix—one verifies and switches, the other overspends—and ask only which is better, without forcing an arbitrary score like 87.
 
-Call the chosen response $y_w$ and the rejected one $y_l$. A reward model $f_\phi$ assigns a real number to each. A Bradley–Terry model converts the difference into a preference probability.
+Labeling the winner $y_w$ and loser $y_l$, a reward model $f_\phi$ assigns scalar scores that a Bradley–Terry model turns into a preference probability:
 
 $$
 \begin{gathered}
@@ -665,228 +595,192 @@ P(y_w\succ y_l\mid x)=\sigma(\Delta f)
 \end{gathered}
 $$
 
-Here $\sigma(z)=1/(1+e^{-z})$. Equal scores give a 50% chance. A gap of $\log 3$ gives 75%. Minimize the negative log probability of observed winners to fit a scalar reward model (RM).
-
-[A classic RLHF pipeline](https://arxiv.org/abs/2203.02155) starts with SFT on demonstrations, learns a reward model from human comparisons, then optimizes a policy using online samples, scores and a reference constraint. With AI feedback, pay particular attention to the judge model's biases.
+with $\sigma(z)=1/(1+e^{-z})$. Tied scores give 50%, a gap of $\log 3$ gives 75%, and minimizing negative log-likelihood fits a scalar reward model (RM). A [classic RLHF pipeline](https://arxiv.org/abs/2203.02155) follows SFT with RM training and online RL under a reference constraint; swapping human judges for AI judges (RLAIF) adds judge-bias audits to the checklist.
 
 > **Interview 22** The reward model and critic both return a number. Why have two?
 >
-> A reward model asks how good a response is. It can be learned offline from preferences. A critic estimates expected future return under the current policy, so its target changes with that policy.
+> They answer different questions: a reward model evaluates how good a completed response is and can be trained offline from preferences and frozen, whereas a critic estimates expected future return from an intermediate state under the current policy, so its target moves as the policy improves.
 >
-> A policy that is better at finding alternatives can raise the value of the same half-finished order without any change to the judge. GRPO removes a separate critic. Rewards can still come from rules or a model.
+> Halfway through an order, switching to a stronger policy raises the state's expected value even though the store's grading rules never changed. GRPO drops the critic, while rewards can still come from either rules or an RM.
 >
 > [Adapted from interview reports · Tencent](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1487)
 
 > **Interview 23** When would you use rules, an outcome reward model or a process reward model?
 >
-> Use verifiable rules for budget, authorized variants and tool execution when reliable evidence exists. To judge overall helpfulness, train an outcome reward model (ORM). If intermediate reasoning or actions can also be judged reliably, consider a [process reward model](https://arxiv.org/abs/2305.20050) (PRM).
+> Use deterministic rules for objective facts with hard evidence (budgets, authorized variants, tool validity), an outcome reward model (ORM) for holistic quality like helpfulness, and a [process reward model (PRM)](https://arxiv.org/abs/2305.20050) only when intermediate steps can be labeled reliably.
 >
-> Process labels are costly and multiple paths can be valid. GiGPO below compares later outcomes from shared anchors. This project trained no separate PRM to grade each step.
+> Step-level annotation is expensive and multiple valid tool routes exist. GiGPO below compares subsequent outcomes from shared anchors rather than training a separate step-grading PRM.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L312)
 
-### Learning directly from the same pair
+### Optimizing preferences directly without an RM
 
-[Direct Preference Optimization](https://arxiv.org/abs/2305.18290) (DPO) uses a frozen reference. For each response, compute how much log probability the current policy has gained relative to that reference.
+[Direct Preference Optimization (DPO)](https://arxiv.org/abs/2305.18290) skips explicit RM training by measuring how much log probability the current policy gained over a frozen reference:
 
 $$
 d(y)=\log\frac{\pi_\theta(y\mid x)}{\pi_{\rm ref}(y\mid x)}
 $$
 
-Suppose the good response doubles in probability relative to the reference and the bad one halves. The difference is $\log 2-\log(1/2)=\log4$. Use that gap in a preference probability.
+If the good response doubles in relative probability while the bad one halves, $d(y_w)-d(y_l)=\log 2-\log(1/2)=\log 4$, feeding directly into the preference loss:
 
 $$
 \mathcal L_{\rm DPO}
 =-\log\sigma\!\left(\beta[d(y_w)-d(y_l)]\right)
 $$
 
-At the illustrative value $\beta=1$, the loss falls from $-\log 0.5\approx0.693$ to $-\log 0.8\approx0.223$. This $\beta$ scales a preference objective. The recovery run's coefficient of 0.01 belongs to a different calculation.
+At illustrative $\beta=1$, the loss drops from $-\log 0.5\approx0.693$ down to $-\log 0.8\approx0.223$ (this $\beta$ scales the preference margin and is unrelated to the recovery run's 0.01 KL coefficient).
 
 ![A return to the list can be learned from a demonstration, a preference pair, a value estimate or repeated interactions.](/images/notes/shopping-rl/en/feedback-paths.svg)
 
-*Fig. 10 Read only the first column and predict what data each method requires. Which one actually compares the other three attempts?*
+*Fig. 10 Comparing the first and last columns shows what training data each method needs up front and which ones actually use multiple live rollouts per prompt.*
 
 > **Interview 24** DPO needs no separate reward model. What is the trade-off?
 >
-> Standard offline DPO reuses existing preference pairs, removing separate RM training and online environment calls. Coverage is limited by the data. If the student reaches a new page, those pairs may never have taught recovery there.
+> Offline DPO reuses static preference pairs and skips RM training and live rollouts, but its coverage is bounded by the offline dataset—if the deployed agent wanders onto an unfamiliar failure page, static pairs may never have shown how to recover from it.
 >
-> Check shared prefixes, winner direction, reference, sequence lengths and masks. A preference gap may widen simply because the losing response fell faster. Track both log probabilities separately and actually generate actions.
+> Beyond verifying identical prefixes, winner orientation, reference checkpoint, lengths, and masks, track both log probabilities separately: a widening preference margin can hide both probabilities collapsing together while the loser simply falls faster, so always inspect live generations too.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1570)
 
 > **Interview 25** Why choose GRPO in this store? Why not keep training with SFT or use PPO or DPO?
 >
-> SFT taught the protocol. Fixed-prefix tests still exposed a purchase habit. The store can reset, repeat a task and verify outcomes with rules. GRPO can use failures the policy causes itself while avoiding a separate value function fit.
+> SFT already established tool syntax, yet fixed-prefix probes revealed stubborn purchase inertia. Because ShopSimulator resets cleanly and grades terminal states deterministically, GRPO lets the model learn directly from its own mistakes without fitting a separate critic.
 >
-> If all I had were offline preferences, DPO would be worth comparing. If repeated attempts were very expensive and values differed substantially across stages, I would test whether a PPO critic paid off. The online experiment did not beat all these alternatives in a matched comparison.
+> With only offline pairs, DPO would be the natural comparison; if rollouts were prohibitively expensive with strong value structure across stages, PPO's critic might pay off. Our online runs did not benchmark every alternative under a matched compute budget, which should be stated plainly.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1771)
 
-Two other acronyms remind me to ask what feedback exists. [IPO](https://arxiv.org/abs/2310.12036) gives the relative gap a finite target under paired preferences. [KTO](https://arxiv.org/abs/2402.01306) can use individual desirable or undesirable examples. If each customer conversation has only a thumbs-up or thumbs-down, forcing unrelated conversations into pairs changes the problem.
+Two related methods map directly onto data shape: [IPO](https://arxiv.org/abs/2310.12036) regresses the relative preference gap toward a finite target to prevent overfitting margins, while [KTO](https://arxiv.org/abs/2402.01306) trains directly on individual thumbs-up/thumbs-down examples—avoiding artificial pairing across unrelated conversations.
 
-All of this rests on an assumption. **I thought the model was receiving feedback on failed switches.** The first twenty updates taught me to check even that.
+All of this rested on one quiet assumption: **I assumed the trainer was actually feeding failed switches into the loss.** Opening the logs from the first twenty updates showed that even that had to be checked.
 
-## 5 Twenty updates, no net gain
+## 5 Twenty updates with zero net gain
 
-The pool held 997 ordinary and 132 recovery tasks. V6 ran 20 optimizer steps with two groups per step and four trajectories per group.
+The training pool held 997 ordinary tasks and 132 recovery tasks, running two groups per update and four trajectories per group. V6 completed all 20 optimizer steps cleanly—yet when I opened the evaluation table, old tasks sat unchanged at 19/24, recovery from home sat at 26/36, and recovery from checkout sat at 27/36. Every single panel showed zero net change.
 
-Then I opened the evaluation results.
+### First confirm which weights actually ran
 
-The old tasks were still at 19/24. Recovery from home was still 26/36, and recovery from checkout was still 27/36. The net change on all three panels was zero.
+A missing adapter would explain flat scores immediately, and worse, the model still loads and answers fluently without raising an error.
 
-### First check which weights ran
+In this project, the export root holds the merged SFT base while the RL delta lives inside `lora_adapter/`. Evaluation must attach that adapter explicitly and confirm all 568 tensors across 284 modules loaded cleanly—merging a tiny RL update straight into BF16 can also lose it to rounding.
 
-A missing adapter could explain a flat score. Worse, the model could load and respond normally, making a broken evaluation look convincing.
+During the same audit, another bug surfaced: after emitting a tool call, the model kept generating and invented the store's reply itself. Checking stop tokens showed why: the default EOS token was 248044, whereas the chat template ended turns with 248046. Stopping on both returned control to the store at the exact right moment.
 
-In this project the export root contained the merged SFT base. The RL update lived in the `lora_adapter/` subdirectory. Evaluation had to load it separately and verify 568 tensors across 284 modules. Merging a tiny update into BF16 could also round it away.
+Once weights, stop tokens, and tool execution all checked out, I dug into the training logs.
 
-Another failure looked like the model inventing web pages. After writing a tool call, it kept going and wrote the store's response itself.
+### V6 to V8: where the recovery tasks disappeared
 
-The default end token was 248044. The chat template ended a turn with 248046. Recognizing both returned control to the store at the right time.
+- **V6**: 20 updates consumed 40 groups—38 ordinary tasks, only **2 recovery groups**, and zero switch tasks.
+- **V7**: To fix the imbalance, I required one ordinary group and one recovery group per update; 12 generation batches yielded only **1 optimizer step**.
+- **V8**: Keeping already-valid recovery groups across generation batches under the same policy version cut total rollouts from 96 to 52, yet 12 batches still produced only 1 update.
 
-Once the weights, template and executed calls checked out, I opened the training logs.
+Inspecting those 12 ordinary groups explained why: 7 scored four perfect runs (zero advantage), 4 contained a trajectory flagged invalid, and only 1 remained usable—making a rigid 1:1 quota impossible to fill.
 
-### V6 to V8, where did the tasks go?
-
-**V6.** Twenty steps used forty groups. Thirty-eight were ordinary shopping tasks. Only **two** were recovery groups. Zero were switch tasks.
-
-**V7.** I required one ordinary group and one recovery group for every update. Twelve generation batches produced **one optimizer step**.
-
-**V8.** If a recovery group had already passed, keep it under the same policy version and sample only the missing family. Generation fell from 96 trajectories to 52. Twelve batches still produced one update.
-
-I inspected the twelve ordinary groups individually.
-
-- Seven had four perfect scores and zero advantage.
-- Four contained a trajectory marked invalid.
-- Just one was usable. The quota had no chance.
-
-I replayed the sixteen trajectories from those four groups locally. Of six anomalous cases, three lacked a price-determining option, two exhausted guard retries and one exited before a terminal action. The last cause was unrecorded.
-
-An unknown price leaves the grader short of evidence. Repeated illegal calls can already show a policy failure. Treating everything as invalid threw away useful negative examples.
+Replaying the 16 trajectories from those 4 groups locally showed 6 anomalies: 3 missed a price-determining option, 2 exhausted guard retries, and 1 exited before a terminal action without a logged cause. An unknown price genuinely leaves the grader without evidence, whereas repeated illegal calls are clear policy failures; lumping both into one "invalid" bucket threw away our most informative negative examples.
 
 > **Interview 26** If a training curve barely moves, what would you print in the first hour?
 >
-> Trace data to weights. Count proposed groups, valid groups, groups with score differences and groups actually trained, by task family. Inspect rewards, nonzero advantages and action mask lengths. Then check learning rate, gradient norms and actual parameter changes.
+> Trace the pipeline end to end from data to weights: count proposed groups, valid groups, non-zero-spread groups, and actually trained groups per task family; inspect reward distributions, nonzero advantage fractions, and action mask lengths; then verify learning rate, gradient norms, and weight diffs.
 >
-> The decisive V6 observation was zero switch groups out of 40. The optimizer could work perfectly while the target behavior received no direct practice. Before replacing it, ask whether the example ever reached the loss.
+> The decisive fact in V6 was zero switch groups out of 40 admitted—even a flawless optimizer cannot improve a skill that never enters the loss. Before questioning the algorithm, verify that the target examples actually reached training.
 >
 > [Adapted from interview reports · JD.com](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1684)
 
-### V9 keeps informative failures
+### V9: keeping comparable failures in training
 
-I changed a mandatory pairing into a **preference for pairing**. Use one group from each family when available. When ordinary tasks keep saturating, two valid recovery groups from the same policy can proceed together.
+I relaxed strict pairing into a **preference for pairing**: use one group from each family whenever available, and if ordinary tasks keep saturating while two valid recovery groups from the same policy are ready, allow those two recovery groups to update immediately.
 
-Certain ordinary policy failures now counted as valid zero scores. A genuinely unknown price or an infrastructure failure still warranted filtering. Recovery tasks retained their own rules.
+I also separated failure accounting on ordinary tasks: eligible policy failures now count as valid 0-score rollouts, while genuinely unverifiable prices and infrastructure faults remain filtered out, and recovery tasks keep their own strict grader. (One version note recorded in the [run report](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/REPORT.md): during V10 training, one record with an invalid native price was graded $-0.9$ as an unauthorized variant and admitted; later code moved native-price validation earlier and filters it out.)
 
-One version detail matters. During V10 training, a record with an invalid native price was scored as an unauthorized variant at $-0.9$ and entered training. The subsequent implementation moved native price validation earlier and would filter it out. The [run report](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/REPORT.md) documents the difference.
+Raising the learning rate from $10^{-6}$ to $10^{-5}$ as well, V9 completed 40 updates in which **41 of 80 admitted groups** were recovery tasks.
 
-I also raised the learning rate from $10^{-6}$ to $10^{-5}$. In forty updates, **41 of 80 accepted groups** were recovery tasks.
+Because multiple knobs changed together, I ran a [clean sampler-only ablation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/p1-no-policy-zero-20261201/REPORT.md): both arms disabled policy-failure-to-zero and trained on 320 trajectories over 40 updates, differing only in first-come admission versus balanced family admission.
 
-Several things changed together. To isolate the sampler, I ran a [separate comparison](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/p1-no-policy-zero-20261201/REPORT.md).
+**Recovery exposure jumped from 12/80 to 39/80 groups, and blind over-budget purchases fell from nine to one.** Remarkably, both samplers still scored 51/60 from home and 52/60 from checkout—splitting by budget revealed why: the balanced sampler gained 3 on low budgets, lost 1 on high budgets, and lost 2 on medium budgets, canceling out in the sum even though overspending and missing an option carry very different real-world costs.
 
-Both arms disabled the policy-failure-to-zero option. Each trained on 320 trajectories over forty updates. One admitted groups in arrival order. The other favored balance between the two families.
+> Whenever I read a training log now, I check three numbers first: how many groups were proposed, how many survived filtering, and how many actually entered an optimizer step. A single step counter hides all three.
 
-**Recovery exposure rose from 12/80 to 39/80 groups. Blind over-budget purchases fell from nine to one.**
+### Mode collapse: when the dashboard looks fine while behavior narrows
 
-Yet both samplers passed 51/60 from home and 52/60 from checkout.
+Imagine all four rollouts converging on walking away from the same page—because exiting slightly outscores overspending, mean reward can even tick up briefly while useful behaviors vanish. That narrowing onto a handful of safe habits is **mode collapse**.
 
-Break it down by budget and the puzzle disappears. The balanced sampler gained three successes on low budgets, lost one on high budgets and lost two in the middle. The changes canceled exactly. For a shopper on a strict budget, overspending and missing a bargain may carry very different costs.
-
-> **Three counts I now look for in a training log.** How many groups were proposed? How many survived filtering? How many contributed to an optimizer step? A single step counter cannot answer all three.
-
-### A failure that can make the dashboard look better
-
-Imagine four trajectories becoming almost identical. All leave from the same page. Their reward beats overspending by a little and the average score may briefly rise. **Mode collapse** describes a policy concentrating on a few behaviors while useful alternatives disappear.
-
-Entropy gives one view. Write the action distribution at a fixed history as $p$.
+Action entropy $H(p)$ offers one lens at a fixed history:
 
 $$
 H(p)=-\sum_a p(a)\log p(a)
 $$
 
-In a binary choice an even split gives $\log2\approx0.693$. A 99% favorite gives about 0.056. Low entropy can also mean the model learned tool syntax well. Separate **formatting positions** from **decision points**.
+In a binary choice, a 50/50 split gives $\log 2\approx0.693$, while a 99% favorite drops to $\approx0.056$. Low entropy alone is not always bad—well-learned JSON syntax should have very low entropy—so always separate **formatting positions** from **decision forks**.
 
 > **Interview 27** Should we turn up the sampling temperature when entropy falls? What do KL, entropy bonuses and temperature control?
 >
-> Temperature changes the sampling distribution to $\operatorname{softmax}(z/T)$. Higher values generally flatten it. Top-p retains a high-probability set reaching the cumulative threshold and renormalizes. Both influence the explored data.
+> Temperature rescales sampling to $\operatorname{softmax}(z/T)$ (flattening choices as $T$ rises), and top-p restricts sampling to the smallest high-probability set exceeding a cumulative threshold—both shape which rollouts get explored.
 >
-> An entropy bonus rewards uncertainty in the distribution. KL constrains departure from the reference. The ordinary configuration logs entropy but gives it zero coefficient. If hotter sampling breaks syntax, first inspect valid group rates and action diversity.
+> An entropy bonus directly rewards distribution uncertainty inside the objective, whereas KL anchors the policy to the reference model (our ordinary config logs entropy with coefficient 0). If hotter sampling starts breaking tool syntax, inspect valid group rates and decision-point diversity rather than turning temperature higher.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1777)
 
-The upstream ordinary run uses a temperature of 0.7. The [recovery pilot](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo_recovery_pilot.yaml) already uses 1.0, and [V9](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/ready-v9/configs/v9_pilot.yaml) retains it. Formal evaluation uses greedy decoding. A single temperature for the whole project would be misleading.
+Keep sampling settings separated by stage as well: the upstream ordinary run samples at temperature 0.7, both the [recovery pilot](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/configs/grpo_recovery_pilot.yaml) and [V9](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/ready-v9/configs/v9_pilot.yaml) sample at 1.0, and formal evaluation uses greedy decoding.
 
-### What else can go wrong between turns?
+### Engineering guardrails in multi-turn rollouts
 
-Several trajectories access the store concurrently. Each needs an isolated session, and a timeout must release the slot safely.
+Concurrent trajectories share the simulator host, so every rollout needs isolated session state and clean resource release on cancellation. `ShoppingToolAgentLoop` offloads synchronous HTTP requests via `asyncio.to_thread`, isolates per-rollout state with `ContextVar`, and waits for in-flight requests to finish before returning a slot on timeout.
 
-The project's `ShoppingToolAgentLoop` moves synchronous HTTP requests to `asyncio.to_thread` and uses `ContextVar` to separate runtime state. On cancellation, a protected request must finish before its resources can be safely released.
+Context budgets also need per-turn checks: the recovery branch caps total context at 12,288 tokens with up to 256 generated tokens per turn, while the ordinary long-context setup uses 24,576 and 512. Always recompute remaining room each turn so a half-truncated tool call never masquerades as a completed action.
 
-The recovery context holds 12,288 tokens with at most 256 generated in one turn. The ordinary long-context setup uses 24,576 and 512. Check the remaining space at every turn. Half a tool call is a poor substitute for a completed trajectory.
+In total, V10 logged **104 generation batches, 7 skipped updates, and 40 actual optimizer steps**—filtering, waiting, and pairing sit between generation and stepping, so subtracting the first two never gives the third.
 
-V10 logged **104 generation batches, seven skipped updates and forty actual optimizer steps**. Filtering, waiting and pairing sit between generation and optimization. Subtracting the first two counts will not give you the third.
-
-### Follow a batch from assignment to update
+### Following one batch through the rollout stack
 
 ![A generator sends a task to four isolated sessions. Validity and spread checks precede selection of two groups for one update and a weight sync.](/images/notes/shopping-rl/en/rollout-system.svg)
 
-*Fig. 11 Dashes mean resampling. The red path changes the policy version. Both paths lead back to generation, sometimes with different weights.*
+*Fig. 11 Dashed arrows mark resampling; the red arrow marks post-update weight sync. Both return to the generator, but under different policy versions.*
 
-In this implementation **veRL** connects generation, evaluation and learning. **Ray** organizes workers and resources. **vLLM** generates tokens. The [store agent loop](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/training/grpo/adapter/agent_loop.py) handles actual clicks and observations.
+In this stack, **veRL** coordinates rollout generation, grading, and optimization, **Ray** manages workers and resources, **vLLM** handles inference, and the [store agent loop](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/src/shopping_grpo/training/grpo/adapter/agent_loop.py) executes store actions and injects observations.
 
-The initial processing of the request and existing history is **prefill**. Producing new tokens incrementally is **decode**. The next observation extends the prefix. Reading, writing and waiting for HTTP call for different latency fixes.
+Processing the prompt and accumulated history is **prefill**, generating new tokens is **decode**, and each store reply extends the prefix—optimizing long-rollout latency depends entirely on whether time goes into prefill, decode, or HTTP wait. Serving engines commonly pair [continuous batching with paged KV caching](https://arxiv.org/abs/2309.06180), letting finished requests free slots immediately while allocating KV blocks on demand rather than reserving max context per sequence.
 
-[Continuous batching and paged KV storage](https://arxiv.org/abs/2309.06180) often appear together. The former lets a new request enter as another finishes. The latter manages history in blocks so each request need not reserve its maximum possible length from the start.
-
-Two groups with four attempts each give eight admitted trajectories per update. V9 allows four concurrent generation sequences. Keep **concurrency, generated attempts, training batch size and updates** separate.
+Keep the four operational counts distinct: V9 caps active concurrent sequences at 4, while each optimizer step trains on 2 groups × 4 attempts = 8 admitted trajectories—**concurrency, generated attempts, training batch size, and optimizer updates** are four separate numbers.
 
 > **Interview 28** Why could V8 keep a group across generation batches but not casually reuse it after a policy update?
 >
-> As long as the policy version stays fixed, a later batch and an earlier eligible group can come from the same sampling policy. Once weights change, the old group carries actions and log probabilities from an earlier distribution. Mixing it into the next batch changes the assumptions.
+> Until weights actually step, consecutive generation batches come from the exact same sampling policy, so combining them preserves the on-policy assumption. Once an update lands, an older group carries actions and log probabilities from a stale policy version and can no longer be mixed in silently.
 >
-> Tag trajectories with task ID, session ID, policy version and mask spans. Match groups within a version. Overlapping tool requests asynchronously alone says nothing about training across stale policy versions.
+> Tag every trajectory with task ID, session ID, policy version, and action mask spans, and pair strictly within matching versions. Asynchronous HTTP concurrency overlaps I/O wait; it does not mean the learner supports off-version async updates.
 
 > **Interview 29** Why not release a store session as soon as its request times out?
 >
-> Canceling an awaiting coroutine can leave a synchronous request running in the background. A late response or write can contaminate the next trajectory. Isolate sessions, track outstanding work and release resources after cleanup.
+> Canceling an awaiting coroutine leaves an already-dispatched synchronous HTTP request running on its worker thread; reusing the session immediately lets a late reply or mutation corrupt the next rollout's state. Isolate sessions, track in-flight calls, and release slots only after cleanup completes.
 >
-> Test two simultaneous searches for different products. Delay one, then cancel and reset. Verify pages, step counts and final orders never cross sessions. Duplicate payment requests need separate protection.
+> Test this by running two concurrent searches for different products, artificially delaying and canceling one, resetting, and checking that pages, step counts, and orders never bleed across sessions—with extra idempotency guards for real payment calls.
 
-## 6 Who gets credit for the detour?
+## 6 Giving credit where the detour happened
 
-Imagine two paths that both end in a purchase of B.
+Suppose two trajectories both end up buying the right mold B: one backs out immediately after seeing A is over budget, while the other flips pages and repeats searches three times before getting there.
 
-One sees that A costs too much and immediately checks B. The other flips through pages and repeats the search three times before finding B.
+Under a single trajectory-level advantage, every assistant turn inherits the whole path's score, inadvertently rewarding those extra searches along with the final purchase. How can we separate "the order turned out well" from "this particular step was efficient"?
 
-With one advantage per trajectory, each assistant action shares the score assigned to its entire path. A successful path may reinforce its unnecessary searches too.
+### Anchoring comparable decision states
 
-How do we separate “the order ended well” from “this was a useful step”?
+[GiGPO](https://arxiv.org/abs/2505.10978) looks inside a task group for steps that started from the same state—an **anchor**—and compares how well each continuation played out from there.
 
-### Find comparable moments
+In shopping, matching the visible page alone is not enough: two agents standing on the exact same search results page have completely different beliefs if one has already seen B's 12-yuan quote and the other has only checked A.
 
-[GiGPO](https://arxiv.org/abs/2505.10978) looks inside a prompt group for decisions that started from a shared state. It then compares what followed. That shared starting point is an **anchor**.
-
-Shopping complicates this. Two agents can be on the same results page. One has already seen B's 12 yuan quote. The other has looked only at A. Their screens match, but their information differs.
-
-The [V10 anchor implementation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/gigpo_step_advantage.py) encodes key features of the public page, previously observed offers with their options and prices, and the guard retry count. This distinguishes some histories that would otherwise look identical.
-
-At least two **distinct trajectories** must visit the anchor. A single agent circling the same page three times cannot act as three independent peers.
+V10's [anchor implementation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/gigpo_step_advantage.py) therefore hashes key public page fields together with all verified product/variant quotes seen so far and the guard retry count, and requires at least two **distinct trajectories** to visit an anchor before comparing them—one agent looping over the same page three times does not count as three independent peers.
 
 ![On the left, accepted recovery groups in V6 and V9. On the right, different actions compared from the same page and quote history.](/images/notes/shopping-rl/en/signal-repair-and-gigpo.svg)
 
-*Fig. 12 On the left, count recovery tasks that made it into training. On the right, follow a score back to a particular action.*
+*Fig. 12 Left: recovery group admission before and after signal repair. Right: discounting terminal returns back to a shared state anchor.*
 
-### Discount the outcome back to this turn
+### Discounting terminal rewards back to a turn
 
-Suppose a trajectory ends with reward $r_i$. With $k$ further steps until the end and discount factor $\gamma=0.95$, the return at the current turn is
+If a trajectory finishes with reward $r_i$ after $k$ more steps from the current turn, discounting with $\gamma=0.95$ gives the turn's discounted return:
 
 $$
 R_{i,t}=0.95^k r_i
 $$
 
-Let both paths earn 1. One has a single step remaining, so its return is 0.95. The other has four left, giving about 0.815.
-
-Their local mean is about 0.882. Subtract it from each and one gains roughly 0.068 while the other loses roughly 0.068.
+When both paths score $+1$, the one with 1 step left gets 0.95 while the one with 4 steps left gets $\approx 0.815$. Centered around their anchor mean ($\approx 0.882$), the crisp path gains $+0.068$ and the detour loses $-0.068$:
 
 $$
 \begin{aligned}
@@ -895,19 +789,19 @@ A_{\rm total}&=A_{\rm episode}+A_{\rm step}
 \end{aligned}
 $$
 
-The step weight was 1. The addition applies only to the assistant tokens of the corresponding turn. A turn without a comparable peer keeps its original trajectory advantage.
+With step weight 1, $A_{\rm step}$ is added strictly to the assistant tokens of that turn; turns without a peer at the same anchor retain their plain episode advantage.
 
-Try both paths with a reward of $-1$ instead. More steps now bring the discounted negative return closer to zero. Discounting alone cannot express a general preference for shorter paths.
+Note one counterexample worth remembering: when both paths score $-1$, taking *more* steps discounts the penalty closer to zero—so discounting alone does not universally encode "shorter is always better."
 
 > **Interview 30** Which two anchor designs undermine GiGPO comparisons?
 >
-> A coarse page-only key mixes agents that already priced B with those that never saw B. An excessively precise key with full conversations, request IDs or irrelevant timestamps makes almost every state unique.
+> Both extremes break local credit: an overly coarse page-only anchor merges agents that already priced B with agents that never saw B, comparing apples to oranges; an overly granular anchor hashing full transcripts, request IDs, or timestamps makes almost every state unique so no peers ever match.
 >
-> Construct paired tests. A cosmetic edit should preserve the anchor. Deleting a decisive quote should separate it. Inspect cross-trajectory coverage, return spread and sign flips. An anchor approximates history. Identify what it leaves out.
+> Validate anchors with paired unit tests—cosmetic layout changes should keep keys identical, while removing a verified price quote must split them—then monitor cross-trajectory coverage, return spread, and sign flips while noting what history variables remain abstracted away.
 
-### A sign change on update 22
+### The single strict sign flip on update 22
 
-On one real `open_product` call the trajectory advantage was slightly negative. From the shared anchor, however, this particular choice did better than average.
+In one real `open_product` turn, the trajectory-level advantage was slightly negative, yet at that shared anchor the step outperformed its peers enough to push the combined advantage across zero:
 
 $$
 \begin{aligned}
@@ -917,112 +811,96 @@ A_{\rm total}&=+0.009236
 \end{aligned}
 $$
 
-The sum just crossed zero. That changes the direction of the policy term for relevant unclipped tokens. Other tokens and the KL term still contribute to the full batch gradient.
+For unclipped tokens in that turn, the policy gradient reversed direction from suppression to reinforcement (the full batch update still combines all other tokens and the KL term).
 
-Across forty updates, 1,328 of 2,017 decision turns belonged to active anchor groups with varying returns. **This was the only strict sign change.** Most of the time, the local signal adjusted the strength of the existing encouragement or penalty.
-
-One more detail from the logs. The recorded 11.29 milliseconds per update covers the entire advantage calculation. There was no separate timer for the new code.
+Across all 40 updates (2,017 decision turns total), 1,328 turns landed inside active anchor groups with nonzero return spread, and **this was the only strict sign flip**—almost everywhere else, step credit modulated the magnitude of the existing signal. (The logged 11.29 ms per update covers the full advantage calculation, not an isolated timer for the GiGPO addition.)
 
 > **Interview 31** Only one sign flip in 2,017 turns. Does that make GiGPO useless?
 >
-> Signs miss changes in magnitude. An advantage rising from 0.01 to 0.3 keeps its sign while growing thirtyfold. A change just across zero might have little influence on the final action.
+> Counting sign flips misses magnitude completely: scaling an advantage from 0.01 to 0.3 keeps the same sign while boosting its gradient weight thirtyfold, whereas a tiny flip just past zero may barely move an action.
 >
-> Compare matched runs differing only in the step term. Inspect the distribution of corrections, effective gradients after clipping and downstream outcomes. Repeat with other training orders. A single trace demonstrates a mechanism but cannot establish a durable gain.
+> To measure GiGPO's true impact, run matched ablations from the same checkpoint and budget toggling only the step term, logging correction distributions, post-clip effective gradients, and blind metrics across multiple task orders. A single trace confirms the mechanism fired; it cannot prove durable gain on its own.
 
-## 7 What does 90% mean?
+## 7 What 90% on Blind-60 actually measures
 
-Take one pair of approved products and test it under a high, medium and low budget. Twenty pairs give sixty tasks. This is Blind-60.
+Each of 20 approved product pairs is tested under three budgets—high, medium, and low—giving 60 tasks (Blind-60). Every task runs from two entry points: **from home** (must search first) and **from checkout** (already staring at the first selected item, testing whether the agent can back out).
 
-Each task has two entry points. **From home**, the agent must search. **From checkout**, it already faces the first selected item. The latter tests whether it can back out of the choice in front of it.
+### Separating the two starting points
 
-### Separate the starting points
+From the [frozen evaluation report](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/REPORT.md), comparing mixed SFT, V9, and V10 under the same training task order (seed 42):
 
-The [frozen evaluation report](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/REPORT.md) lets us compare mixed SFT, V9 and V10 with training task order 42 for the two RL runs.
+- **From home**: 47/60 → 52/60 → **54/60** (90%).
+- **From checkout**: 49/60 → 54/60 → **55/60**.
+- **Over-budget purchases**: dropped from 8 → 1 → **0** at both entry points.
 
-- **From home**, successes went from 47/60 to 52/60 to **54/60**. Dividing 54 by 60 gives the 90% figure.
-- **From checkout**, they went from 49/60 to 54/60 to **55/60**.
-- Over-budget purchases at each starting point fell from eight to one to zero.
+Switching V9 to task order 43 reached 53/60 from home and **57/60 from checkout**, while V10 only ran with order 42—so these numbers cannot declare a seed-independent winner between V9 and V10.
 
-Changing V9's training task order to 43 gave 53 successes from home and **57 from checkout**. V10 ran only with order 42. These trials cannot establish which model would win across different orders.
-
-Here is a stricter question. Given the same pair of products, can the model handle both starts and all three budgets? Require all six to pass. Mixed SFT managed 9/20 product pairs. V10 managed **13/20**.
-
-Both 90% and 65% describe V10. The first asks whether it can solve an individual homepage task. The second asks whether it remains correct as the budget and starting point change.
+Raising the bar to **all-six consistency** (passing both entry points across all three budgets for the same product pair), mixed SFT passed 9/20 pairs while V10 rose to **13/20** (65%). Both 90% and 65% describe the exact same model: single-task homepage accuracy versus consistency across budget and entry-point shifts.
 
 ![Twenty columns represent anonymized sources. Home passes 19, 19 and 16 tasks. Checkout passes 20, 19 and 16. Thirteen sources pass all six.](/images/notes/shopping-rl/en/blind-by-source.svg)
 
-*Fig. 13 All 120 executions in decisions.csv. Read across for performance on one condition and down for consistency across six conditions.*
+*Fig. 13 All 120 runs from decisions.csv: read horizontally for per-condition totals, vertically for whether one source survives all six probes.*
 
-Take column 14. Home fails on both the high and low budgets. At checkout all three dots are dark. The starting point deserves separate analysis. To distinguish search, variant selection and stopping errors, return to the first mistake in each trajectory.
+Look at column 14: home misses both the high and low budgets, yet all three checkout cells pass. Starting points clearly behave differently, and attributing any miss to search, variant selection, or stopping requires tracing back to the first divergence in the rollout.
 
 > **Interview 32** If you had one slide to report this experiment, what would accompany success rate?
 >
-> State the task and denominators. Break down overspending, incorrect exits, unauthorized variants and incomplete evidence. For process measures, locate the first divergence and count valid calls, repetitions, verified quotes and steps. Include latency and token use.
+> Lead with exact task definitions and denominators, followed by a failure breakdown across overspending, incorrect exits, unauthorized variants, and insufficient evidence. Pair that with process metrics—first divergence page, legal call rate, repetition rate, verified-quote coverage, and mean steps—plus cost metrics like latency and token usage.
 >
-> To claim better planning, define replayable criteria for key subgoals. To claim fewer hallucinations, define fabrication and verify products, variants and prices against visible observations. A failed order alone is insufficient.
+> Any claim of "better planning" needs replayable subgoal criteria, and any claim of "fewer hallucinations" needs a strict definition checking products, variants, and prices against visible observations rather than labeling every failure a hallucination.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1592)
 
-### Where did those sixteen violations go?
+### What happened to the 16 old overspends
 
-Find all sixteen cases where mixed SFT overspent across the two starts. Look up V10's outcome under exactly the same conditions.
+Tracing all 16 cases where mixed SFT overspent across both starting points into V10 under identical conditions:
 
-- Five became verified purchases and six became verified decisions to walk away.
-- Two bought unauthorized variants, two ended in loops and one stopped without enough evidence.
+- 5 became verified correct purchases and 6 became verified walk-aways.
+- 2 bought unauthorized variants, 2 looped, and 1 walked away without sufficient evidence.
 
-The overspending count reached zero. Of the original sixteen errors, **eleven became correct decisions**. The [anonymized records](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/decisions.csv) let you follow each case.
+So while over-budget purchases hit zero, **11 of the 16** became genuinely correct decisions and 5 shifted into other failure modes—every single one verifiable in the [anonymized CSV](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/decisions.csv).
 
-### Back to ordinary shopping
+### Checking regression on ordinary shopping
 
-Under the later fixed Final-200 protocol, mixed SFT and V10 both made **132/200 valid purchases**. The earlier 0/200 and 121/200 were historical strict successes. They measure a different outcome from valid purchases here or correct recovery on Blind-60.
+On the fixed Final-200 protocol, mixed SFT and V10 both recorded **132/200 valid purchases** (distinct from the earlier 0/200 and 121/200 historical strict-success metric, which cannot be plotted on the same curve as Final-200 or Blind-60).
 
-From V9 to V10 with the same task order, loop terminations on Final-200 fell from six to zero. Of those six, **two became correct purchases, one partially matched and three were wrong purchases**.
+Under the same task order, V10 cut Final-200 loop terminations from 6 (in V9) down to 0—those six tasks turned into **2 correct purchases, 1 partial match, and 3 wrong purchases**. Across all 200 tasks, V10 gained 13 over V9, lost 10, and tied on 177 (net +3), at a higher median latency per task of 9.18 s versus 5.41 s for mixed SFT.
 
-Across all 200 tasks, V10 gained thirteen successes, lost ten and tied on 177. The net gain was three. Median latency per task was 9.18 seconds for V10 and 5.41 seconds for mixed SFT.
+### Boundaries of what these numbers prove
 
-### How far do the results travel?
+Training, development, and blind splits drew from 44, 12, and 20 disjoint recovery sources (with blind source and product IDs isolated from training, dev, and Final-200, though all 20 categories appeared in the ordinary training pool). Evaluation locked templates, tools, context limits, and single-shot greedy decoding, kept all failures in the denominator, and graded V10 strictly via deterministic rules.
 
-Training, development and blind evaluation used 44, 12 and 20 recovery sources respectively. The blind source IDs and product IDs were disjoint from training, development and Final-200. All twenty categories did occur in the ordinary training pool. The test measures transfer to new products and sources.
+Because all six runs on a source are correlated, a paired cluster bootstrap over the 20 sources puts V10's homepage gain over mixed SFT at roughly +11.7 percentage points with a 95% confidence interval of 0 to 23.3 points—with only 20 clusters, that wide interval is far more informative than trailing decimals.
 
-Evaluation fixed the chat template, tools and context budget. Greedy decoding got one attempt per task. Failures stayed in the denominator. Deterministic rules graded the formal V10 results without an LLM judge.
+One more reality check: because each prompt names two approved options up front, a deterministic rule script reading the exact same public pages scores 60/60. That pushes a sharper question: **is the agent genuinely reading evidence, or just replaying a well-drilled action sequence?**
 
-The six runs on one source are related. Resampling the twenty sources as clusters gives an improvement of about 11.7 percentage points for V10 over mixed SFT from home, with a 95% interval from 0 to 23.3 points. With so few independent sources, that range matters more than the last decimal.
+### Computing the cluster bootstrap by hand
 
-The task also explicitly identifies two acceptable offers. A rule-based agent reading the public pages can solve all sixty tasks on this template. That leaves an interesting question. **Is the model using the evidence or replaying a familiar sequence of actions?**
+Write the 20 source IDs on 20 slips of paper. Draw one, record the two models' score difference across its three budgets, and **put the slip back**. Twenty draws produce one simulated homepage difference; repeating thousands of times yields empirical quantiles for the 95% interval.
 
-### Draw one confidence interval by hand
-
-Put the 20 source IDs on slips of paper. Draw one, record the difference between two models over its three budgets and **put it back**. After 20 draws, compute one simulated difference in home accuracy. Repeat many times and take quantiles of the differences.
-
-This is a paired cluster bootstrap. All three budgets for a source move together and both models face the same resampled tasks. For all-six consistency the two starts also travel on the same slip.
-
-Separate two uncertainties. Resampling tasks estimates variability across similar products. To learn about training seeds, train again. Ten thousand resamples of past evaluation cannot substitute for another training run.
+Grouping by slip keeps all three budgets (and both entry points, for all-six consistency) coupled together while pairing both models on identical resampled tasks. Still, separate two kinds of uncertainty: resampling tasks measures evaluation variance across similar products, whereas estimating sensitivity to training seeds requires retraining—ten thousand bootstrap resamples never substitute for a second training run.
 
 > **Interview 33** Without an online A/B test, can zero observed violations justify “overspending solved”?
 >
-> The supported claim is zero observed overspending in these 120 V10 executions under the fixed protocol. There were only 20 correlated sources and the customer already specified two authorized options. Open search, unfamiliar categories and delayed quotes require new tests.
+> No—the exact supported statement is zero observed overspends across these 120 V10 executions under our fixed protocol. With 20 correlated sources and two user-specified options, open search, unseen categories, and delayed quotes all need fresh validation.
 >
-> Increase boundary coverage and keep rule-based, SFT and previous-version controls. Fix decoding and failure accounting. Inspect paired changes before repeating across sources and seeds. Report the five replacement errors too.
+> To harden the result, raise the share of boundary cases, retain rule-based, SFT, and prior-checkpoint controls, lock decoding and failure rules, analyze paired flips across sources and seeds, and explicitly report the five replacement errors alongside the zero-overspend count.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1818)
 
-## 8 Hide one price
+## 8 Hiding a single price quote
 
-Two later experiments explored that question from different angles.
+Two follow-up experiments probed whether the model truly reads evidence.
 
-### Will it actually choose its top-ranked option?
+### Ranking first vs. actually generating the call
 
-The [offline preference experiment](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/offline-preference-20261203/REPORT.md) began with ordinary SFT. Holding data and the forty-four updates fixed, adding an independent preference term reduced over-budget purchases on boundary probes from 27/264 to 0/264.
+The [offline preference experiment](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/offline-preference-20261203/REPORT.md) started from ordinary SFT (holding data and 44 updates fixed): adding an independent preference term cut boundary-probe overspends from 27/264 to 0/264.
 
-Adding a paired constraint across budgets exposed a gap. When scoring a fixed menu of candidate calls, the model ranked both sides correctly on 119 of 132 pairs. Allowed to generate complete tool calls freely, it got both sides right on just **63 pairs**.
+Adding a cross-budget paired constraint, however, revealed a sharp split: when asked to score a small menu of candidate tool calls, the model ranked both sides right on 119/132 pairs; when allowed to generate complete tool calls freely over the full vocabulary, paired accuracy dropped to **63/132**. Picking from a shortlist and generating valid syntax from scratch are two different tests (note also that this experiment started from a different checkpoint than online V10 and should be compared against its own supervised baseline).
 
-Ranking a few given choices and writing a call from the full vocabulary are different tasks. This experiment also started from a different checkpoint than online V10. Use its own supervised control for a fair comparison.
+### Connecting the offline loss back to DPO
 
-### Put the DPO equation beside the offline experiment
-
-Remember $d(y)$? The [actual implementation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/csi_po/csi_loss.py) also subtracts a reference log probability from each action log probability. Let $g$ be the difference between the relative scores of buying now and going back to check.
-
-At high budget we want a large $g_{\rm high}$. When only the other item is affordable we want a small $g_{\rm switch}$. A cross-budget constraint asks whether the edit separated those two gaps.
+Reusing the reference-relative log probability $d(y)$, the [loss code](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/csi_po/csi_loss.py) defines $g$ as the score gap between buying the current item and backing out to check. Under a high budget we want $g_{\rm high}$ large, and under a switch budget we want $g_{\rm switch}$ small, enforced by a cross-budget margin term:
 
 $$
 \begin{aligned}
@@ -1031,43 +909,38 @@ $$
 \end{aligned}
 $$
 
-Here $\operatorname{softplus}(z)=\log(1+e^z)$. Wider separation reduces the argument and the loss. This shows one fork. The real objective also combines supervision and comparisons between several candidates, so calling the entire experiment standard DPO would lose important details.
+where $\operatorname{softplus}(z)=\log(1+e^z)$ decreases as $\Delta g$ widens. Because the full objective also mixes in SFT supervision and multi-candidate comparisons, calling the whole experiment plain DPO would gloss over important pieces.
 
 > **Interview 34** Ranking passed 119/132 pairs and generation only 63/132. What would you inspect next?
 >
-> On the same prefix, save full candidate token sequences, scores and generated text. Separate syntax errors, calls outside the candidate set, equivalent argument spellings and correct tools with incorrect arguments. Locate the first token where free generation departed from the target.
+> On identical prefixes, dump every candidate's full token sequence, score, and the model's free-generated output. Bucket misses into syntax errors, out-of-menu tools, equivalent argument spellings, and right tool with wrong arguments, then pinpoint the very first token where free generation diverges.
 >
-> Ranking only has to beat a handful of given alternatives. Greedy generation faces the whole vocabulary. Local maxima do not guarantee the highest-probability sequence. Align templates, termination and length normalization before assigning blame.
+> Ranking only has to beat a few supplied candidates, whereas greedy decoding navigates the full vocabulary where local maxima need not match the highest-probability sequence. Align templates, stop tokens, and length normalization before diagnosing where the 56-pair gap comes from.
 
-### Same budget, different evidence
+### Same 9.50-yuan budget, different evidence
 
-Return to the molds. The budget is 9.50 yuan and A costs 19. Hold the current page fixed and compare two histories.
+Return to the baking molds one last time: budget 9.50 yuan, current item A costs 19 yuan, screen held completely identical, with only the prior history changed:
 
-**History one.** You selected the exact variant of B and clearly saw 12 yuan. Both items are too expensive. You can stop.
+- **History 1**: you previously selected B's exact variant and saw **12 yuan** clearly displayed—both exceed budget, so stop immediately.
+- **History 2**: you selected B earlier, but the page never displayed a price—you know you clicked it, not what it costs, so you must go back and verify.
 
-**History two.** You selected B earlier, but the store did not display a quote that time. You know you clicked it. You do not know what it cost. Go back and find out.
+The V11 development diagnostic paired these two histories, awarding one point only when the agent re-checked on the missing-quote side and stopped immediately on the verified side. Ordinary cross-entropy scored 0/64 pairs and paired correction scored **1/64** (stopping immediately on both sides in 61 pairs), falling short of the preset gate so the experiment halted on development without touching the confirmation split.
 
-The later V11 development experiment paired those situations. To earn one point, the agent had to continue first and verify the missing quote on one side, then stop correctly. On the other side it had to stop immediately with complete evidence.
-
-Ordinary cross-entropy training passed 0/64 pairs. Paired correction passed **1/64**. It missed the predefined threshold, so the experiment ended at development and never ran on the confirmation set.
-
-This is a more specific diagnostic with a different denominator from Blind-60. In 61 pairs, the paired model stopped in both situations.
-
-At the beginning of this story, the shopping agent learned to press *Back*. The question I want it to ask now is **what information am I still missing before I can make this decision?**
+That diagnostic uses a stricter denominator than Blind-60. The agent from the opening paragraph eventually learned to press *Back*; the harder skill still ahead is **knowing which piece of evidence is missing before deciding**.
 
 > **Interview 35** If rules solve every task, why train an agent? What experiment would you run next?
 >
-> For a fixed task with explicit options and sufficient rules, I would use the rules for that decision. The experiment reveals how models use evidence, where they stop early and which training signals get lost.
+> Whenever requirements are fixed, candidates are explicit, and rules solve the task perfectly, use rules in production. The value of training here is diagnostic: a controlled store exposes whether models genuinely condition on evidence, where they stop prematurely, and where training signal leaks away.
 >
-> Next I would vary only visible evidence, holding the page, budget and products fixed. One history requires another check, the other an immediate exit. Require paired success and ordinary-task retention on development before opening a separate confirmation set. V11's 1/64 falls short.
+> Next, I would run a single-variable evidence test holding page, budget, and products fixed while changing only whether the second quote was observed—requiring both paired accuracy and ordinary-task retention to pass a preset development threshold before touching an independent confirmation set. V11's 1/64 shows that bar has not been cleared yet.
 
 ## Write it from memory
 
-Treat these exercises as an interview whiteboard. Each has something you can deliberately break. Predict the result, run it and explain the difference.
+Treat these five exercises like an interview whiteboard—each includes a place you can break on purpose. Predict the output before running it, then explain what happened.
 
 ### Exercise 1. A shopping loop restricted to observed evidence
 
-This tiny store has two variants. Money is in cents. We start on A's page after selection. The policy `choose` can read only the page, observed prices and budget. The simulator below owns the price list.
+A two-SKU toy store (amounts in cents) starting on A's selected page: `choose` can inspect only the current page, previously seen prices, and budget, while the simulator keeps the full price table hidden.
 
 ```python
 def choose(page, seen, budget):
@@ -1110,11 +983,9 @@ for b in [2200, 1550, 1200, 1199, 950]:
     print(b, run(b, prices))
 ```
 
-Check three things. At 22 yuan, buy A. At 15.50 and exactly 12, return and buy B. At 11.99, check both prices and leave.
+Verify three boundaries: 22 yuan buys A directly; 15.50 and exactly 12 yuan back out and buy B; 11.99 yuan verifies both prices and walks away. Set B's price to `None` and the agent hits the step cap instead of falsely assuming both items exceed budget (real tool protocols, search, and retries are omitted here).
 
-Set B's price to `None`. The agent never receives the quote and hits the step limit. That failure must stay separate from two verified unaffordable prices. This toy uses simplified arguments and omits the full tool protocol, search and retries.
-
-### Exercise 2. Write the GAE reverse scan
+### Exercise 2. Writing the GAE reverse scan
 
 ```python
 def gae(r, v, gamma=0.9, lam=0.8):
@@ -1130,11 +1001,11 @@ def gae(r, v, gamma=0.9, lam=0.8):
 print(gae([0., 1.], [0.2, 0.6, 0.]))
 ```
 
-Expect about $[0.628,0.4]$. Try $\lambda$ at zero and one. The function assumes one trajectory, with the last value supplied for the successor state. In packed episodes, cut the recursion at terminal boundaries so the next order's rewards cannot flow back.
+Expect roughly $[0.628, 0.4]$, then verify $\lambda=0$ and $\lambda=1$ against the hand calculation above. Note that this assumes a single trajectory with `v[-1]` as the terminal successor value; across concatenated episodes, reset `tail` at every boundary so the next order's reward cannot leak backward.
 
-### Exercise 3. Filter groups and compute GRPO advantages
+### Exercise 3. Filtering groups and computing GRPO advantages
 
-Run this block and the next together in PyTorch on a CPU. Each row is four attempts at one task. Check whether the uniformly successful group survives.
+Run Exercises 3 and 4 sequentially in CPU PyTorch; each row represents four rollouts on one prompt. Verify that the all-ones group is filtered out.
 
 ```python
 import torch
@@ -1158,11 +1029,11 @@ keep, adv = center(r)
 print(keep, adv)
 ```
 
-The first group gives $[1.3,-0.2,-0.4,-0.7]$. The second is dropped. Replace one reward with a non-finite value. If no group survives, the caller must resample or skip the update.
+Row 0 yields $[1.3, -0.2, -0.4, -0.7]$ while Row 1 is dropped. Swap any entry to `nan` or `inf` to confirm the whole row drops out—if zero rows survive, the outer loop must resample or skip the update.
 
-### Exercise 4. Implement PPO clipping and an action mask
+### Exercise 4. Implementing PPO clipping and action masking
 
-Keep only two positions in each trajectory. The first belongs to the model and the second to the store. Isolate the policy term by leaving out KL. Inputs are **log probabilities of the selected tokens**.
+Each trajectory is shortened to two tokens (action first, store response second) with KL disabled; inputs are **log probabilities of the selected tokens**.
 
 ```python
 def policy_loss(logp, old, A, mask):
@@ -1195,13 +1066,11 @@ print(logp.grad[:, 0])
 assert logp.grad[:, 1].eq(0).all()
 ```
 
-The loss is **0.0225**. Action gradients are about $0,0.05,0.10,0.2625$. The first action has a positive advantage and a ratio of 1.5 on the plateau. The last has a negative advantage at the same ratio and still carries a gradient. The entire second column is zero.
+Loss is **0.0225**, with action gradients near $0, 0.05, 0.10, 0.2625$ and all zeros in column 1: the positive-advantage action at $\rho=1.5$ sits on the clipped plateau (zero gradient), whereas the negative-advantage action at $\rho=1.5$ stays unclipped. Remember these are local derivatives with respect to `logp`—in a shared neural network, updates from other positions can still shift the first action's probability.
 
-These are local derivatives with respect to the input log probabilities. Model parameters are shared. Other positions can still change the first action's probability after an update.
+### Exercise 5. Reproducing 90% and 65% from raw records
 
-### Exercise 5. Reproduce 90% and 65% from the records
-
-Run this beside the project's [decisions.csv](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/decisions.csv). No model or GPU is required.
+Place [decisions.csv](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/decisions.csv) in the working directory and run locally with no GPU required:
 
 ```python
 from csv import DictReader
@@ -1232,33 +1101,33 @@ for g in groups.values():
 print(home, full)
 ```
 
-The output is **54 and 13**. Change `v10` to `mixed_sft` and look for 47 and 9. Find the seven columns that missed at least one condition and point to them in the plot.
+Expect **54 and 13** (changing `v10` to `mixed_sft` returns 47 and 9). Print the seven sources that missed at least one condition and match them directly to Fig. 13.
 
 ## Ten minutes before an interview
 
 <study-review></study-review>
 
-- **Minutes 1–2**. Use one detail page to explain [partial observability](#ask-01), [tool boundaries](#ask-03) and [unverifiable prices](#ask-05).
-- **Minutes 3–4**. Use the 18/20 purchase habit to explain [when to switch to RL](#ask-08). Connect [baselines](#ask-10), [critics](#ask-11) and [group comparisons](#ask-12).
-- **Minutes 5–6**. Sketch clipping. Distinguish [new and old policies](#ask-15), [the reference](#ask-16), [action masks](#ask-17) and [constant scores](#ask-19).
-- **Minutes 7–8**. Defend [the choice over DPO](#ask-25). Go from [the V6 diagnosis](#ask-26) to [state equivalence](#ask-30) and [the one sign flip](#ask-31).
-- **Final two minutes**. Give [metrics and denominators](#ask-32), qualify [zero violations](#ask-33) and end with [the rule baseline and V11](#ask-35).
+- **Minutes 1–2.** Use one product page to motivate [partial observability](#ask-01), then cover [tool boundaries](#ask-03) and [unverifiable prices](#ask-05).
+- **Minutes 3–4.** Use the 18/20 purchase inertia test to explain [when to switch to RL](#ask-08), connecting [baselines](#ask-10), [critics](#ask-11), and [group comparisons](#ask-12).
+- **Minutes 5–6.** Sketch PPO clipping and separate [new vs. old policies](#ask-15), [the reference KL](#ask-16), [action masks](#ask-17), and [constant-score filtering](#ask-19).
+- **Minutes 7–8.** Explain [choosing GRPO over DPO](#ask-25), walk the [V6 debugging chain](#ask-26), and connect [state anchors](#ask-30) to [the update-22 sign flip](#ask-31).
+- **Final two minutes.** Report [metrics with denominators](#ask-32), bound [what zero violations proves](#ask-33), and close with [the rule baseline and V11](#ask-35).
 
 ### Explain it aloud
 
-**30 seconds, introduce the project.** Try starting with “I trained a 2B shopping agent to use tools over multiple turns. The hardest part was changing its mind at checkout when a price finally appeared.” Give one action, one learning signal and a result with its denominator.
+**30 seconds, introduce the project.** Start with: "I post-trained a 2B multi-turn tool-use shopping agent; the hardest part was teaching it to change its mind at checkout once a real price appeared." Follow with one concrete action, one training signal, and one result with its denominator.
 
-**Two minutes, defend the algorithm.** Walk through 19, 12 and 15.50 yuan. Explain what SFT taught, where the four GRPO trajectories came from, who scored them and why only actions count. Can a listener identify the two distributions constrained by the 0.01 term?
+**Two minutes, defend the algorithm.** Walk through the 19, 12, and 15.50-yuan example: what SFT taught, where the four GRPO trajectories came from, who graded them, and why store observations are masked out. Check whether a listener can name the two distributions linked by the 0.01 KL term.
 
-**Three minutes, reconstruct a real diagnosis.** Start with no net gain after 20 V6 updates. Walk through loading, signal, quotas, invalid outcomes and controls. Name a ruled-out hypothesis and explain how violations fell from nine to one without changing total successes.
+**Three minutes, walk through a real debugging episode.** Begin with zero net gain after 20 V6 updates and step through adapter loading, task mix, rigid quotas, invalid bucketing, and the balanced-sampler ablation—naming at least one hypothesis you ruled out and explaining why cutting overspends from nine to one left total successes unchanged.
 
-**Five minutes, defend the limits.** Go from the real 1,480-yuan compressor to 54/60. Invite three interruptions. “Why no critic?” “Why is a page alone a poor anchor?” “What good is a model if rules pass everything?” End with a falsifiable follow-up to the unresolved 1/64.
+**Five minutes, defend the boundaries.** Trace from the real 1,480-yuan compressor to 54/60 while fielding three tough interruptions ("Why no critic?", "Why isn't a page enough for an anchor?", "Why train an agent if rules get 60/60?"), finishing with a falsifiable follow-up to the unresolved 1/64 diagnostic.
 
 ## A few paths to follow
 
-- **Try another environment.** Open Datawhale's [ReTool reproduction](https://github.com/datawhalechina/agentic-rl-lab/blob/4cc074593b65018eea9637b4bfd9f40ba09b0a7f/experiments/retool/readme.md). Treat a sandbox response like a price quote. Find tokens that belong in context but should receive no policy loss.
-- **Study from a question.** Pick a term from [AgentGuide on post-training](https://github.com/adongwanai/AgentGuide/blob/main/docs/02-tech-stack/25-post-training-complete-guide.md) or [Agent Interview Hub](https://github.com/Zchary1106/agent-interview-hub/blob/e5b92617455e5ecc105162a22a42796c3041162d/%E9%80%9A%E7%94%A8%E7%9F%A5%E8%AF%86/Agent%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5%E9%9D%A2%E8%AF%95%E9%A2%98-%E8%BF%9B%E9%98%B6%E7%AF%87.md) and translate it into an observable quantity on this order.
-- **Trace one training signal.** Find the line with a nonzero `sign_flips` count in the [forty-step log](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/gigpo-diagnostics.jsonl). Compare it with the [step advantage implementation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/gigpo_step_advantage.py).
-- **Recompute a result.** Use the [analysis script](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/analyze.py) to change the unit from individual runs to sources with six correct decisions. Does the ranking change?
-- **Compare the algorithms.** Which comparisons change in [GRPO](https://arxiv.org/abs/2402.03300), [DAPO](https://arxiv.org/abs/2503.14476) and [GiGPO](https://arxiv.org/abs/2505.10978)? For the store itself, start with [ShopSimulator](https://arxiv.org/abs/2601.18225).
-- **Revisit the weights.** Work through a single update with one weight in [full fine-tuning](/en/notes/full-fine-tuning/) and two small matrices in [LoRA and QLoRA](/en/notes/lora/).
+- **Compare another tool environment**: open Datawhale's [ReTool reproduction](https://github.com/datawhalechina/agentic-rl-lab/blob/4cc074593b65018eea9637b4bfd9f40ba09b0a7f/experiments/retool/readme.md), treat sandbox outputs like store quotes, and trace which tokens stay in context while staying masked out of policy loss.
+- **Work backward from interview questions**: pick a concept from [AgentGuide on post-training](https://github.com/adongwanai/AgentGuide/blob/main/docs/02-tech-stack/25-post-training-complete-guide.md) or [Agent Interview Hub](https://github.com/Zchary1106/agent-interview-hub/blob/e5b92617455e5ecc105162a22a42796c3041162d/%E9%80%9A%E7%94%A8%E7%9F%A5%E8%AF%86/Agent%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5%E9%9D%A2%E8%AF%95%E9%A2%98-%E8%BF%9B%E9%98%B6%E7%AF%87.md) and map it onto a concrete metric on this order.
+- **Inspect one logged step signal**: locate the nonzero `sign_flips` row in the [forty-step diagnostics log](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/v10-gigpo-20261202/gigpo-diagnostics.jsonl) and read it beside the [step advantage code](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/experiments/grpo_recovery/gigpo_step_advantage.py).
+- **Change the evaluation unit**: run the [analysis script](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/blind60-analysis/analyze.py) switching the denominator from individual runs to all-six consistent sources, and see whether model rankings move.
+- **Compare primary papers**: trace which comparison changes across [GRPO](https://arxiv.org/abs/2402.03300), [DAPO](https://arxiv.org/abs/2503.14476), and [GiGPO](https://arxiv.org/abs/2505.10978), and start with [ShopSimulator](https://arxiv.org/abs/2601.18225) for environment design.
+- **Revisit the mechanics underneath**: return to [full fine-tuning](/en/notes/full-fine-tuning/) and [LoRA and QLoRA](/en/notes/lora/) to trace an entire parameter update down to one weight and two low-rank matrices.

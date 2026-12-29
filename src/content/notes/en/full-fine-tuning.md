@@ -1,6 +1,6 @@
 ---
 title: What changes in full fine-tuning?
-description: A shopping agent is about to spend 19 yuan on a 15.50 yuan budget. Follow one correction from a probability to a gradient, then count the bytes needed to train the whole network.
+description: Starting from an over-budget shopping mistake, trace cross-entropy, gradients, and memory costs—and separate what SFT changes from what full fine-tuning opens up.
 date: 2026-12-27
 lang: en
 translationKey: full-fine-tuning
@@ -8,248 +8,244 @@ series: Large language models
 study: true
 ---
 
-The shopper has **15.50 yuan** to spend on a baking mold. Either of two models will do. The one on screen costs 19 yuan. Nobody has checked the other one yet.
+The shopper has a **15.50 yuan** budget and accepts either of two baking molds. The product currently open costs 19 yuan, the second one has not even been checked yet, and the agent is about to click **Buy now**.
 
-The agent is about to press **Buy now**.
-
-I can add a reminder to the prompt telling it to go back. What would it take for the agent to make that choice tomorrow, in a fresh conversation, after I remove the reminder?
+Adding a reminder to the prompt might make it go back in this session. The harder question is what it takes for the model to choose to go back on its own in a fresh conversation, once that reminder is gone.
 
 ## What survives a conversation?
 
-A language model assigns probabilities to what comes next. A tool call is a sequence of tokens too. At this point in the conversation, `buy_now` and `prev_page` lead to very different outcomes.
+At bottom, a language model assigns probabilities to whatever comes next. A tool call is just another sequence of tokens, so in this context `buy_now` and `prev_page` are simply two competing continuations.
 
-Pair the page with a teacher's example of going back. Train the model to assign more probability to the teacher's continuation in this context. That is **supervised fine-tuning**, or SFT.
+If we pair this page with a demonstrated `prev_page` action and train the model to put more probability mass on that continuation, we are doing **supervised fine-tuning** (SFT).
 
-Where does the word *full* come in?
+The word *full*, on the other hand, has nothing to do with the data format—it only specifies which parameters are allowed to move.
 
 ![On the left all connections can be trained. On the right the backbone is frozen and a narrow branch can change.](/images/notes/full-fine-tuning/en/neural-synapse-update.svg)
 
-*Fig. 1 Red marks trainable connections. Full fine-tuning opens the entire network. LoRA opens a small branch.*
+*Fig. 1 Red marks trainable connections: full fine-tuning opens the entire network, whereas LoRA opens only a small side branch.*
 
-Call the initial parameters $W_0$ and the trained parameters $W$. Write their difference as $\Delta W$.
+Write the initial weights as $W_0$ and the trained weights as $W$, so their difference is the parameter update $\Delta W$:
 
 $$
 W = W_0 + \Delta W
 $$
 
-In **full fine-tuning**, the optimizer can adjust embeddings, attention projections, feed-forward weights and normalization parameters throughout the network. An individual weight may stay put on a particular step.
+In **full fine-tuning**, the optimizer is allowed to update every weight across the network—embeddings, attention projections, feed-forward layers, and normalization parameters alike—even if any individual weight happens not to move on a given step.
 
-It helps to keep two questions separate.
+That separates two questions that often get conflated:
 
-- **Where does the signal come from?** SFT uses demonstrations. Reinforcement learning can use a reward at the end of an episode.
-- **Which parameters can change?** Full fine-tuning opens the whole model. LoRA freezes the base and learns a smaller update.
+- **What provides the training signal?** SFT learns from demonstrations, whereas reinforcement learning can learn from an outcome reward at the end of an episode.
+- **Which parameters are allowed to change?** Full fine-tuning opens the whole model, while LoRA freezes the base weights and learns a much smaller update alongside them.
 
-My shopping project used **LoRA SFT**. For the next few minutes, borrow one of its shopping scenarios and imagine opening all the weights.
+My shopping project actually used **LoRA SFT**. Below, we will borrow one of its shopping trajectories and walk through what happens if we open all the weights instead.
 
-### Suppose all I have is ten thousand product manuals
+### When all you have is ten thousand product manuals
 
-“Feed the model more data” sounded like a training plan until I sat down to write the script. After a particular prefix, **what should the model predict?**
+When I first started reading about fine-tuning, "feed the model more domain data" sounded like a complete plan. Once you sit down to write the training script, though, you immediately have to answer a sharper question: **given a prefix, what exactly should the model predict next?**
 
-Stop a description of a silicone mold just before its temperature rating. Predicting what comes next is the familiar language modeling objective from pre-training.
+Take a silicone mold manual and hide the temperature rating at the end of a sentence. Predicting the continuation teaches domain vocabulary and product specifications, using the same next-token objective as pre-training.
 
-Starting with an existing model and reading more domain text this way is called **continued pre-training** (CPT). The model might see “heat resistant to 230 degrees” ten thousand times without learning which button to press when the listing gives a price range.
+Running that objective on an existing base model is called **continued pre-training** (CPT). Even if the model reads "heat resistant to 230 degrees" ten thousand times, however, it still may not know which button to click when a search listing only shows a price range.
 
-Change the data. Give it the request and the store page, followed by a teacher's tool call. Training on instructions paired with good responses is a common form of SFT called **instruction tuning**.
+Organizing the data differently changes the skill being taught: feed in the shopper's request and the store page, and set the target to the demonstrated tool call. Training on paired instructions and good responses is a common form of SFT known as **instruction tuning**.
 
 ![An existing model can learn from domain text, demonstrations, preference pairs or interaction with a store.](/images/notes/full-fine-tuning/en/training-paths.svg)
 
-*Fig. 2 Follow the red path to trace the shopping project. The two side roads lead to other kinds of training data.*
+*Fig. 2 The red path traces the stages used in the shopping project; the side branches correspond to other common sources of training signal.*
 
-A teacher can also compare two recordings. One agent exceeds the budget. The other goes back to check a price. The teacher picks the better of the two. That gives us a preference pair for Direct Preference Optimization (DPO) or for training a reward model (RM).
+A supervisor can also judge rather than demonstrate—comparing a recording that overspent against one that went back to check the price, and marking which is better. Those preference pairs can be used directly in Direct Preference Optimization (DPO) or to train a reward model (RM).
 
-Human judgments are a common starting point for reinforcement learning from human feedback (RLHF). A model judging against a rubric can supply AI feedback (RLAIF). Here the store itself can tell whether the agent overspent. I use GRPO to learn from checks like that.
+When humans supply those rankings, we are in the territory of reinforcement learning from human feedback (RLHF); when another model scores outputs against a rubric, it becomes RLAIF. In a shopping simulator, the environment itself can verify whether an order exceeded the budget, so programmatic rules can serve as the reward—which is what I later learn from with GRPO.
 
-**Post-training** covers ways to change a model's capabilities and behavior after pre-training. **Alignment** describes the goal of bringing that behavior closer to people's intentions and constraints. A project can combine several paths or skip some altogether.
+Broadly, **post-training** refers to everything done after pre-training to shape capabilities and behavior, while **alignment** emphasizes bringing that behavior in line with human intent and constraints. Real projects mix and match these stages rather than running through every one of them.
 
-I try to answer each interview question aloud first. Linked questions adapt a public collection of interview reports, with company labels taken from that collection. The rest are my own exercises. The PDF includes every answer.
+When reviewing the **Interview** blocks below, I try to answer aloud for half a minute before opening the solution. Linked items adapt public interview collections (keeping their original company tags), while unlinked ones are my own exercises; the PDF prints every answer in full.
 
 > **Interview 01** Can I choose between SFT and full fine-tuning? What can follow SFT?
 >
-> Draw two axes. One describes the objective, such as cross-entropy on demonstrations, a preference loss or an online reward. The other describes the parameters allowed to change, from all the weights to a few small matrices.
+> They are not mutually exclusive because they sit on two different axes: one chooses the training objective (demonstration cross-entropy, a preference loss, or an online reward), while the other chooses which parameters can update (the entire model versus a small adapter such as LoRA).
 >
-> Both full SFT and LoRA SFT make sense. The shopping agent first imitates trajectories with LoRA. A fresh adapter then learns through online interaction. The training signal and the data have changed.
+> Because those axes are independent, both full SFT and LoRA SFT are standard combinations. In the shopping project, I first imitate trajectories with LoRA SFT and then train a fresh LoRA adapter with online RL—what changes between the two stages is the data and learning signal, not the parameterization.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1564)
 
 > **Interview 02** Prices change daily. Do I need continued pre-training, RAG or SFT?
 >
-> Replay the failure. Give the agent a live tool for today's price. For a returns policy buried in a long manual, use retrieval-augmented generation (RAG) to fetch the relevant passage. A short rule that changes frequently is worth trying in the prompt.
+> Start by replaying the failure to see whether the agent lacks information or fails to act on information it already has. If it does not know today's price, give it a live lookup tool; if it misses a returns policy buried in a long manual, fetch the relevant passage with RAG; if a short business rule changes often, test it in the prompt first.
 >
-> If the page already shows the real price and the agent keeps pressing the wrong button, collect demonstrations. More epochs cannot supply a missing quote.
+> Only when the store page already displays the real price and the model still clicks the wrong button does it make sense to collect demonstrations for SFT. Extra epochs cannot manufacture a missing quote.
 >
 > [Adapted from interview reports · Alibaba](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1572)
 
-## Put a number on the mistake
+## Putting a number on the mistake
 
-For a pencil-and-paper example, treat *Back* and *Buy* as two individual choices. A real model generates each call one token at a time.
+To keep the arithmetic manageable by hand, treat *Back* and *Buy* as two single choices (a real model generates each tool call one token at a time).
 
-Suppose the model gives the correct choice, *Back*, a probability of just 20%. Call it $p$. The cross-entropy loss at this position is
+Suppose the model assigns only 20% probability to the right action, *Back*. Writing that probability as $p$, the cross-entropy loss at this position is:
 
 $$
 \ell = -\log p
 $$
 
-Using natural logs, $-\log 0.2 \approx 1.61$. Raise the probability to 80% and the loss falls to $-\log 0.8 \approx 0.22$.
+With natural logs, $-\log 0.2 \approx 1.61$. If the next checkpoint raises the probability of *Back* to 80%, the loss drops to $-\log 0.8 \approx 0.22$.
 
 <study-example kind="loss"></study-example>
 
-Which change cuts the loss more, going from 0.01 to 0.02 or from 0.4 to 0.8?
+There is a small property worth checking: which improvement reduces the loss more—moving the right answer from 0.01 to 0.02, or from 0.4 to 0.8?
 
-**They tie.** Both double the probability, so both subtract $\log 2$ from the loss. Even a tiny absolute gain can count for a lot when the model was confidently wrong.
+**They reduce it by the exact same amount.** Both changes double the probability, so both subtract $\log 2$ from the loss. When the model is confidently wrong in the low-probability tail, even a tiny absolute gain carries a large gradient signal.
 
-### Where did the probability come from?
+### From raw scores to probabilities
 
-The model produces raw scores called **logits**. Suppose Back scores 0 and Buy scores $\log 4$. Their exponentials are 1 and 4. Softmax divides each by the sum, giving $1/5$ and $4/5$. There is our 20%.
+What the model's final layer actually outputs is a vector of unnormalized scores called **logits**. Working backward from the example above: if *Back* scores 0 and *Buy* scores $\log 4$, taking exponentials gives 1 and 4, and Softmax normalizes them by their sum to produce $1/5$ and $4/5$—our 20% and 80%.
 
 $$
 p_i=\frac{e^{z_i-m}}{\sum_j e^{z_j-m}},
 \quad m=\max_j z_j
 $$
 
-Why subtract the largest score? Add 1,000 to both scores. Their relative strength stays the same, but exponentiation can overflow. Subtracting the maximum multiplies numerator and denominator by the same factor. The largest exponential is now exactly 1.
+Subtracting the maximum $m$ keeps the calculation numerically stable. Adding 1,000 to every score leaves their relative preference unchanged, yet exponentiating directly would overflow; subtracting $m$ scales numerator and denominator by the same factor so the largest exponential is always 1.
 
-In training I use log-softmax or a fused cross-entropy operation. Rounding a tiny probability to zero before taking its logarithm would be expensive.
+In practice, training loops use log-softmax or a fused cross-entropy kernel directly, avoiding the precision loss of rounding a near-zero probability before taking its logarithm.
 
 > **Interview 03** Two models answer 90 of the same 100 questions correctly. Do they have the same cross-entropy?
 >
-> In a binary choice, moving the correct probability from 0.51 to 0.99 leaves accuracy unchanged and cuts the loss from about 0.67 to 0.01. Moving it from 0.1 to 0.001 on a mistake adds about 4.61 to that loss.
+> Not necessarily. On a binary choice, raising the right answer's probability from 0.51 to 0.99 leaves accuracy untouched while dropping the loss from about 0.67 to 0.01; conversely, being overly confident on a mistake—pushing the right answer from 0.1 down to 0.001—adds roughly 4.61 to the loss.
 >
-> A tool call has many formatting tokens. The decision that breaks a budget may take only a few. I track order success separately from mean loss.
+> In a tool-calling agent, most tokens are structural formatting, while the decision that blows the budget may occupy only a handful of tokens. That is why I always track task success separately from mean cross-entropy.
 
-### Why keep the store's reply?
+### Why keep the store's reply in the input?
 
-Read the transcript as alternating voices.
+Written out step by step, a shopping episode alternates between several roles:
 
 1. The shopper approves either mold, up to 15.50 yuan.
-2. The agent searches, opens A and selects a variant.
-3. The store reports the actual price of A, 19 yuan.
-4. The agent goes back, opens B, verifies 12 yuan and buys it.
+2. The agent searches, opens A, and selects a variant.
+3. The store returns the actual price of A: 19 yuan.
+4. The agent goes back, opens B, verifies 12 yuan, and buys it.
 
 ![A shopping transcript split into context and actions, above a four-stage loop from prediction to update.](/images/notes/full-fine-tuning/en/full-ft-loop.svg)
 
-*Fig. 3 Read the top row for the positions that count toward the loss. Read the bottom row for how the error reaches the weights.*
+*Fig. 3 The top half shows which tokens contribute to the loss; the bottom half traces how the resulting error propagates back to the weights.*
 
-Remove the third line and the agent loses its reason to go back. Ask the agent to reproduce the entire line and it spends part of training predicting product IDs and page formatting.
+Drop step 3 from the input and the agent has no reason to go back; ask the model to predict step 3 verbatim and it wastes capacity memorizing product IDs and page templates.
 
-**Action-only SFT** keeps the full transcript in the input and sets training targets only on the assistant's actions.
-
-Collect those target positions in a set $T$. If $p_t$ is the probability of the teacher's token given the preceding context, the mean loss is
+The standard fix in **action-only SFT** is to feed the full transcript as input while applying training targets only to the assistant's action tokens. Letting $T$ denote those supervised positions and $p_t$ the probability assigned to the target token at step $t$, the mean loss is:
 
 $$
 \mathcal L=-\frac{1}{|T|}\sum_{t\in T}\log p_t
 $$
 
-Positions with `labels` set to `-100` are skipped in this average. The probabilities at later positions still depend on the 19 yuan quote.
+In code, every non-target position gets `labels` set to `-100` so cross-entropy skips it. Even so, the later probabilities $p_t$ still condition on the entire prefix, including that 19 yuan quote.
 
-> Change 19 to 14 in the input. Is going back still the only sensible demonstration? The mask can stay exactly the same while the best target changes.
+> As a quick sanity check, imagine replacing 19 with 14 in the input while leaving everything else untouched. The loss mask does not move by a single token, yet going back is no longer the only reasonable target.
 
-### Does seeing the whole demonstration give away the answer?
+### Does seeing the whole demonstration let the model peek ahead?
 
-A tokenizer may split one action into several tokens. The chat template also adds role headers, newlines and turn boundaries. Let's compress all that into six cells.
+A tokenizer typically splits a single tool call across multiple tokens, and the chat template inserts role headers, line breaks, and turn boundaries between user, assistant, and tool turns. We can compress all of that into six cells to inspect the alignment.
 
 ![Inputs, unshifted labels and prediction targets. The assistant header predicts Back, which predicts the end of the turn.](/images/notes/full-fine-tuning/en/shift-and-mask.svg)
 
-*Fig. 4 Follow B. It occupies input cell four, but output cell three has to predict it.*
+*Fig. 4 Focus on B: it sits in input cell four, so output cell three is responsible for predicting it.*
 
-Write the request and the page as $x$. A complete reply $y_1,\ldots,y_n$ factors into conditional probabilities.
+Writing the prompt and store pages together as $x$, an autoregressive model factors the full continuation $y_1,\ldots,y_n$ into a product of conditional probabilities:
 
 $$
 p(y\mid x)=\prod_{t=1}^n p(y_t\mid x,y_{<t})
 $$
 
-During training the previous tokens $y_{<t}$ come from the demonstration. This is **teacher forcing**. All the prefixes are known in advance, so one forward pass can train many positions in parallel.
+During training, every prefix $y_{<t}$ is taken straight from the ground-truth demonstration—a setup known as **teacher forcing**. Because all prefixes are known up front, a single forward pass computes losses across the entire sequence in parallel.
 
-At inference the model has to live with its own choices. Pick the wrong variant and the next page might be one it never encountered in training. The gap between training prefixes and self-generated prefixes is called **exposure bias**.
+At inference time, however, the model has to condition on whatever it generated itself. Picking the wrong variant can lead to a store page it never saw during training. This mismatch between ground-truth training prefixes and self-generated test prefixes is called **exposure bias**.
 
-Three masks play different roles here.
+Three masks with similar names show up in almost every training script, and keeping them distinct saves a lot of debugging:
 
-- The **causal mask** prevents a position from reading the future. The position predicting B cannot see B itself.
-- A **padding mask** marks real input positions. A 2D `attention_mask` often carries this information. Causality is handled inside the model.
-- A **loss mask** decides which targets count. The model can read a quote without having to predict it.
+- The **causal mask** stops each position from attending to future tokens, so the position predicting B cannot see B itself.
+- A **padding mask** flags real tokens versus PAD filler; a 2D `attention_mask` usually carries this information while causality is enforced inside the model.
+- A **loss mask** selects which positions contribute to cross-entropy, letting the model read a price quote without being graded on predicting it.
 
 > **Interview 04** If the user's labels are -100, how does the model still know the budget?
 >
-> The ignored value lives in the labels. The budget tokens remain in the input, where later assistant positions can attend to them.
+> Because `-100` only lives in `labels` to tell cross-entropy to ignore those targets. The budget tokens remain intact inside `input_ids`, so later assistant positions attend to them normally.
 >
-> A typical causal LM shifts internally. In a manual loss, align the first $T-1$ logits with the last $T-1$ labels. Shifting the labels yourself and passing them through a second internal shift puts the target two positions ahead.
+> One practical pitfall here is label shifting: standard causal LMs shift logits and labels internally by one position. If you write a manual loss, align the first $T-1$ logits with the last $T-1$ labels—and make sure you do not pre-shift labels before passing them into a model that shifts them a second time.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1770)
 
 > **Interview 05** How can training leak answers despite a causal mask?
 >
-> The mask only blocks the future. An answer key, a reward field or a judge-only product ID rendered into the current page is already in the visible prefix.
+> A causal mask only blocks future tokens—it cannot hide shortcuts already sitting in the prefix. If a ground-truth answer, a reward field, or a judge-only product ID accidentally gets rendered into the current page, the model can read it legally and exploit it.
 >
-> Decode the actual model input. Then check whether train and test share task sources. A beautiful loss curve tells me the targets were predictable given those inputs.
+> The quickest check is to decode the exact token sequence fed to the model and inspect it directly, while also verifying that train and test splits do not share underlying tasks. A smoothly falling loss only proves the targets are predictable from the inputs you supplied.
 
-### Two short orders in one context window
+### Packing two short orders into one window
 
-Pad a 700-token order and a 300-token order to 1,024 each and the model processes 2,048 positions. **Packing** them into one window leaves only 24 padding positions.
+Suppose one order takes 700 tokens and another takes 300. Padding each to 1,024 forces the model to process 2,048 positions, whereas **sequence packing** places both into a single window with just 24 padding tokens left over.
 
-The first shopper has 50 yuan. The second has 15.50. If the second conversation can attend to the first, the model might borrow the wrong wallet.
+That speedup comes with a catch. If the first shopper has a 50 yuan budget and the second only has 15.50, letting the second conversation attend back across the boundary allows the model to confuse the two budgets.
 
-For independent examples, pass segment boundaries to a block-causal or variable-length attention implementation. Check position IDs and next-token targets across the join. An EOS marker by itself cannot cut an attention edge.
+Whenever examples must remain independent, pass explicit segment boundaries to a block-causal or variable-length attention kernel, reset position IDs per segment, and mask out next-token predictions across the boundary. Inserting an EOS token by itself does not sever attention mathematically.
 
 > **Interview 06** How would you audit multi-turn SFT data without reading a mountain of JSON?
 >
-> Take an example with two tool results. Print the start and end of each supervised span and decode its targets. Verify roles, arguments and stop tokens. Count valid targets and reject empty examples.
+> Sample a trajectory with at least two tool responses, print the start and end indices of every supervised span, and decode those exact target tokens. Verify role headers, tool arguments, and stop tokens, and filter or fail any example whose valid target count is zero.
 >
-> With dropout off, alter the first packed order and compare the second order's logits. They should be insensitive to that edit if isolation is required. Inspect truncated examples separately so the training set still teaches how to finish.
+> If packing is enabled, turn off dropout, modify a price in the first packed order, and check whether the second order's logits move—under strict isolation they should stay bit-for-bit identical. Finally, inspect truncated long examples separately to confirm you are not slicing off the closing purchase or walk-away decisions.
 
-I keep the [chat template guide](https://huggingface.co/docs/transformers/en/chat_templating) and [MiniMind SFT walkthrough](https://github.com/Tongyun1/from-minimind-to-more/blob/8d1490bcae4e0bfd1fda1a4e195d9034f29fa048/%E7%AE%97%E6%B3%95%E7%AF%87%EF%BC%9AMinimind%E7%9A%84SFT.md) nearby. My first check is whether training and deployment start the assistant turn with the same tokens.
+When verifying templates and masks, I keep the [Hugging Face chat template guide](https://huggingface.co/docs/transformers/en/chat_templating) and the [MiniMind SFT walkthrough](https://github.com/Tongyun1/from-minimind-to-more/blob/8d1490bcae4e0bfd1fda1a4e195d9034f29fa048/%E7%AE%97%E6%B3%95%E7%AF%87%EF%BC%9AMinimind%E7%9A%84SFT.md) handy. The very first thing I check is whether training and inference open the assistant turn with the exact same token sequence.
 
-## Follow the error back to one weight
+## Following the error back to a single weight
 
-The loss is a single number. A model has billions of parameters. How does the optimizer decide which way to move one of them?
+The loss is a single scalar while the model has billions of weights, so how does the optimizer know which way to nudge any particular parameter?
 
-Give *Back* a score $z=wx$ and fix the score for *Buy* at zero. Let the input feature be $x=2$ so we can do the arithmetic by hand.
+Reduce the network to one weight $w$ controlling the score of *Back* via $z=wx$, fixing *Buy* at 0 and setting the input feature to $x=2$:
 
 $$
 p=\frac{e^z}{1+e^z}
 $$
 
-At $w=0$ the two choices are equally likely. Differentiate $-\log p$ with respect to $w$. The chain rule gives
+At $w=0$, both options start at 50%. Differentiating $-\log p$ with respect to $w$ by the chain rule gives:
 
 $$
 \frac{\partial\ell}{\partial w}
 =(p-1)x=-1
 $$
 
-The negative derivative tells us that increasing $w$ a little should reduce the loss. Take one plain gradient descent step with learning rate $\eta=0.1$.
+Because the derivative is negative, increasing $w$ slightly reduces the loss. One plain gradient descent step with learning rate $\eta=0.1$ updates the weight to:
 
 $$
 w'=w-\eta\frac{\partial\ell}{\partial w}=0.1
 $$
 
-Now $z'=0.2$. The probability of going back has moved from 50% to about **55%**. That is what one update left behind.
+Substituting back gives $z'=0.2$, nudging the probability of *Back* from 50% to roughly **55%**.
 
-A network applies the chain rule backward through many layers. This is **backpropagation**. It needs intermediate values, or activations, from the forward pass. Activation checkpointing saves a subset and recomputes others on demand.
+In a full network, **backpropagation** applies the same chain rule layer by layer in reverse. Doing so requires intermediate forward values—activations—which is why activation checkpointing trades extra compute during the backward pass to keep fewer of those tensors in memory.
 
-### Why do unchosen words receive gradients?
+### Why do unchosen tokens still get gradients?
 
-Go back to the example in which Back had probability 0.2. Let the teacher choose token $k$. Rewrite the loss in terms of the scores.
+Returning to the example where *Back* had probability 0.2, suppose the target is token $k$. Expanding the cross-entropy in terms of raw logits (omitting the numerical shift for clarity):
 
 $$
 \ell=-z_k+\log\sum_j e^{z_j}
 $$
 
-The first term contributes $-1$ only at $i=k$. Every token enters the denominator in the second term. Its derivative with respect to each score is the corresponding probability.
+When we differentiate with respect to any score $z_i$, the first term contributes $-1$ only when $i=k$, while the second term involves every token in the vocabulary and differentiates to its own probability $p_i$:
 
 $$
 \frac{\partial\ell}{\partial z_i}
 =p_i-\mathbf 1[i=k]
 $$
 
-The two gradients are $-0.8$ and $+0.8$. A step against the gradient lifts Back and lowers Buy. The $p-1$ in the one-weight calculation is the first component of this vector.
+Here the two gradients are $-0.8$ and $+0.8$: stepping against the gradient pushes *Back* up and *Buy* down simultaneously. The $p-1$ factor in the one-weight calculation above is simply the target entry of this vector.
 
 > **Interview 07** What happens to the loss if I add 10 to every logit? Can you see it in the gradient?
 >
-> Softmax is invariant to a common shift, so the loss stays fixed. Sum the gradient components. The probabilities sum to 1, the indicator subtracts 1 and the result is zero. The directional derivative along the all-ones vector vanishes.
+> The loss does not change because Softmax is invariant to adding a constant across all logits. You can see the same invariance directly in the gradient: summing $p_i - \mathbf 1[i=k]$ across all $i$ gives $1 - 1 = 0$, meaning the directional derivative along the all-ones vector is identically zero.
 >
-> That is a cheap test of a hand-written backward pass for this single-label cross-entropy.
+> That makes a cheap sanity check whenever you implement a custom backward pass for standard single-label cross-entropy.
 
-### Read the training loop
+### Reading the training loop
 
-We used gradient descent on paper. The code uses AdamW, which adjusts the step for each parameter using its gradient history. Assume a causal language model and batches with the action labels already masked.
+The pencil-and-paper example used plain gradient descent, whereas real LLM training typically uses AdamW to adapt each parameter's step size from its gradient history. Assuming a causal LM and batches whose labels are already masked:
 
 ```python
 from torch.optim import AdamW
@@ -269,19 +265,19 @@ for ids, mask, labels in dataloader:
     opt.step()
 ```
 
-- `model(...)` runs the forward pass and measures the error.
-- `backward()` computes how the loss responds to changes in the parameters.
-- `step()` writes the update. Try leaving out that line and running the same batch again.
+- `model(...)` runs the forward pass and computes the loss measuring how far the prediction sits from the target.
+- `backward()` fills in the gradients showing how each weight affects that loss.
+- `step()` applies the actual parameter update (a quick debugging trick is to comment out `step()` and confirm the loss stops changing on the same batch).
 
-The choice to do full fine-tuning is made **before** the loop. Freeze the base and give the optimizer only the adapters and almost all of the loop can stay as written.
+Notice that the decision to run full fine-tuning happens **before** the loop, in the setup lines that unfreeze the model and build `AdamW`. Freeze the base model and pass only adapter parameters to the optimizer, and the body of the loop barely changes at all.
 
-### What does AdamW remember between orders?
+### What AdamW remembers across batches
 
-One order bought A above budget. The next passed up an affordable A. If I look only at the latest mistake, I might immediately push Buy back up.
+Suppose one trajectory mistakenly buys A over budget, and the next misses an affordable A. Following only the current batch's gradient makes the weights whipsaw back and forth.
 
-Stochastic gradient descent (SGD) follows the gradient of the current batch. Momentum remembers earlier directions. Adam asks one more question. **How big are the gradients that this particular weight usually receives?**
+Stochastic gradient descent (SGD) steps directly along the current batch gradient, and Momentum smooths it with a running average of past directions. Adam adds a second tracker: **how large are the gradients this parameter typically receives?**
 
-Write the present gradient as $g_t$. All operations here are elementwise.
+Denoting the step-$t$ gradient by $g_t$, both running averages update elementwise:
 
 $$
 \begin{aligned}
@@ -290,20 +286,20 @@ v_t&=\beta_2v_{t-1}+(1-\beta_2)g_t^2
 \end{aligned}
 $$
 
-The first moment $m$ retains the sign. The second raw moment $v$ squares first. Calling it the variance would miss the subtraction of the squared mean.
+The first moment $m_t$ keeps the sign, while the second raw moment $v_t$ squares first and averages afterward—people often loosely call it variance, though it never subtracts the squared mean.
 
 ![With alternating signs, the running direction oscillates. The running mean of squares approaches one.](/images/notes/full-fine-tuning/en/adam-moments.svg)
 
-*Fig. 5 Direction on the left, scale on the right. Both red curves start at zero.*
+*Fig. 5 Direction tracking on the left, magnitude scale on the right; both red curves start from zero.*
 
-Starting at zero biases early estimates toward zero. Suppose the first gradient is 2 and $\beta_1=0.9,\ \beta_2=0.999$. Then $m_1=0.2$ and $v_1=0.004$. Bias correction restores them to 2 and 4.
+Because both buffers initialize at zero, early estimates are biased toward zero. With a first gradient of 2 and standard $\beta_1=0.9,\ \beta_2=0.999$, we get $m_1=0.2$ and $v_1=0.004$; bias correction rescales them back to 2 and 4:
 
 $$
 \hat m_t=\frac{m_t}{1-\beta_1^t},\qquad
 \hat v_t=\frac{v_t}{1-\beta_2^t}
 $$
 
-Divide the corrected direction by the scale and apply the learning rate $\eta$. AdamW also decays the weight separately, with coefficient $\lambda$.
+AdamW then divides the corrected direction by the square-root scale, multiplies by the learning rate $\eta$, and applies decoupled weight decay with coefficient $\lambda$:
 
 $$
 \begin{aligned}
@@ -312,155 +308,155 @@ w_t&=(1-\eta\lambda)w_{t-1}-\eta u_t
 \end{aligned}
 $$
 
-Ignoring a tiny $\epsilon$, that first $u_1$ is close to 1. The raw gradient was 2 but the adaptive step is about one learning rate. From the next step on, history matters.
+Ignoring the tiny $\epsilon$, $u_1$ on that first step is nearly 1: even though the raw gradient was 2, the adaptive step size is close to a single learning rate. From the second step onward, gradient history starts shaping the updates.
 
 > **Interview 08** Where do L2 regularization and AdamW weight decay part ways?
 >
-> Adding $\lambda\|w\|^2/2$ to the loss adds $\lambda w$ to the gradient. For plain SGD, expansion gives the same shrinkage factor $1-\eta\lambda$.
+> Adding $\lambda\|w\|^2/2$ to the loss adds $\lambda w$ to the gradient. In plain SGD, expanding the step yields the exact same multiplicative shrinkage factor $1-\eta\lambda$.
 >
-> In Adam the extra gradient also enters the two moments and goes through adaptive scaling. AdamW moves shrinkage outside those estimates. Compare the [AdamW update](https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html).
+> Inside Adam, however, that extra $\lambda w$ term enters both moment estimates and gets rescaled by $\sqrt{\hat v_t}$, distorting the decay strength. AdamW decouples shrinkage from the adaptive moments altogether, as written out in the [PyTorch AdamW documentation](https://docs.pytorch.org/docs/stable/generated/torch.optim.AdamW.html).
 
 > **Interview 09** Can a weight change after a step with an all-zero gradient?
 >
-> Yes. Old momentum can still push it and weight decay can still shrink it. A zero tensor and `grad=None` are different tests. Standard PyTorch AdamW skips the latter.
+> Yes. Existing momentum can continue moving the weight, and AdamW weight decay still shrinks it. There is also an important implementation difference between a zero-filled gradient tensor and `grad=None`: standard PyTorch AdamW skips parameters with `grad=None`, but still steps on an explicit zero tensor.
 >
-> To audit a freeze I inspect `requires_grad`, optimizer parameter groups and actual changes in the weights. This distinction will return when we initialize LoRA.
+> Whenever I verify that a module is genuinely frozen, I check `requires_grad`, the optimizer parameter groups, and actual before-and-after weight differences. That same distinction comes back when verifying LoRA initialization.
 
-### How many orders make one update?
+### How many orders make up one update?
 
-Suppose each GPU fits two trajectories, four data-parallel workers see different data, and we accumulate eight times. The effective batch size is $2\times4\times8=64$ orders.
+Suppose each GPU holds 2 trajectories per forward pass, 4 data-parallel workers process distinct batches, and we accumulate gradients over 8 microsteps before updating. The effective batch size is $2\times4\times8=64$ orders.
 
-The 4 counts data replicas. If four devices cooperate on the same example, counting it four times would inflate the batch.
+Here the factor of 4 specifically counts data-parallel replicas—if four GPUs split a single example via model parallelism, counting it four times would misstate the batch size.
 
-**Gradient accumulation** adds gradients from successive backward passes. Keep gradients and weights in place until the window is complete. Then gradient clipping can limit the global norm to a threshold $c$.
+**Gradient accumulation** sums gradients across successive backward passes without zeroing them or stepping early. Once the accumulation window finishes, global-norm gradient clipping caps the vector length at a threshold $c$:
 
 $$
 g\leftarrow g\,\min\left(1,\frac{c}{\|g\|_2+\epsilon}\right)
 $$
 
-The vector keeps its direction. Long vectors get shorter. When using dynamic FP16 loss scaling, unscale the gradient before this operation.
+This preserves the update direction while trimming oversized steps. If dynamic FP16 loss scaling is active, make sure gradients are unscaled before computing the norm and clipping.
 
 > **Interview 10** Is averaging two microbatch losses equivalent to training them together?
 >
-> Imagine 10 and 90 supervised tokens with mean losses of 1 and 3. The simple average is 2. The mean across all tokens is 2.8.
+> Not in general. Suppose one microbatch has 10 supervised tokens with mean loss 1, and the second has 90 supervised tokens with mean loss 3: averaging the two microbatch means gives 2, whereas pooling all 100 tokens gives 2.8.
 >
-> To match a token mean, sum valid token losses and normalize by the valid count over the update window. Across devices, account for whether the framework sums or averages gradients. Equal weight per example is another legitimate objective if chosen explicitly.
+> To match a true token-level average, sum the losses over valid tokens across the whole accumulation window and divide by the total valid token count, checking whether your distributed wrapper sums or averages gradients across ranks. Equal weight per example is also a valid objective, as long as it is chosen intentionally.
 
-A learning rate scheduler decides how far to move. Warmup gradually raises the rate as initial statistics and new parameters settle. Cosine decay makes the steps smaller later.
+A learning rate scheduler shapes step sizes over the run: warmup ramps the rate from near zero so early optimizer statistics and newly added weights can settle, and cosine decay tapers it down toward the end.
 
-If warmup is specified as 100 optimizer steps, but the scheduler advances on every microbatch with eight-way accumulation, warmup ends after roughly 13 real updates. Read the horizontal axis first.
+One easy mistake is configuring 100 warmup optimizer steps under 8-way gradient accumulation, yet calling `scheduler.step()` on every microbatch—which finishes warmup after roughly 13 real weight updates. Always verify what the x-axis of the learning rate plot actually counts.
 
 > **Interview 11** Training suddenly produces NaN. Would you immediately lower the learning rate?
 >
-> Find the first non-finite value. For bad inputs, check empty targets and unusual examples. For a forward overflow, inspect precision, masks and normalization. For backward failures, inspect the unclipped gradient norm and loss scale. If weights go bad only after the update, check the rate, optimizer state and checkpoint restore.
+> No—first pinpoint where the very first non-finite value appears. If it starts at the input, check for empty label masks or malformed samples; if it overflows in the forward pass, inspect dtype, masks, and normalization layers; if it breaks during backward, log the unclipped gradient norm and loss scale; and if weights only turn NaN after `step()`, check the learning rate, optimizer state, and checkpoint loading.
 >
-> Save the batch and pre-step state. Replaying it is much more informative than changing four settings together.
+> Saving the offending batch together with the pre-step state and replaying it locally finds the root cause much faster than tweaking four hyperparameters at once.
 
-## How much memory does a 4 GB model need?
+## How much memory does a 4 GB model need during training?
 
-Two billion BF16 weights at two bytes each take about 4 GB. What else has to fit on the GPU?
+A 2B-parameter model stored in 2-byte BF16 occupies roughly 4 GB on disk. During training, however, the weights are only a small fraction of what sits on the GPU.
 
 ### What gets cut in half in half precision?
 
-Think of scientific notation. The exponent controls how far the point can move. The fraction controls how finely we can distinguish nearby values.
+A floating-point number works like binary scientific notation: exponent bits control the dynamic range, while mantissa (fraction) bits control the resolution between neighboring values.
 
-- **FP32** has eight exponent bits, 23 fraction bits and a sign bit.
-- **FP16** has five exponent bits and ten fraction bits. Its largest finite value is 65,504.
-- **BF16** keeps eight exponent bits and seven fraction bits. Its range is wide and its nearby ticks are farther apart.
+- **FP32** uses 1 sign bit, 8 exponent bits, and 23 fraction bits.
+- **FP16** shrinks the exponent to 5 bits and keeps 10 fraction bits, capping its largest finite value at 65,504.
+- **BF16** keeps all 8 exponent bits of FP32 but leaves only 7 fraction bits—wide range, coarser spacing.
 
-Try writing 1.0001 back to a BF16 weight. The next representable number above 1 is $1+2^{-7}=1.0078125$. Rounding to nearest makes that hard-earned update disappear.
+Consider writing 1.0001 back into a BF16 weight. The next representable value above 1 is $1+2^{-7}=1.0078125$, so round-to-nearest wipes out that small update completely.
 
-Some mixed-precision implementations keep a high-precision master weight for precisely this reason. Tiny updates can accumulate on the fine scale while a lower-precision copy handles the forward pass.
+That is why many mixed-precision implementations maintain an FP32 master copy of the weights: small updates accumulate cleanly at high precision, while the lower-precision copy accelerates the forward pass.
 
 > **Interview 12** Both formats use two bytes. Why is loss scaling more common with FP16?
 >
-> The narrow exponent range makes small FP16 gradients vulnerable to underflow. Multiply the loss by a large factor, backpropagate the scaled gradients and divide them back down before clipping and stepping. Dynamic scaling can skip an update with non-finite gradients and lower the factor.
+> FP16's narrow exponent range leaves small gradients prone to underflowing to zero. Loss scaling multiplies the loss by a large factor before backpropagation so gradients stay representable, then divides them back down before clipping and stepping; dynamic scaling can also skip steps with non-finite gradients and back off the scale factor automatically.
 >
-> BF16 has roughly the exponent range of FP32 and usually needs no such help. Rounding is still real. Sensitive reductions, normalization or state updates may require higher precision. Check hardware and kernel support too.
+> BF16 matches FP32's exponent range and rarely needs loss scaling, though its coarse mantissa still causes rounding error—sensitive reductions, normalizations, and optimizer states often stay in FP32, and hardware/kernel support still needs checking.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1758)
 
-### Parameters and optimizer state
+### Persistent model and optimizer state
 
-Consider a mixed-precision setup with two bytes each for the model weight and gradient, four for an FP32 master copy, and two FP32 buffers for AdamW.
+Under a common mixed-precision layout, each parameter takes 2 bytes for the working weight, 2 bytes for the gradient, 4 bytes for the FP32 master copy, and 4 bytes each for AdamW's first and second moments:
 
 $$
 2+2+4+4+4=16\ \mathrm{B}
 $$
 
-Those last two fours are easy to forget. The first moment tracks the direction of recent gradients. The second tracks a moving average of squared gradients. Together they let the optimizer respond differently to a persistent direction and an occasional spike.
+Those last two terms are the easiest to overlook, yet they are what let AdamW separate a steady gradient direction from an occasional spike.
 
-That gives **32 GB at 2B, 112 GB at 7B and 144 GB at 9B** in decimal units. Gradient precision, master copies and state sharding all affect the estimate.
+At 16 bytes per parameter (in decimal GB), persistent model state alone comes to about **32 GB for 2B, 112 GB for 7B, and 144 GB for 9B**. Dropping the master copy, changing gradient precision, or sharding states will shift those numbers accordingly.
 
 ![Two stages of LoRA shopping training and a comparison of static model state at two model sizes.](/images/notes/full-fine-tuning/en/full-ft-vs-lora-shopping.svg)
 
-*Fig. 6 The bars cover model state alone. The left side shows the two LoRA stages used in the shopping project.*
+*Fig. 6 The bars on the right count static model state only; the left side outlines the two-stage LoRA pipeline used in the shopping project.*
 
 ### Can four 24 GB GPUs train a 7B model together?
 
-Split 112 GB among four people and each carries 28 GB. Standard Distributed Data Parallel (DDP) gives **each worker a full copy**.
+Dividing 112 GB across four GPUs looks like 28 GB each, which is already tight—and in standard Distributed Data Parallel (DDP), it does not divide at all because **every worker keeps a full copy**.
 
-Each replica reads different orders. All-reduce combines gradients so replicas update consistently. We can process more data, yet a single GPU still holds about 112 GB of model state.
+Each GPU processes a different batch and synchronizes gradients with an all-reduce during the backward pass. Throughput scales with the number of cards, while the per-GPU static model state stays at roughly 112 GB.
 
 ![Moving from DDP to ZeRO stage three partitions optimizer state, then gradients, then parameters across four GPUs.](/images/notes/full-fine-tuning/en/zero-shards.svg)
 
-*Fig. 7 Pick one GPU in each column and follow it down. Its share starts falling only when the cell turns red.*
+*Fig. 7 Follow a single GPU down each column: a component's footprint starts dividing by four only when its cell turns red.*
 
-Regroup the 16 bytes. Weights take 2, gradients take 2, and the master weight plus both moments take 12. Work through [the three stages of ZeRO](https://arxiv.org/abs/1910.02054) to get the persistent cost per GPU.
+Splitting the 16 bytes into weights (2), gradients (2), and master weight plus moments (12), the [three stages of ZeRO](https://arxiv.org/abs/1910.02054) reduce persistent memory per GPU step by step:
 
-1. **ZeRO-1** partitions optimizer state. $(2+2+12/4)\times7=49$ GB.
-2. **ZeRO-2** also partitions gradients. $(2+14/4)\times7=38.5$ GB.
-3. **ZeRO-3** partitions parameters as well. $16\times7/4=28$ GB.
+1. **ZeRO-1** shards optimizer state: $(2+2+12/4)\times7=49$ GB.
+2. **ZeRO-2** also shards gradients: $(2+14/4)\times7=38.5$ GB.
+3. **ZeRO-3** shards parameters as well: $16\times7/4=28$ GB.
 
-Under these assumptions even the third stage falls short. For 14B the unsharded state alone would reach about 224 GB. I like to do this calculation before renting the GPUs.
+Even at ZeRO-3, four 24 GB GPUs cannot hold a 7B model under these assumptions, and a 14B model would push unsharded state to roughly 224 GB. Doing this back-of-the-envelope budget before renting GPUs saves a lot of trial and error.
 
 > **Interview 13** What if each GPU has 32 GB? Does the 28 GB estimate guarantee a successful step?
 >
-> A layer may temporarily all-gather its weights. Reduce-scatter can sum the gradients and give each worker its shard. Activations, communication buffers and temporary tensors all contribute to the peak.
+> Still no. That 28 GB covers static shards only: during computation, ZeRO-3 typically all-gathers a layer's full weights before using them and reduce-scatters the gradients afterward, and activations, communication buffers, and temporary tensors all stack on top of the baseline.
 >
-> Run a longest example and measure forward, backward and the first update separately. Some optimizers allocate state only at the first step. CPU offload is another option if memory is tight, at the cost of transfers and waiting.
+> In practice, I run a single longest training example and log peak memory after forward, backward, and the first optimizer step (since some optimizers lazily allocate state on step one). If memory is still tight, CPU offload can buy headroom at the expense of host-device transfer overhead.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L310)
 
-### What exactly did we split?
+### What each parallelism strategy actually splits
 
-**Data parallelism** (DP) divides the orders. In full-shard mode, PyTorch FSDP can also partition parameters, gradients and optimizer states across processes, much like ZeRO-3.
+**Data parallelism** (DP) splits the batch across workers. Full-sharding frameworks such as PyTorch FSDP additionally shard parameters, gradients, and optimizer states across ranks, following the same idea as ZeRO-3.
 
-**Tensor parallelism** (TP) lets several GPUs work on the same layer. They might multiply by different columns of a large matrix, then exchange or reduce results according to the layout of the next layer.
+**Tensor parallelism** (TP) splits individual layers across multiple GPUs—for example, partitioning a wide linear projection by columns and synchronizing outputs to match the next layer's layout.
 
-**Pipeline parallelism** (PP) places early and late layers on different devices. As the first device starts its second microbatch, the next device can process the first one. Idle slots while the pipeline fills and drains are called bubbles.
+**Pipeline parallelism** (PP) places earlier and later layers on different devices. While GPU 1 processes microbatch 2, GPU 2 can process microbatch 1, leaving idle gaps—pipeline bubbles—at the start and end of each schedule.
 
 > **Interview 14** Eight GPUs, TP of 2, PP of 2, microbatch size 3 and four accumulation steps. How large is one update?
 >
-> Assuming only these three kinds of parallelism, four GPUs cooperate on each model replica. That leaves two data replicas. The update sees $3\times2\times4=24$ distinct examples.
+> With only these three parallelism dimensions, one full model replica spans $2\times2=4$ GPUs, leaving a data-parallel degree of 2. Each optimizer update therefore processes $3\times2\times4=24$ distinct examples.
 >
-> If a framework further splits an input batch into pipeline chunks, check its batch definition. Tag each example and count the IDs consumed by an update.
+> Because some frameworks subdivide a batch further into pipeline microchunks, it is always worth checking how the config defines batch size—or simply tagging examples with unique IDs and counting how many distinct IDs enter one step.
 
-### What grows with the transcript?
+### Dynamic memory that grows with sequence length
 
-Take 20,000 positions and a vocabulary of roughly 248,000 entries. Materialize an FP32 score for every word at every position and the logits alone take
+Static state is only half the story. Consider a 20,000-token sequence with a vocabulary of about 248,000 tokens. Materializing FP32 logits for every token at every position consumes:
 
 $$
 20{,}000\times248{,}000\times4\ \mathrm B
 $$
 
-That is **19.84 GB**, or about 18.5 GiB, before intermediate activations, workspaces and memory reserved by the allocator.
+That comes to **19.84 GB** (about 18.5 GiB) for the logits tensor alone, before counting intermediate activations, temporary workspaces, or allocator caching.
 
-This helps explain a figure in the [upstream training record](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/README.en.md). A LoRA SFT run on 448 examples peaked at 89 GiB on one GPU. The 448 counts the dataset, not a single batch.
+That explains a surprising number in the [upstream training record](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/README.en.md), where a LoRA SFT run over 448 examples still peaked at 89 GiB on a single GPU. The 448 is the dataset size, not a batch size—the peak came from long-context dynamic tensors.
 
-When memory runs out, the timing is a useful clue.
+When an OOM hits, the stage where it fails narrows down the fix:
 
-- **At model load**, check the precision of the base, quantization and sharding.
-- **On long examples**, try smaller microbatches, gradient accumulation and activation checkpointing.
-- **During validation**, check whether the full logit tensor is being retained. A fused cross-entropy implementation can help when only the loss is needed.
+- **At model load**: revisit base precision, quantization, or model sharding.
+- **On long sequences**: lower the per-GPU microbatch size and combine gradient accumulation with activation checkpointing.
+- **Only during validation**: check whether the evaluation code materializes full logits unnecessarily, and switch to a fused cross-entropy kernel if only the loss is needed.
 
-A shorter context saves memory too. Inspect the final few lines first. Cut the transcript just after checking the price and you lose the very decision to switch products.
+Truncating sequences also cuts memory immediately, but always inspect what gets cut off—trimming a shopping transcript right after the price check discards the very switch decision you want the model to learn.
 
-### Double the context. Which cost quadruples?
+### Double the context, quadruple one specific cost
 
-With ten price quotes, letting each position look back through itself requires $1+2+\cdots+10=55$ pairs. With twenty positions it takes 210.
+With ten positions, causal self-attention compares $1+2+\cdots+10=55$ token pairs; doubling the length to twenty jumps to 210 pairs.
 
-A dense self-attention head compares queries $Q$ with keys $K$ and weights values $V$ by the resulting similarities. Let $d$ be the head dimension and $M$ the causal constraint.
+In standard dense self-attention with head dimension $d$ and causal mask $M$, each head computes:
 
 $$
 \begin{aligned}
@@ -469,73 +465,73 @@ O&=\operatorname{softmax}(S)V
 \end{aligned}
 $$
 
-Both dimensions of $S$ are the sequence length $L$. Materializing it costs $L^2$ entries per head. The vocabulary logits we counted earlier grow linearly with $L$. These are separate expenses.
+Because $S$ has shape $L\times L$, materializing it takes $O(L^2)$ memory per head, whereas the vocabulary logits above scale linearly with $L$.
 
-[FlashAttention](https://arxiv.org/abs/2205.14135) reads keys and values in tiles. For each row it maintains a maximum, a normalizer and a weighted sum. If a later tile contains a larger maximum, the old sums are rescaled.
+[FlashAttention](https://arxiv.org/abs/2205.14135) avoids writing $S$ to main GPU memory by tiling $K$ and $V$ into fast on-chip SRAM, updating each row's running maximum, normalization denominator, and weighted sum block by block. Whenever a new tile raises a row's maximum, the accumulated sums are rescaled to the updated reference.
 
-That is the same trick as subtracting the maximum in stable softmax. Here the reference point can move while we read.
+It is the exact same max-subtraction trick used for stable Softmax earlier, except the reference point updates online as tiles stream through.
 
 > **Interview 15** Does FlashAttention make attention linear?
 >
-> Separate arithmetic, storage and data movement. Dense attention still compares a quadratic number of position pairs. A tiled, fused implementation avoids repeatedly writing the full score and probability matrices to GPU memory. It reduces intermediate storage and memory traffic.
+> No—it is important to separate FLOPs, peak memory, and memory traffic. Dense attention still computes $O(L^2)$ pairwise interactions, so the arithmetic stays quadratic. What FlashAttention eliminates is repeatedly reading and writing the full $L\times L$ score and probability matrices to HBM, cutting intermediate memory footprint and memory bandwidth overhead.
 >
-> It computes the same attention up to floating-point ordering. Activation checkpointing makes a separate trade, recomputing some forward values during backward. Even with both enabled, vocabulary logits can remain a bottleneck.
+> It computes the same exact attention up to floating-point accumulation order. Activation checkpointing is an orthogonal trade-off that recomputes forward tensors during backward; even with both enabled, large-vocabulary logits can still dominate peak memory on their own.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1760)
 
 > **Interview 16** Why don't we keep a growing KV cache during training as we do in generation?
 >
-> Autoregressive decoding adds a few new tokens at a time. Caching previous keys and values avoids recomputing the prefix. Ordinary teacher forcing processes the whole sequence in parallel. The next batch brings new inputs and possibly new weights.
+> Autoregressive decoding adds a tiny number of tokens per step, so caching keys and values for the old prefix avoids recomputing them repeatedly. Standard teacher forcing processes the entire sequence in parallel, and the next step brings both a brand-new batch and freshly updated weights, leaving nothing useful to reuse.
 >
-> Saving activations for backward and reusing a prefix at inference serve different purposes. For a training memory problem, check `use_cache` and inspect the tensors saved for backward.
+> Forward activations saved for backpropagation serve a completely different purpose from inference prefix caching. When debugging training memory, verify `use_cache` is disabled and inspect which tensors autograd actually saves for backward.
 
-## Would I open all the weights?
+## When is full fine-tuning worth it?
 
-I would start with a small controlled comparison. Can LoRA fit a few dozen clean demonstrations? If it cannot, I check templates, labels and gradients first. A hundred times more trainable parameters cannot recover a target that was masked out.
+Before opening all the weights, I start with a small controlled check: can LoRA cleanly overfit a few dozen verified demonstrations? If not, the bottleneck is almost certainly in the chat template, label masking, or gradient flow—multiplying trainable parameters by a hundred will not recover targets that were masked out.
 
-If the model fits the examples but keeps buying the wrong item on new pages, I inspect the errors. Did the demonstrations ever show two unaffordable items? Did the same pair appear under different budgets with different correct actions?
+If the model fits the small set easily yet still picks the wrong item on unseen pages, break down the errors by case. Did the training demonstrations ever show two unaffordable options? Did the same pair of products appear under different budgets with different correct actions?
 
-Once those cases are covered, I try increasing the rank and the set of adapted layers. If capacity still looks limiting, full fine-tuning becomes a useful comparison. I also measure cost and retest the original skills for forgetting.
+Only once the data genuinely covers those branches—and expanding LoRA's rank and target layers still hits a capacity ceiling—does full fine-tuning earn a head-to-head comparison, tracked alongside compute cost and regression checks on general skills.
 
-Many weights may need to move together for the agent to prefer *Back* over *Buy*. **How many independent directions of change does that take?**
+Getting the agent to prefer *Back* over *Buy* may well require many weights to move together. **The real question is how many independent directions of change those weights actually need.**
 
-That is the question behind [LoRA and QLoRA](/en/notes/lora/). To see how I evaluated buying, switching and walking away, go straight to the [shopping agent study](/en/notes/shopping-rl/).
+That is what [LoRA and QLoRA](/en/notes/lora/) works out next. If you want to jump straight to evaluating buying, switching, and walking away, head to the [shopping agent study](/en/notes/shopping-rl/).
 
-### Why did the model start missing familiar questions?
+### Why fine-tuning can break familiar skills
 
-Imagine the agent goes from six correct answers to nine on ten new orders and from nine to six on ten old ones. Aggregate accuracy stays at 75%. The total conceals both changes.
+Suppose an agent improves from 6/10 to 9/10 on ten new orders, while slipping from 9/10 to 6/10 on ten older ones. The combined score stays flat at 75%, hiding both shifts completely.
 
-Repeated updates on a new task can erode old skills. Severe degradation is called **catastrophic forgetting**. I keep separate sets for general questions, tool syntax, ordinary purchases and insufficient budgets, then replay matched inputs before and after training.
+Repeated gradient updates on a narrow task can erode prior capabilities, a failure mode known as **catastrophic forgetting**. To catch it early, split old skills into clear slices—general QA, tool syntax, routine purchases, and tight-budget cases—and replay the exact same inputs before and after training.
 
 > **Interview 17** How do you distinguish overfitting from forgetting? What would you change?
 >
-> If new-task training performance keeps improving while matched validation deteriorates, suspect overfitting. If new-task validation improves and old capabilities erode under the same evaluation, suspect forgetting. Both can happen together.
+> Watch how matched validation sets move: if training performance on the new task keeps climbing while in-distribution validation worsens, suspect overfitting; if new-task validation improves while older capabilities drop under identical evaluation conditions, suspect forgetting. Both frequently happen at the same time.
 >
-> Compare lower rates, fewer epochs, replay of old examples and a smaller set of trainable layers. Consider both kinds of ability when early stopping. Removing LoRA can recover the base model, while the attached adapter can still degrade old tasks.
+> To mitigate them, compare lower learning rates, fewer epochs, replay mixtures containing older tasks, and narrower sets of trainable layers, using both new and old metrics for early stopping. With LoRA you can always detach the adapter to recover the base model, but the attached model can still suffer regression on old tasks.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L304)
 
 > **Interview 18** The fine-tuned assistant calls the same tool repeatedly. Where do you start?
 >
-> Fix inputs, decoding settings and model version. Decode role boundaries and termination tokens. A missing stop target can teach the model to keep writing. A dataset dominated by repeated searches can also teach repetition.
+> Freeze the inputs, decoding settings, and model checkpoint, then decode the full sequence around role boundaries and stop tokens. If stop tokens were left unsupervised, the model may simply not know when to finish; conversely, if the training demonstrations were full of repeated searches, it may have learned that habit faithfully.
 >
-> Replace the tool result with a clear success page. If the loop continues, check whether the page reached the context and whether stopping was supervised. Then vary sampling alone to isolate decoding effects.
+> Next, swap the tool output in the history for a clear success page. If the loop still persists, verify that tool results actually enter the context and that stopping actions are supervised. Only after ruling out data and formatting do I vary sampling settings alone to separate decoding artifacts from model behavior.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1773)
 
 > **Interview 19** What does the SFT loss optimize? If it keeps falling while shopping accuracy stalls, which checkpoint wins?
 >
-> Here we minimize mean negative log-likelihood over assistant targets. Break validation down by formatting, retrieval, variant choice, budget judgment and stopping. Better syntax alone can lower cross-entropy while rare critical decisions go nowhere.
+> Here SFT minimizes mean negative log-likelihood over the assistant's target tokens. When loss keeps falling while task success stalls, break validation trajectories down by stage—formatting, search, variant selection, budget checking, and stopping—because getting sharper on frequent syntax tokens easily lowers average cross-entropy even when rare high-stakes branches have not improved at all.
 >
-> Define the main validation metric and unacceptable regressions, such as an overspending threshold, in advance. Choose the checkpoint on validation and reserve an independent blind set for the final report.
+> Pick checkpoints using pre-defined validation metrics and hard guardrails (such as an upper bound on overspending), and keep an independent blind set strictly for final reporting rather than iterating on it to pick winners.
 >
 > [Adapted from interview reports · DiDi](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1627)
 
 ## Write it from memory
 
-Run the three snippets in order with PyTorch on a CPU. Predict each output before pressing Run.
+All three snippets below run on CPU with plain PyTorch. Predict the output of each one before running it.
 
-### Make the exponential overflow
+### Triggering an exponential overflow
 
 ```python
 import torch
@@ -553,9 +549,9 @@ torch.testing.assert_close(
 )
 ```
 
-Directly computing `z.exp()` here produces two infinities. After subtracting the maximum, the probabilities are about 0.269 and 0.731. Add 10 to both scores and the check should still pass.
+Calling `z.exp()` directly on these values produces two infinities, whereas subtracting the maximum yields probabilities near 0.269 and 0.731. Adding 10 to both entries should leave the assertion passing.
 
-### Find the gradients without a built-in cross-entropy
+### Tracing gradients without built-in cross-entropy
 
 ```python
 def action_ce(logits, labels):
@@ -580,11 +576,11 @@ print(round(loss.item(), 4))
 print(active[0].nonzero().flatten())
 ```
 
-Expect **0.6931** and indices **2 and 3**. Only two positions directly incur a prediction loss. Upstream embeddings and attention weights can still receive gradients through them.
+Expect **0.6931** and indices **2 and 3**. Only two positions incur a direct prediction loss, though upstream embeddings and attention weights still receive gradients flowing back through them.
 
-Try setting every label to `-100`. I want an explicit failure here if the batch contains no target at all.
+Try setting every label to `-100` as well—raising an explicit error is far safer than letting an empty-target batch slip silently through training.
 
-### Compare zero gradient with missing gradient
+### Zero gradient vs. no gradient
 
 ```python
 from torch.optim import AdamW
@@ -601,29 +597,29 @@ opt.step()
 print(round(w.item(), 2))
 ```
 
-Both prints give **0.99**. Decay happened in the first step. The second skipped the parameter. What changes if you set `set_to_none` to `False`?
+Both prints return **0.99**: weight decay ran on the first step despite the zero gradient, whereas the second step skipped the parameter because `grad` was `None`. What changes if `set_to_none` is switched to `False`?
 
 ## Ten minutes before an interview
 
 <study-review></study-review>
 
-- **Minutes 1–2**. Explain the [two axes](#ask-01) and [when to retrieve](#ask-02). Give one counterexample to the need for training.
-- **Minutes 3–5**. Draw the [label shift](#ask-04), derive the [loss gradient](#ask-07) and defend the [accumulation denominator](#ask-10).
-- **Minutes 6–8**. State assumptions for [precision](#ask-12), [state per device](#ask-13) and [long-context peaks](#ask-15).
-- **Final two minutes**. Test your evaluation against [forgetting](#ask-17) and [falling loss with flat order success](#ask-19).
+- **Minutes 1–2.** Walk from the [two axes](#ask-01) to [when retrieval beats training](#ask-02), keeping one concrete case where fine-tuning is unnecessary.
+- **Minutes 3–5.** Sketch the [label shift](#ask-04), derive the [cross-entropy gradient](#ask-07), and explain the [accumulation denominator](#ask-10).
+- **Minutes 6–8.** State your assumptions up front for [half precision](#ask-12), [per-GPU sharded state](#ask-13), and [long-context peaks](#ask-15).
+- **Final two minutes.** Sanity-check your evaluation plan against [forgetting](#ask-17) and [falling loss with flat task success](#ask-19).
 
 ### Explain it aloud
 
-**30 seconds.** Use the 19-yuan quote to distinguish SFT, full fine-tuning and LoRA. Can a listener identify which term describes the training data and which two describe trainable parameters?
+**30 seconds.** Use the 19-yuan quote to distinguish SFT, full fine-tuning, and LoRA. Check whether a listener can tell which term describes the training signal and which two describe trainable parameters.
 
-**Two minutes.** Start with a demonstration of going back. Walk through templating, shifting, cross-entropy, backward and the update. If interrupted, explain why changing an ignored quote to 14 yuan can change the gradient.
+**Two minutes.** Start from a demonstration of going back and trace it through chat templating, label shifting, cross-entropy, backpropagation, and weight updates. If interrupted, explain why changing an ungraded 19-yuan quote to 14 yuan still changes the gradient.
 
-**Three minutes.** A friend has four 24 GB cards for a 7B model. Start with the 16-byte assumption. Work down to ZeRO-3, propose one feasible change and name its cost.
+**Three minutes.** Suppose someone wants to full fine-tune a 7B model on four 24 GB GPUs. Begin with the 16-byte assumption, walk down through ZeRO-3, propose a workable alternative, and state the trade-off it introduces.
 
-**Five minutes.** Given only successful orders, design a test of price checking. Include the same product with different budgets, new products at the same budget, a regression set and a blind evaluation. End with a result that would make you abandon your explanation.
+**Five minutes.** Given a dataset containing only successful orders, design an evaluation that proves the agent actually checks prices—covering the same product under different budgets, different products under the same budget, regression on old skills, and a blind test set—and name the result that would make you abandon your hypothesis.
 
 ## Further reading
 
-- In [PyTorch's cross-entropy documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html), follow `ignore_index` into the denominator of the mean loss.
-- [Hugging Face's memory breakdown](https://huggingface.co/docs/transformers/en/model_memory_anatomy) covers costs beyond model state. Try redoing the 2B estimate with a different gradient precision.
-- The [project's SFT recipe](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) describes a three-stage curriculum. How many times does the model see the earliest examples?
+- In [PyTorch's cross-entropy documentation](https://docs.pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html), trace how `ignore_index` interacts with the mean-loss denominator.
+- [Hugging Face's memory breakdown](https://huggingface.co/docs/transformers/en/model_memory_anatomy) catalogs costs beyond static model state; try re-running the 2B estimate with a different gradient precision.
+- The [project's SFT recipe](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) outlines a three-stage curriculum—check how many times the earliest examples are revisited across stages.

@@ -1,6 +1,6 @@
 ---
 title: LoRA and QLoRA in two small matrices
-description: Can 131,072 trainable numbers steer a matrix with almost 17 million entries? Work through one forward pass, check two gradients in PyTorch and follow the adapter into deployment.
+description: Why can 131,072 trainable weights often steer a matrix with nearly 17 million entries? Trace one forward pass by hand, verify both gradients in PyTorch, and follow the adapter into deployment.
 date: 2026-12-28
 lang: en
 translationKey: lora
@@ -8,17 +8,17 @@ series: Large language models
 study: true
 ---
 
-Back to [the shopping example](/en/notes/full-fine-tuning/). The budget is 15.50 yuan. The mold on screen costs 19. We want the agent to go back and inspect the alternative that costs 12.
+Continuing from [the shopping example](/en/notes/full-fine-tuning/): the budget is 15.50 yuan, the baking mold on screen costs 19 yuan, and we want the agent to go back and inspect the 12-yuan alternative instead.
 
-Suppose we want to raise the score of *Back* and lower the score of *Buy*. Do we need to learn two independent rules?
+Suppose we already know the direction we want to push—raising the score of *Back* and lowering the score of *Buy*. Does linking those two outputs require learning two completely independent rules?
 
-Try computing a single number for how strongly the situation calls for another price check. Let that number raise one score and lower the other.
+Not necessarily. You can compute a single scalar measuring how strongly the current page calls for another price check, and let that scalar drive both outputs at once—pushing one up while pulling the other down.
 
-**One signal can move several outputs together.** That is a useful starting point for Low-Rank Adaptation, or LoRA.
+**Using a handful of shared signals to steer many outputs together** is the core intuition behind Low-Rank Adaptation (LoRA).
 
-## Follow one input through the branch
+## Tracing one input through the branch
 
-Write the input to a linear layer as a column vector $x$. The base weight $W_0$ does its usual work. A narrow branch runs alongside it. Add the results at the end.
+Write a linear layer's input as a column vector $x$. The frozen base weight $W_0$ computes its usual projection, while a narrow side branch runs in parallel and adds its correction at the output:
 
 $$
 y=W_0 x+sB(Ax),\qquad s=\frac{\alpha}{r}
@@ -26,52 +26,52 @@ $$
 
 ![The same input flows through the frozen weight and two trainable matrices before the results are added.](/images/notes/lora/en/lora-architecture.svg)
 
-*Fig. 1 Read the branch from right to left in the equation. A goes first, then B. The right panel shows how to merge the two paths for inference.*
+*Fig. 1 Read the branch from right to left in the formula: input passes through A, then B. The right panel shows how the two paths merge into a single matrix multiply for inference.*
 
-Set the scale $s$ to 1. Take two inputs and two outputs. Set $x=(3,1)^\top$. These are illustrative numbers, with no claim that a real model stores a dedicated budget feature.
+Set the scale $s$ to 1 and work through a toy two-input, two-output layer with $x=(3,1)^\top$ (these numbers are only for tracing the arithmetic, not a claim that real LLMs contain a single dedicated "budget neuron"):
 
 $$
 A=\begin{bmatrix}1&-1\end{bmatrix},
 \quad B=\begin{bmatrix}1\\-1\end{bmatrix}
 $$
 
-First, $Ax=3-1=2$. Two input numbers have become one. The width of that intermediate representation is the rank parameter $r$, here equal to 1.
+First, $Ax=3-1=2$, compressing two numbers into one. That bottleneck width is the rank parameter $r$—here $r=1$.
 
-Next, $B$ sends the 2 to both outputs.
+Next, $B$ maps that scalar back to the two outputs:
 
 $$
 B(Ax)=\begin{bmatrix}2\\-2\end{bmatrix}
 $$
 
-If the base scores for *Back* and *Buy* were 1 and 3, they are now **3 and 1**. The ranking has flipped.
+If the base model originally scored *Back* and *Buy* at 1 and 3, adding the branch turns them into **3 and 1**, flipping the choice.
 
-These are scores before softmax. They can be negative and need not sum to one.
+Remember that these are pre-softmax scores: they can be negative and do not need to sum to 1.
 
-### What freedom did we give up?
+### What freedom did the bottleneck remove?
 
-Can we give *Back* two extra points while leaving *Buy* unchanged?
+Now ask for a slightly different adjustment: raise *Back* by 2 while leaving *Buy* untouched.
 
-With this $B$ fixed, whatever number $u$ comes out of $A$, the correction has the form $(u,-u)$. Our desired $(2,0)$ falls off that line.
+With $B$ held fixed as above, no matter what scalar $u$ matrix $A$ outputs, the branch can only produce vectors of the form $(u,-u)$—our target $(2,0)$ does not lie on that line.
 
-Training can rotate the line by changing $B$. As long as $r=1$, though, the corrections for different inputs to this layer must all share one direction.
+Training can rotate the line by changing $B$, yet as long as $r=1$, every correction this layer makes across different inputs must still lie along a single output direction. That directional constraint is what low rank actually restricts.
 
-### How many independent opinions do I need?
+### How many independent directions do we need?
 
-Try two users. The first cares about price, the second about dispatch time. If I want corrections of $(2,-2)$ and $(1,1)$ on these two inputs, one line is too narrow.
+Suppose one shopper prioritizes price while another prioritizes shipping speed, and we want corrections of $(2,-2)$ and $(1,1)$ on those two inputs. A single line cannot span both.
 
-There is a small trap here. If these two numbers are all the logits of a binary classifier, softmax cancels the second change completely. Think of them as **two hidden features** that later layers will use.
+One quick caveat: if those two numbers were the entire logits vector of a binary classifier, a uniform shift like $(1,1)$ would cancel out inside Softmax anyway. Think of them instead as **two intermediate hidden features** passed on to later layers.
 
-Linked interview questions adapt a public collection of interview reports. Company labels follow its categories. The others are exercises I set myself. When I get stuck, I start by writing down the shapes.
+In the **Interview** blocks below, linked questions adapt public interview collections (keeping their original company labels), while unlinked ones are my own exercises. Whenever a matrix derivation gets tangled, writing out the tensor shapes on paper usually untangles it.
 
 > **Interview 01** If both outputs can move, why not just learn a bias for each one?
 >
-> A bias $b$ adds the same constants to every input. The low-rank branch $BAx$ depends on the input. A 19-yuan quote and a 12-yuan quote can elicit corrections of different sizes or even opposite signs.
+> A bias vector $b$ adds the exact same constant shift to every input, whereas a low-rank branch $BAx$ adapts its correction to $x$. That lets the same layer apply different magnitudes—or even opposite signs—when it sees a 19-yuan quote versus a 12-yuan quote.
 >
-> Matching a single example is easy. Try several independent inputs and the two functions reveal their differences.
+> Matching a single fixed example with a bias is trivial, but once you evaluate across several linearly independent inputs, the two functions separate immediately.
 
-## When can 131,072 numbers be enough?
+## Why 131,072 numbers can be enough
 
-Look at this matrix.
+Consider this $3\times3$ matrix:
 
 $$
 \begin{bmatrix}
@@ -81,37 +81,37 @@ $$
 \end{bmatrix}
 $$
 
-All nine entries are nonzero, yet every row is a multiple of the first. A single direction and three multipliers recover the entire matrix. Its rank is one.
+All nine entries are nonzero, yet every row is just a scalar multiple of the first. One base direction and three multipliers reconstruct the entire matrix, so its rank is 1.
 
-Now split $B$ into columns $b_i$ and $A$ into rows $a_i^\top$. Leaving out the scale for a moment, their product becomes
+Splitting $B$ into columns $b_i$ and $A$ into rows $a_i^\top$ (ignoring the scale factor for a moment), their product is a sum of $r$ rank-one outer products:
 
 $$
 BA=\sum_{i=1}^{r} b_i a_i^\top
 $$
 
-Each term adds at most one direction. Directions can overlap, so $\operatorname{rank}(BA)\le r$.
+Each term contributes at most one independent direction—and terms can even overlap—so $\operatorname{rank}(BA)\le r$.
 
 ![A wide update factored into two narrow matrices, alongside several adapters sharing one base model.](/images/notes/lora/en/low-rank-subspace.svg)
 
-*Fig. 2 On the left, follow the shapes of the matrices. On the right, each task can keep a separate pair of factors.*
+*Fig. 2 On the left, follow the factor shapes; on the right, several tasks share one frozen base while swapping only their own A and B matrices.*
 
-The assumption concerns **the update** $\Delta W=sBA$. The original $W_0$ may have full rank. Training learns $A$ and $B$ directly, without first running full fine-tuning and then computing a singular value decomposition.
+Crucially, the low-rank constraint applies only to **the update** $\Delta W=sBA$; the base weight $W_0$ itself can remain full rank. Learning $A$ and $B$ directly also avoids the prohibitive cost of running full fine-tuning first and compressing the difference with SVD afterward.
 
-Is a small rank enough? The [LoRA paper](https://arxiv.org/abs/2106.09685) found that it worked well on several tasks. A different language or a larger distribution shift is a fresh empirical question.
+Whether a small rank suffices is always an empirical question. The [original LoRA paper](https://arxiv.org/abs/2106.09685) showed that very small ranks work well on many benchmarks, whereas a new language or a sharper distribution shift may demand a different rank.
 
-### Suppose I already knew the full fine-tuning solution
+### Suppose we already knew the full fine-tuning update
 
-Imagine unlimited GPU time. I fine-tune every weight and call the resulting change in one layer $D$. If I can keep a single direction, which one should I choose?
+For a thought experiment, imagine unlimited compute: we run full fine-tuning and denote one layer's learned weight change by $D$. If we are only allowed to keep a single direction, which one captures the most of $D$?
 
-Write the singular value decomposition.
+Take its singular value decomposition (SVD):
 
 $$
 D=U\Sigma V^\top=\sum_i\sigma_i u_i v_i^\top
 $$
 
-Read from the right. $v_i^\top x$ measures a component of the input, $\sigma_i$ scales it and $u_i$ sends it in an output direction. Sort the singular values in descending order. The first $r$ terms give a best approximation of rank at most $r$ in Frobenius norm.
+Reading right to left, $v_i^\top x$ measures how much of the input aligns with direction $i$, $\sigma_i$ scales that projection, and $u_i$ routes it to an output direction. Ordering singular values from largest to smallest, keeping the top $r$ terms yields a best rank-$r$ approximation in Frobenius norm.
 
-Try a diagonal matrix.
+A tiny diagonal matrix makes the catch obvious:
 
 $$
 D=\begin{bmatrix}4&0\\0&1\end{bmatrix},
@@ -120,100 +120,100 @@ $$
 
 ![The complete update turns a circle into an ellipse. The rank-one version turns it into a segment and sends the vertical unit vector to the origin.](/images/notes/lora/en/singular-directions.svg)
 
-*Fig. 3 Follow the red arrow. The zero in the second diagonal entry could matter on exactly the question that rarely comes up.*
+*Fig. 3 Watch the red arrow: the zeroed-out lower-right entry can correspond to a rare but critical test case.*
 
-The squared Frobenius norm is the sum of squared entries. We kept 16 out of 17, about **94.1%**. Yet for the input along the second axis, the desired correction is $(0,1)$ and the approximation returns $(0,0)$.
+The squared Frobenius norm is simply the sum of squared entries. Here $D_1$ retains 16 out of 17—roughly **94.1%** of the total energy—yet for an input aligned with the vertical axis, the true update is $(0,1)$ while the approximation outputs $(0,0)$.
 
-If just one test order requires walking away because both variants are too expensive, how much would an average score tell me about that skill?
+In a shopping evaluation where only a handful of tasks require walking away because both items exceed the budget, an average score can look great even if truncation erased that behavior entirely.
 
 > **Interview 02** Why might low rank work? Can I choose rank by keeping 95% of the spectral energy?
 >
-> Pre-training supplies reusable features. A new task may call for a few coordinated changes. Spectral decay is one clue. The example also shows how a small matrix error can hide a large error on a critical input.
+> Pre-training already builds rich reusable representations, so adapting to a downstream task often requires only a small number of coordinated directions; fast spectral decay is a useful clue. Still, the diagonal example shows that a tiny overall matrix error can completely wipe out performance on a rare, high-stakes input direction.
 >
-> In practice I rarely have the full update. I compare ranks on fixed data, coverage and evaluation, tracking overspending, premature exits and regressions on ordinary orders. If using an existing full update for SVD, identify the layer and training run it came from.
+> In real LoRA runs you rarely have the full fine-tuning delta anyway. The practical approach is to hold data, target layers, and evaluation fixed while sweeping a few ranks—tracking overspending, premature walk-aways, and regression on ordinary orders separately. If you do run SVD on an existing full delta, always state which layer and training run it came from.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L295)
 
-A related term is **intrinsic dimension**. [One line of research](https://arxiv.org/abs/2012.13255) constrains changes across a model to a low-dimensional parameter space and asks how many degrees of freedom recover a target performance. Here we constrained the rank of an individual matrix. Those experiments answer different questions.
+You will also hear **intrinsic dimension** cited in this context. [That line of work](https://arxiv.org/abs/2012.13255) restricts changes across the entire network to a single low-dimensional subspace to ask how many global degrees of freedom reach target accuracy, whereas LoRA bounds the rank of individual weight matrices—related ideas, but distinct experiments.
 
-### How many ways can I write the same branch?
+### Non-uniqueness of the factorization
 
-Double $B$ and halve $A$. The model notices nothing. More generally, insert any invertible $r\times r$ matrix $C$ in the middle.
+Double $B$ and halve $A$, and the model behaves identically. More generally, inserting any invertible $r\times r$ matrix $C$ in the middle preserves the product:
 
 $$
 (BC)(C^{-1}A)=BA
 $$
 
-This is a change of basis. The coordinates inside the bottleneck change while the visible function stays fixed. When both factors have rank $r$, the resulting rank-$r$ matrix of size $m\times n$ has $r(m+n-r)$ degrees of freedom. That is $r^2$ fewer than the number of stored entries in the factors.
+Changing $C$ simply changes coordinates inside the bottleneck without changing the external function. When both factors have rank $r$, an $m\times n$ rank-$r$ matrix has $r(m+n-r)$ true degrees of freedom—$r^2$ fewer than the raw number of entries stored in $A$ and $B$.
 
 > **Interview 03** Why might averaging the A factors and the B factors of two trained adapters fail?
 >
-> Take $(A,B)$ and $(-A,-B)$. They give identical updates. Their separate factor averages are both zero. One sign flip is enough for a counterexample.
+> Consider $(A,B)$ and $(-A,-B)$: both produce the exact same update $BA$, yet averaging their $A$'s and $B$'s separately yields zero for both matrices. A single sign flip breaks naive factor averaging.
 >
-> To represent a weighted sum of updates, stack the A factors vertically and concatenate scaled B factors horizontally. The rank bound becomes the sum of the ranks. Include each adapter's scale. Compressing back to the original rank may introduce error and calls for a new evaluation.
+> To represent a weighted sum of updates exactly, stack the $A$ factors vertically and concatenate the scaled $B$ factors horizontally (including each adapter's $\alpha/r$ scale), giving a combined rank bound equal to the sum of the individual ranks. Compressing back to the original rank introduces approximation error and requires re-evaluation.
 
-### Count one layer, then a whole network
+### Counting one layer, then a full network
 
-Let the input and output widths be $d_{\rm in}$ and $d_{\rm out}$. The first factor has $r$ rows and the second has $r$ columns. Ignoring biases, their combined parameter count is
+For a linear layer with input width $d_{\rm in}$ and output width $d_{\rm out}$, $A$ has $r$ rows and $B$ has $r$ columns. Omitting biases, the branch adds:
 
 $$
 N_{\rm LoRA}=r(d_{\rm in}+d_{\rm out})
 $$
 
-A $4096\times4096$ projection contains 16,777,216 entries. With $r=16$, the branch learns $16\times8192=131{,}072$ numbers, exactly **1/128** as many.
+For a $4096\times4096$ projection with 16,777,216 weights, choosing $r=16$ leaves $16\times8192=131{,}072$ trainable parameters—exactly **1/128** of the original matrix.
 
 <study-example kind="rank"></study-example>
 
-That ratio belongs to a particular layer. Imagine a 32-layer decoder with branches on the query projection Q and the value projection V. Can you just multiply by 64?
+Scaling that estimate up to a 32-layer model with adapters on Q and V requires checking the architecture before multiplying by 64:
 
-- With **multi-head attention**, yes, if both projections are square and have the dimensions above. The result is 8,388,608 trainable parameters.
-- With **grouped-query attention** (GQA), several queries share keys and values. If V has only 1,024 outputs, its branch needs just $16\times5120$ parameters.
+- Under **standard multi-head attention**, if Q and V are both $4096\times4096$ square matrices, multiplying by 64 gives 8,388,608 parameters.
+- Under **grouped-query attention** (GQA), multiple query heads share key and value projections; if V only has 1,024 outputs, its branch costs $16\times5120$ parameters instead.
 
-The second total is $32\times16\times(8192+5120)$, or **6,815,744**. The difference exceeds a million parameters. Check the actual projection shapes before estimating adapter size.
+In the GQA case, the network total drops to $32\times16\times(8192+5120)=$ **6,815,744**—more than a million parameters lower. Always inspect the actual tensor shapes in the model config before quoting parameter counts.
 
-> What about the two-by-two example at the start? Its original matrix has four entries. The two rank-one factors also have four. The tiny example shows the constraint on direction. Large dimensions make the savings visible.
+> What about the $2\times2$ toy layer from the opening? Its original matrix had 4 entries, and the two rank-1 factors also had 4. Tiny dimensions clarify the directional geometry; parameter savings only emerge once layer widths grow into the thousands.
 
-### A head count is not a layer count
+### Reading model configs without mixing up heads and layers
 
-Suppose there are 32 query heads of width 128. Together they make $32\times128=4096$. Where did the value projection's 1,024 come from?
+With 32 query heads of dimension 128 each, the concatenated query width is $32\times128=4096$. Where does a 1,024-wide value projection come from?
 
 ![Eight queries connect to eight, two or one group of keys and values.](/images/notes/lora/en/kv-sharing.svg)
 
-*Fig. 4 Each line connects a query to the keys and values it reads. Count the red blocks before counting parameters.*
+*Fig. 4 Lines show which key-value group each query head reads. Count the red KV blocks before estimating parameters.*
 
-- **Multi-head attention** (MHA) gives each query head its own keys and values.
-- **Multi-query attention** (MQA) shares one pair across all the queries.
-- **Grouped-query attention** (GQA) takes a middle course. With 32 queries in eight groups, K and V each need $8\times128=1024$ output dimensions.
+- **Multi-head attention (MHA)** gives every query head its own K and V projections.
+- **Multi-query attention (MQA)** shares a single K/V pair across all query heads.
+- **Grouped-query attention (GQA)** sits in between: grouping 32 query heads into 8 groups means K and V each need $8\times128=1024$ output dimensions.
 
-Go one step further. For a single sequence, cache the keys and values of $L$ layers over $T$ positions, with $h_{kv}$ KV heads of width $d$ and $b$ bytes per value. A conventional dense cache needs
+For a single sequence of length $T$ across $L$ layers with $h_{kv}$ KV heads of width $d$ and $b$ bytes per entry, a standard dense KV cache takes:
 
 $$
 M_{\rm KV}=2LTh_{kv}db
 $$
 
-Take $L=32,T=4096,d=128,b=2$. Reducing the KV head count from 32 to 8 cuts that cache from **2 GiB to 512 MiB**. This is generation history. Optimizer state during training is a separate expense.
+Plugging in $L=32,T=4096,d=128,b=2$, cutting KV heads from 32 down to 8 shrinks the cache from **2 GiB to 512 MiB**. Keep in mind that KV cache is an inference-time history buffer, completely separate from training-time optimizer state.
 
 > **Interview 04** What do GQA, MQA and MLA save compared with MHA? Where does LoRA fit?
 >
-> [Grouped sharing](https://arxiv.org/abs/2305.13245) reduces independent KV heads, cache size and decoding bandwidth. More sharing leaves fewer independent representations. Measure the quality and speed trade-off.
+> [GQA and MQA](https://arxiv.org/abs/2305.13245) reduce the number of independent KV heads, shrinking KV cache capacity and decoding memory bandwidth at the cost of fewer independent representations—a trade-off that has to be benchmarked for quality and speed.
 >
-> [MLA](https://arxiv.org/abs/2405.04434) jointly compresses keys and values into a latent representation, with a separate treatment of positional information. LoRA constrains trainable weight changes. Adding LoRA to ordinary attention leaves the KV cache shape alone.
+> [MLA](https://arxiv.org/abs/2405.04434) jointly compresses keys and values into a low-dimensional latent vector while handling positional information separately. LoRA only constrains training-time weight updates; attaching LoRA to standard attention does not shrink the KV cache.
 >
 > [Adapted from interview reports · ByteDance](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1367)
 
 > **Interview 05** What changes if the model fuses Q, K and V into one projection?
 >
-> Inspect the shape. Concatenating the three outputs in our GQA example gives a $6144\times4096$ matrix. One pair of rank-16 factors costs $16\times10240=163{,}840$ parameters. The outputs share the input projection A.
+> Check the fused tensor shape first. Concatenating Q, K, and V in the GQA example above creates a single $6144\times4096$ linear layer: one rank-16 branch costs $16\times10240=163{,}840$ parameters, with all three outputs sharing a single input projection $A$.
 >
-> Giving Q, K and V separate pairs at that rank would cost 294,912. Selective updates to Q and V require support for targeting the relevant slices. A name filter for a nonexistent `q_proj` will miss the layer entirely.
+> Separate rank-16 adapters on Q, K, and V would cost 294,912 parameters instead. If you only want to adapt Q and V inside a fused layer, your library needs slice-level support—passing a nonexistent module name like `q_proj` silently matches nothing.
 
-## Why does A get no gradient at first?
+## Why A receives no gradient on the first backward pass
 
-A conventional linear LoRA layer starts with random $A$ and zero $B$. The original paper used a Gaussian initialization for $A$. PEFT's standard linear initialization uses Kaiming uniform.
+Standard linear LoRA initializes $A$ randomly (Gaussian in the original paper, Kaiming uniform by default in PEFT) and sets $B$ to all zeros.
 
-That gives $BA=0$ and leaves the base output unchanged. If all we want is a zero update, why not initialize both matrices to zero?
+That ensures $BA=0$ at step zero, leaving the pretrained model's initial outputs untouched. Why not initialize both $A$ and $B$ to zero instead?
 
-Let $g=\partial\mathcal L/\partial y$ be the gradient arriving at the output. Ignoring dropout, the two derivatives fit on two short lines.
+Writing the upstream output gradient as $g=\partial\mathcal L/\partial y$ and omitting dropout, the two factor gradients are:
 
 $$
 \begin{aligned}
@@ -222,74 +222,72 @@ $$
 \end{aligned}
 $$
 
-In the first line, $B$ needs a signal from $A$. In the second, $A$ needs a path back through $B$.
+Look at both equations side by side: $B$ needs a nonzero signal from $Ax$ to get a gradient, while $A$ needs a nonzero $B^\top$ to transmit error backward.
 
 ![A zero B leaves the initial output intact. After an update to B, a gradient can reach A.](/images/notes/lora/en/init-gradient-relay.svg)
 
-*Fig. 5 There must be an optimizer step between the two backward passes. Accumulating gradients alone leaves B at zero.*
+*Fig. 5 An actual optimizer step must happen between the two backward passes; accumulating gradients without stepping leaves B stuck at zero.*
 
-Use $Ax=2$ again, with upstream gradient $g=(1,-1)^\top$. Start this time with $B=0$.
+Reusing $Ax=2$ with $g=(1,-1)^\top$ and starting from $B=0$ gives:
 
 $$
 \nabla_B\mathcal L=\begin{bmatrix}2\\-2\end{bmatrix},
 \qquad \nabla_A\mathcal L=0
 $$
 
-So a zero gradient for $A$ on the first backward pass is expected. Look again after the optimizer has moved $B$.
+Seeing an all-zero gradient on $A$ during the very first backward pass is therefore completely expected. Once `opt.step()` moves $B$ away from zero, $A$ starts receiving gradients on the very next step.
 
-Try changing the initial conditions mentally.
+The same two equations immediately show what happens under alternative initializations:
 
-- **Both zero.** Both derivatives lose a factor, and ordinary gradient descent stalls.
-- **Both random.** Learning can usually start, but the branch already changes the base output at step zero.
-- **Zero A, random B.** The initial output is unchanged and A moves first. The two choices behave differently during training, as explored in [this initialization study](https://arxiv.org/abs/2406.08447).
+- **Both zero**: both gradients vanish identically, so plain gradient descent never moves.
+- **Both random**: training can start right away, but the branch injects random noise into the base model from step zero.
+- **Zero A, random B**: initial outputs still match the base model, except now $A$ moves first; the two symmetric choices exhibit different training dynamics, as studied in [this initialization analysis](https://arxiv.org/abs/2406.08447).
 
-### Derive both gradients with a pencil
+### Deriving both gradients by hand
 
-Call the intermediate vector $h=Ax$. The branch contributes $s\sum_j B_{ij}h_j$ to output $i$. Nudge just $B_{ij}$ and that output changes at rate $s h_j$. Multiply by the incoming gradient $g_i$ to get
+Let $h=Ax$ be the intermediate bottleneck vector. The branch adds $s\sum_j B_{ij}h_j$ to output $i$, so perturbing $B_{ij}$ changes output $i$ at rate $s h_j$; multiplying by the upstream gradient $g_i$ gives:
 
 $$
 \frac{\partial\mathcal L}{\partial B_{ij}}=s g_i h_j
 $$
 
-Arrange the entries in a matrix. It is an outer product. Go back one more step. The error passes through $B^\top$ and reaches $h$ as $sB^\top g$. Its outer product with input $x$ gives the gradient of $A$.
+Arranging all entries into a matrix yields the outer product $s\,g(Ax)^\top$. Stepping one layer further back, error passes through $B^\top$ to reach $h$ as $sB^\top g$, and its outer product with $x$ gives $\nabla_A\mathcal L$.
 
 > **Interview 06** If one example gives B a gradient of rank at most one, must the trained B also have rank one?
 >
-> A single vector input gives one outer product. A different token can change both input features and upstream error. Summing many such products can add independent directions and increase rank.
+> No. A single token produces one rank-one outer product, but each token in a sequence and each example in a batch brings a different $Ax$ and upstream error $g$. Summing those outer products across the batch spans multiple independent directions and raises the rank of $B$.
 >
-> A mean over valid tokens introduces the same denominator in the gradient. Keep the rank of B separate from the rank of $BA$, which is always bounded by the bottleneck width.
+> Averaging the loss over valid tokens simply scales the gradient by the same denominator. Also keep the rank of $B$ distinct from the rank of $BA$, which can never exceed the bottleneck width $r$.
 
 > **Interview 07** A had zero gradient on the first backward pass. Why did it change in the checkpoint?
 >
-> Check whether the gradient was a zero tensor or `None`. With weight decay enabled, standard AdamW can shrink a randomly initialized A given a zero tensor. If resuming training, inspect old momentum as well.
+> First check whether `A.grad` was an explicit zero tensor or `None`: with weight decay turned on, standard AdamW still shrinks a randomly initialized $A$ when handed a zero tensor, and resuming from an older optimizer state can also apply stored momentum.
 >
-> If you only accumulated eight microbatches without stepping, B could remain zero and A could receive zero task gradient eight times in a row. Test initialization with fresh state, no decay, no dropout and two optimizer steps.
+> Conversely, under 8-step gradient accumulation, $B$ stays zero until `opt.step()` runs, so $A$'s task gradient can legitimately stay zero for eight microbatches in a row. To test initialization cleanly, turn off weight decay and dropout and run two updates from a fresh optimizer.
 
-## Which projections should change?
+## Which projections should get adapters?
 
-A product page contains titles, recent quotes and the budget. To choose what to do next, the model has to find relevant information and carry useful content forward.
+A store page mixes product titles, past price quotes, and the shopper's budget; to decide what to do next, the model has to locate relevant evidence and carry it forward.
 
-In a conventional decoder, these two roles suggest queries Q and values V. That makes `q_proj` and `v_proj` a reasonable first experiment.
+In a standard decoder block, those roles map naturally onto queries Q and values V, which is why `q_proj` and `v_proj` are a common baseline.
 
 ![Four attention projections and three feed-forward projections in a decoder block.](/images/notes/lora/en/transformer-injection.svg)
 
-*Fig. 6 Follow seven common projection sites. Real architectures can fuse projections or mix in other attention mechanisms.*
+*Fig. 6 Seven standard projection sites along a decoder layer; specific architectures may fuse projections or mix in other attention mechanisms.*
 
-Why would K help too? Attention scores depend on $QK^\top$. Changing keys or queries can change where the model looks. The head outputs then come together through `o_proj`.
+Adapting K helps as well because attention weights come from $QK^\top$, and `o_proj` mixes the multi-head outputs back into the residual stream. In the feed-forward block, `gate_proj`, `up_proj`, and `down_proj` can all host adapters too.
 
-In the feed-forward block, `gate_proj` controls what passes, `up_proj` expands the representation and `down_proj` maps it back to the residual stream. All three can take adapters.
+Standard LoRA assigns an independent $(A,B)$ pair to every matched module—64 pairs for Q and V across 32 layers. When expanding to `all-linear`, always print the exact list of matched module names.
 
-Ordinary LoRA gives each targeted module its own $A,B$ pair. In a 32-layer model with Q and V adapted, expect 64 pairs. To widen the search, try `all-linear` and print the names it actually matched.
+**I hit a concrete bug here in the shopping project.** Because Qwen3.5-2B also includes a vision encoder and linear-attention modules, saving a loose suffix like `proj` in the export config risked matching convolution layers inside the vision branch on reload.
 
-**An export bug in the shopping project** made this concrete. Qwen3.5-2B also has a vision encoder and linear attention modules. Saving a suffix as broad as `proj` could match a convolution in the vision encoder on reload.
+Reconstructing **284 exact module paths** from the checkpoint keys—and verifying all 568 $A/B$ tensors loaded cleanly—gave me a much more reliable check than a wildcard string in a config file.
 
-I reconstructed **284 complete module paths** from the weight keys. With A and B at each site, I could verify that all 568 tensors had actually been loaded for evaluation.
+### Which layer actually compares prices?
 
-### Which layer compares the prices?
+It is tempting to point at one attention head and label it the "budget head," yet showing that a head reads a price does not prove it decides the purchase on its own.
 
-I would love to circle one head and call it the budget head. Showing that it can read a price still leaves a gap in the argument that it caused the final purchase.
-
-Consider a common SwiGLU feed-forward layer. Let $x$ denote its input and $\odot$ elementwise multiplication.
+Consider a standard SwiGLU feed-forward block (with input $x$ and elementwise product $\odot$):
 
 $$
 \begin{aligned}
@@ -299,131 +297,126 @@ y&=W_{\rm down}(a\odot u)
 \end{aligned}
 $$
 
-The gate and up projections run in parallel. Even after attention has brought 19 and 15.50 to one position, the way later layers combine those numbers matters.
+Even after attention gathers 19 and 15.50 into the same token position, the way downstream feed-forward layers combine those signals nonlinearly shapes the final action.
 
-Try an ablation. Start with Q and V, extend to every attention projection, then include the feed-forward layers. Record matched paths, trainable counts and wall time. If broader coverage wins, repeat the comparison with similar parameter budgets.
+A clean ablation checks Q/V first, then all attention projections, then attention plus feed-forward layers—recording matched paths, trainable parameter counts, and wall-clock time for each. If broader coverage wins, follow up with a parameter-matched comparison so you know the gain comes from placement rather than sheer parameter count.
 
 > **Interview 08** With the same parameter budget, would you double rank or cover more layers?
 >
-> Start with errors on a fixed validation set. If the current targets are narrow, compare low rank in more places with higher rank in fewer places. Match budgets using actual shapes, keep the data fixed and give each setting similar tuning opportunities.
+> Start from error analysis on a fixed validation set. If current coverage is very narrow (such as Q/V only), I usually compare smaller rank across more linear layers against higher rank on fewer layers, matching total parameter budgets using true matrix shapes and giving both runs fair tuning.
 >
-> Test fit on training examples, then generalization to new products. A lower loss cannot isolate a cause if coverage, rank and scaling all changed.
+> Check training fit first, then generalization to unseen products. Changing coverage, rank, and scaling simultaneously makes a lower loss curve impossible to attribute.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1768)
 
 > **Interview 09** What do `target_modules`, `modules_to_save` and `bias` control?
 >
-> The first selects branches. The second is often used to train and save another whole module, such as a new classification head. The third controls which existing biases can change. See the [PEFT parameter guide](https://huggingface.co/docs/peft/en/package_reference/lora).
+> They control three separate things: `target_modules` chooses where LoRA branches attach, `modules_to_save` unfreezes and saves entire extra modules alongside the adapter (such as a new classification head), and `bias` controls whether existing bias terms become trainable. Exact options are documented in the [PEFT LoRA reference](https://huggingface.co/docs/peft/en/package_reference/lora).
 >
-> Unfreezing a vocabulary-sized output head can dominate the budget. List all names and shapes with `requires_grad=True`, then reload what was saved.
+> Be especially careful with `modules_to_save`: unfreezing a vocabulary-sized output head can completely dwarf the adapter parameter budget. I always print all `requires_grad=True` names and shapes, then reload the saved checkpoint to double-check.
 
-### Change one thing at a time
+### Changing one hyperparameter at a time
 
-My first SFT comparison would use $r=16$, $\alpha=32$, branch dropout of 0.05, `bias="none"` and a learning rate of $10^{-4}$. These are starting points. Tune the online RL run separately.
+A sensible SFT starting point is $r=16$, $\alpha=32$, branch dropout 0.05, `bias="none"`, and learning rate $10^{-4}$ (online RL runs typically need separate tuning).
 
-**Start with scale.** Let the base output be 10 and the unscaled branch output be 2. At $s=0.5,1,2,4$ the totals are 11, 12, 14 and 18.
+**Scaling $s=\alpha/r$.** If the base path outputs 10 and the unscaled branch outputs 2, setting $s=0.5,1,2,4$ shifts the total output to 11, 12, 14, and 18.
 
-This separates scaling from learning rate. After training, changing $\alpha$ can still change inference. Changing an optimizer's learning rate has no effect on a forward pass.
+That cleanly separates scaling from learning rate: modifying $\alpha$ after training still changes inference outputs, whereas changing an optimizer's learning rate has zero effect on a forward pass.
 
-**Then test rank.** Take $r$ from 16 to 32 while holding $\alpha$ at 32 and the scale drops from 2 to 1. To keep the scale fixed while studying capacity, raise $\alpha$ to 64 as well.
+**Rank $r$.** Raising $r$ from 16 to 32 while leaving $\alpha$ at 32 simultaneously cuts $s$ from 2 to 1. To isolate the effect of rank capacity, raise $\alpha$ to 64 as well so $s$ stays constant.
 
-**Finally check regularization.** Dropout acts on the branch input and switches off in evaluation mode. With `bias="none"` the original biases stay frozen. If you trained an output head separately, unloading the adapter may still leave a changed model.
+**Regularization and biases.** Branch dropout sits on the input to $A$ and turns off during evaluation, while `bias="none"` keeps original biases frozen. Note that if you unfreeze and save an output head separately, unloading the LoRA weights alone will not restore the original base model.
 
-### Why change the denominator when rank grows?
+### Why some variants divide by $\sqrt{r}$ instead of $r$
 
-Write one component of $BAx$ as a sum of $r$ small contributions. For a thought experiment, suppose they are independent, centered and have equal variance. Their total variance grows with $r$, so the typical magnitude grows with $\sqrt r$.
+Write a single entry of $BAx$ as a sum of $r$ small terms. In a simplified thought experiment where those terms are independent, zero-mean, and equal-variance, the total variance scales with $r$, so the typical magnitude grows like $\sqrt{r}$.
 
-Multiplication by $\alpha/r$ now shrinks the typical magnitude like $1/\sqrt r$. The $\alpha/\sqrt r$ factor of [rsLoRA](https://arxiv.org/abs/2312.03732) cancels that term. Real contributions may be correlated. The calculation is an intuition for the scaling rule.
+Multiplying by $\alpha/r$ then shrinks the typical magnitude by $1/\sqrt{r}$, whereas [rsLoRA](https://arxiv.org/abs/2312.03732) scales by $\alpha/\sqrt{r}$ to cancel that factor out. Real trained components are correlated, so this calculation is an intuition rather than a strict proof.
 
 > **Interview 10** Quadruple rank from 16 to 64 at fixed alpha. What happens to the two scale factors?
 >
-> The standard coefficient falls to one quarter, the rsLoRA coefficient to one half. The branch itself gained 48 directions, so its actual output need not follow either ratio.
+> The standard LoRA scale drops to one quarter, while the rsLoRA scale drops to one half. Remember that those ratios describe only the scalar prefix—the branch simultaneously gained 48 new directions, so the actual output norm need not scale identically.
 >
-> Switching an existing rank-16 adapter to rsLoRA at the same alpha immediately multiplies the coefficient by four. Record the starting point and consider retuning the rate.
+> Also watch out when switching an existing $r=16$ setup to rsLoRA at the same $\alpha$: the effective scale immediately jumps by $4\times$. Align the initial scale first, then decide whether to retune the learning rate.
 
-[LoRA+](https://arxiv.org/abs/2402.12354) starts from the asymmetry between A and B. It gives the factors different learning rates to encourage useful updates to both. Changing the forward scale would be a separate intervention.
+Other common LoRA variants target different bottlenecks:
 
-[AdaLoRA](https://arxiv.org/abs/2303.10512) asks a budget question. If layers share an allowance, can the most important matrices keep more directions? It estimates importance and reallocates capacity during training.
+- **[LoRA+](https://arxiv.org/abs/2402.12354)** addresses the gradient asymmetry between $A$ and $B$ by assigning different learning rates to the two factor matrices.
+- **[AdaLoRA](https://arxiv.org/abs/2303.10512)** treats total rank as a shared budget, estimating layer importance during training and reallocating capacity to the matrices that matter most.
 
 > **Interview 11** DoRA and PiSSA both involve decompositions. What does each one split?
 >
-> [DoRA](https://arxiv.org/abs/2402.09353) separates weight magnitude and direction. A low-rank update helps learn the direction, with magnitude adjusted separately. [PiSSA](https://arxiv.org/abs/2404.02948) initializes the trainable components from principal singular components of the pre-trained weights and freezes the residual.
+> [DoRA](https://arxiv.org/abs/2402.09353) decomposes weights into magnitude and direction, using a low-rank update to adapt direction while tuning magnitude separately. [PiSSA](https://arxiv.org/abs/2404.02948) decomposes the pretrained weights via SVD, initializing the trainable branch from the principal singular components and freezing the residual.
 >
-> PiSSA is a reminder that several initializations can preserve the initial function. If the two paths sum to the old weight, the branch can start nonzero. The B-first reasoning from standard LoRA does not transfer unchanged.
+> PiSSA is a good reminder that preserving initial outputs does not require starting from $BA=0$: as long as the two paths sum to the original weight, the branch can start nonzero, which also means standard LoRA's "B moves first" behavior no longer carries over directly.
 
 ## Where did the memory go?
 
-Use [the previous note's assumptions](/en/notes/full-fine-tuning/) of 16 bytes per trainable parameter and two per frozen BF16 weight.
-
-For a 7B model, full fine-tuning takes about 112 GB in model state. With ten million trainable adapter parameters the sum is
+Reusing [the previous note's accounting](/en/notes/full-fine-tuning/)—16 bytes per trainable parameter and 2 bytes per frozen BF16 weight—a 7B full fine-tune needs roughly 112 GB for static model state, whereas a LoRA run with 10 million trainable parameters needs:
 
 $$
 14\ \mathrm{GB}+0.16\ \mathrm{GB}=14.16\ \mathrm{GB}
 $$
 
-The base takes 14 GB. The weights, gradients and optimizer state of the branches together take about 160 MB. Halving the rank would save only about 80 MB here.
+The frozen base accounts for 14 GB, while the adapters' weights, gradients, and AdamW states take only about 160 MB. Cutting the rank in half again saves barely 80 MB.
 
 ![Static memory for full fine-tuning, LoRA and QLoRA, with the backward path through a frozen layer.](/images/notes/lora/en/memory-and-backprop.svg)
 
-*Fig. 7 The bars exclude activations. On the right, follow the arrows on either side of the frozen layer.*
+*Fig. 7 The bar chart omits activations; on the right, notice that input gradients still propagate back through the frozen layer.*
 
 > **Interview 12** Can all the roughly 10 GB left on a 24 GB card go to examples in this 7B LoRA estimate?
 >
-> Check units first. The estimate uses decimal GB and the tool may show GiB. Confirm the base precision, whether embeddings are unfrozen and whether the optimizer maintains extra copies. Activations, temporary matrices and communication buffers also need space.
+> Not nearly. First check decimal GB versus GiB, then confirm the base dtype, whether embeddings are frozen, and whether the optimizer keeps extra buffers. Whatever headroom remains still has to cover activations, large-vocabulary logits, workspaces, and communication buffers.
 >
-> Run two examples of very different lengths through an optimizer update and compare peaks. If only the long one fails, look first for terms that grow with length. A smaller rank may save only tens of MB.
+> Run one short example and one long example through an optimizer step and compare peak memory. If only the long example OOMs, target sequence-dependent terms (microbatch size, checkpointing, fused cross-entropy) rather than shaving tens of megabytes off the rank.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L310)
 
-### Does a frozen layer still need derivatives?
+### Do frozen layers still participate in backpropagation?
 
-Take a single layer $y=W_0x$. If an adapter earlier in the network can learn, it needs to know how the loss changes with $x$.
+Look at a single frozen linear layer $y=W_0x$. As long as an earlier layer contains a trainable adapter, backpropagation must still compute how the loss varies with $x$:
 
 $$
 \nabla_x\mathcal L=W_0^\top g
 $$
 
-The frozen $W_0$ still appears on the right. We can skip its own weight gradient and still need it to propagate the error to the previous layer. The forward pass also remains.
+Even though we skip computing and storing the weight gradient for $W_0$, we still run the forward pass and multiply by $W_0^\top$ to pass gradients upstream.
 
-This is why training 99% fewer parameters does not make training a hundred times faster. If long sequences exhaust memory, look at microbatch size, activation checkpointing and fused cross-entropy before shrinking the rank again.
-
-Put the two paths together with dropout disabled.
+That explains why cutting trainable parameters by 99% does not make training 100x faster. Writing both paths together (with dropout off):
 
 $$
 \nabla_x\mathcal L=W_0^\top g+sA^\top B^\top g
 $$
 
-The first term follows the original path and the second follows the branch. Freezing the original weight removes its own parameter gradient.
+Error flows back along both the base and the branch; freezing $W_0$ eliminates only its own parameter gradient and optimizer state.
 
 > **Interview 13** Could we put the entire frozen base under `torch.no_grad()` to save memory?
 >
-> Wrapping a model that contains trainable branches also removes their graphs. Even wrapping a single frozen linear layer can sever part of the input gradient that should travel through the main path.
+> Not safely. Wrapping a forward pass that contains trainable adapters inside `torch.no_grad()` strips the autograd graph from those adapters too, and even wrapping an individual frozen linear layer breaks the $W_0^\top g$ gradient path needed by upstream adapters.
 >
-> If a frozen prefix has no inputs or earlier parameters requiring gradients, that particular segment may be safe. Trace all paths from the loss to the earliest trainable parameter before choosing the boundary.
+> Only a purely frozen prefix with no earlier trainable parameters or differentiable inputs can be safely run without gradients. Always trace every path from the loss to the earliest trainable weight before placing a `no_grad` boundary.
 
-## Storing a base model in four bits
+## Compressing the frozen base into four bits
 
-The frozen weights dominate those 14 GB. Could we keep a short index for each one and reconstruct an approximate value only when we need it?
+Since the frozen base dominates that 14.16 GB total, the next step is storing each weight as a compact 4-bit code and reconstructing an approximate float only when multiplying.
 
-That is the idea behind **QLoRA**. Four bits give us 16 possibilities. Where should those 16 levels go?
+That is the design behind **QLoRA**. Four bits offer 16 possible codes, so the main design question becomes **where to place those 16 quantization levels**.
 
 ![NF4 levels clustered near zero, with block scales undergoing a second quantization step.](/images/notes/lora/en/qlora-nf4.svg)
 
-*Fig. 8 Look at the spacing of the levels on the left, then follow storage and compute precision on the right.*
+*Fig. 8 Left: spacing of quantization levels near zero versus the tails. Right: storage format versus compute precision.*
 
-**NF4.** If many weights cluster near zero and few sit at the extremes, evenly spaced levels put several codes where they see little use. NF4 uses quantiles of a normal distribution to place more levels in dense regions.
+- **NF4 (NormalFloat 4-bit)**: pretrained weights tend to cluster densely near zero and thin out at the extremes. Uniform spacing wastes codes in the sparse tails, whereas NF4 uses normal quantiles to pack more levels where weights actually live.
+- **Double quantization**: each block of weights carries a scale factor—one FP32 scale per 64 weights adds $32/64=0.5$ bits per weight. Quantizing those scale factors themselves saves roughly 0.37 bits per parameter in the paper.
+- **Paged optimizers**: unified memory pages optimizer state between GPU and CPU during memory spikes, preventing OOM crashes at the cost of extra transfer time if paging happens frequently.
 
-**Double quantization.** Each block of weights needs a scale. One FP32 scale per 64 weights adds $32/64=0.5$ bits per weight. Quantizing the scales themselves saves about 0.37 bits per parameter on average in the paper.
+For a 7B model, raw 4-bit weights occupy roughly 3.5 GB, plus quantization metadata, unquantized modules, and floating-point adapters. Compute can run in BF16 while adapters stay in floating point. If a BF16 base already fits comfortably in VRAM, benchmark actual throughput before turning on 4-bit quantization.
 
-**Paged optimizers.** Unified memory can move some optimizer state between CPU and GPU under pressure. It can soften memory spikes. Frequent transfers also cost time.
+### Seeing the problem with a uniform ruler
 
-At 7B, the raw four-bit payload is about 3.5 GB. Allow extra space for metadata, unquantized modules and adapters. Matrix multiplication can use BF16 while the branch trains in floating point. If the base already fits comfortably, benchmark the throughput before choosing quantization.
+To see why uneven spacing matters, try a **uniform symmetric** ruler first: 15 integer codes from $-7$ to $7$ (leaving one 4-bit code unused).
 
-### Make a ruler that gets the answer wrong
-
-NF4 spaces its values unevenly. To see the motivation, try a **uniform** ruler first. Use 15 symmetric codes from $-7$ to $7$, leaving one four-bit code unused.
-
-Take the largest absolute value in a block and divide it by 7 for the step size $s_q$. Assume at least one entry is nonzero.
+For a small block of weights, divide the largest absolute value by 7 to set the step size $s_q$ (assuming at least one nonzero entry):
 
 $$
 \begin{aligned}
@@ -434,59 +427,59 @@ $$
 
 ![With a block maximum of 7 the value 0.3 rounds to zero. With a maximum of 0.7 it lands on the third tick.](/images/notes/lora/en/quantization-blocks.svg)
 
-*Fig. 9 Changing one neighbor makes 0.3 disappear or come back. This ruler illustrates uniform quantization.*
+*Fig. 9 A single large neighbor stretches the grid enough to wipe 0.3 down to zero in uniform quantization.*
 
-One outlier can stretch the grid until nearby small values suffer. Per-tensor, per-channel and group-wise quantization share a ruler over different scopes. Finer partitions typically require more scales and possibly more zero points.
+One outlier stretches the entire step size and degrades every smaller weight sharing the same scale. Per-tensor, per-channel, and group-wise quantization simply trade off how broadly a ruler is shared: finer groups preserve accuracy better while storing more scale factors.
 
-Affine quantization assigns an integer code $z$ to real zero. This is the **zero point**. Fit $[-1,2]$ into $[0,15]$. The step is 0.2 and the zero point is 5. The value 0.6 is encoded as $0.6/0.2+5=8$.
+For asymmetric ranges, affine quantization adds an integer **zero point** $z$ representing real zero. Mapping $[-1,2]$ onto $[0,15]$ yields step size 0.2 and zero point 5, encoding 0.6 as $0.6/0.2+5=8$.
 
-Subtract the zero point before rescaling, $\hat w=s_q(q-z)$. Here 8 means 0.6. A string of integer codes is useless without its interpretation.
+Dequantization reverses the shift first: $\hat w=s_q(q-z)$. Without its scale and zero point, a raw integer code has no meaning.
 
 > **Interview 14** With block scaling in place, why does NF4 still need 16 unevenly spaced values?
 >
-> The scale handles the width of the block. The codebook decides where to spend the available ticks. Uniform steps can be too coarse in a dense region around zero. NF4 draws on normal quantiles to place representative values and includes an exact zero.
+> Block scaling sets the overall range of a block, whereas the codebook determines how the 16 ticks are distributed inside that range. When most weights cluster tightly around zero, uniform ticks remain too coarse in the dense center; NF4 places ticks at normal quantiles while preserving an exact zero.
 >
-> A normalized block need not follow that distribution exactly. NF4, FP4 and a uniform integer grid all use short codes with different reconstruction rules. Evaluate them on the actual task and hardware.
+> Real normalized blocks do not always follow an exact Gaussian, so NF4, FP4, and uniform integer formats are simply different codebooks with different reconstruction rules that should be benchmarked on the target task and hardware.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L298)
 
 ### What is a quantile?
 
-Draw a [normal curve](/en/notes/normal-distribution/). Make a cut leaving one quarter of the area to its left. The position of that cut is the 25th percentile. If $\Phi$ maps a position to cumulative probability, $\Phi^{-1}(p)$ goes back to a position.
+Picture a [normal distribution](/en/notes/normal-distribution/) curve and place a vertical cut leaving one quarter of the area to its left: that position is the 25th percentile. If $\Phi$ maps a value to its cumulative probability, $\Phi^{-1}(p)$ maps a probability back to its position.
 
-Near the highest density, a small increase in area takes only a short move along the axis. In the tails it takes a much longer move. That is the intuition behind allocating ticks by probability. The real NF4 codebook also handles zero and normalization. Our 15-code integer grid was a separate exercise.
+Near the peak where density is highest, gaining a fixed slice of area takes only a tiny horizontal step; out in the tails, the same slice spans a much wider interval. Allocating ticks by equal probability naturally packs them tightly around zero. The real NF4 codebook adds special handling for exact zero and range normalization, so treat the 15-code integer ruler above purely as a conceptual warm-up.
 
 > **Interview 15** Where do the savings of about 0.37 bits per weight from double quantization come from?
 >
-> One FP32 scale per 64 weights costs 0.5 bits per weight. Store each scale in 8 bits and add one secondary FP32 scale per 256 scales. The overhead is about $8/64+32/(64\times256)=0.127$ bits per weight.
+> Using the paper's block sizes, storing one FP32 scale per 64 weights costs $32/64=0.5$ bits per weight. Quantizing those scales to 8 bits and adding one FP32 secondary scale per 256 primary scales lowers the cost to $8/64+32/(64\times256)\approx0.127$ bits per weight.
 >
-> The difference is about 0.373 bits. These are the leading terms with the paper's block sizes. Files can also include offsets, padding and other modules. Across seven billion eligible parameters the difference would be about 0.33 GB after dividing bits by eight.
+> The savings come to about 0.373 bits per parameter—roughly 0.33 GB across 7B eligible weights after dividing bits by 8, before accounting for alignment, offsets, and unquantized layers.
 
-### Which precision does a gradient pass through?
+### Which precisions a gradient actually touches
 
-Read four-bit codes and block scales, reconstruct approximate weights $\widehat W_0$ from the codebook and multiply in a suitable compute precision. A kernel can reconstruct tiles on demand without a permanent floating-point copy of the entire base.
+In the forward pass, the kernel reads 4-bit codes and block scales, reconstructs approximate weights $\widehat W_0$ on the fly, and multiplies them in BF16 without keeping a permanent full-precision copy of the base in VRAM.
 
-During backward, input gradients pass through $\widehat W_0^\top$. The trainable $A,B$ remain floating-point parameters. **The optimizer never has to learn how to update a four-bit integer on this path.**
+During backpropagation, input gradients likewise pass through $\widehat W_0^\top$, while the trainable $A$ and $B$ matrices stay in floating point throughout. **The optimizer never has to update a 4-bit integer.**
 
 > **Interview 16** Is QLoRA quantization-aware training? Where does PTQ fit?
 >
-> Post-training quantization (PTQ) starts from trained weights. Some methods need calibration data. Quantization-aware training (QAT) commonly simulates deployment rounding and clipping in the forward pass. A straight-through estimator (STE) can approximate the backward pass through nondifferentiable operations. See this [PyTorch QAT example](https://pytorch.org/blog/quantization-aware-training/).
+> They sit at different stages: post-training quantization (PTQ) compresses an already-trained model, sometimes with a small calibration set, whereas quantization-aware training (QAT) simulates deployment rounding and clamping in the forward pass and uses a straight-through estimator (STE) during backward so weights learn to tolerate quantization (see this [PyTorch QAT walkthrough](https://pytorch.org/blog/quantization-aware-training/)).
 >
-> QLoRA keeps the quantized base fixed and learns a floating-point change alongside it. The target parameters differ from common QAT setups. A later merge followed by requantization needs its own evaluation.
+> QLoRA freezes the quantized base and learns floating-point adapters alongside it rather than updating quantized base weights directly. If deployment merges the adapter back and requantizes, that final merged artifact needs its own evaluation.
 >
 > [Adapted from interview reports · Apple](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1195)
 
 > **Interview 17** Why did the shopping project use ordinary LoRA? Can it claim a win over QLoRA?
 >
-> The project used ordinary LoRA on Qwen3.5-2B. When the base fits, this is a convenient starting point for inspecting loading and merging. QLoRA could shrink the weights. Activations and vocabulary outputs on long trajectories still need a separate estimate.
+> The verifiable fact in the project is that Qwen3.5-2B fit comfortably in BF16, so ordinary LoRA gave a clean baseline with straightforward module verification and merging. QLoRA would shrink static base weights, while long-trajectory activations and vocabulary logits would still need separate accounting.
 >
-> I have no matched full fine-tuning, LoRA and QLoRA experiment proving an accuracy ranking. I would fix the examples and evaluation, then report peak memory, valid tokens per second, budget violations and regressions on old tasks.
+> I have not run a matched full fine-tuning, LoRA, and QLoRA ablation to claim an accuracy winner. To run a fair comparison, I would fix the dataset and evaluation and report peak VRAM, valid tokens per second, budget violation rate, and regression on general tasks side by side.
 >
 > [Adapted from interview reports · JD.com](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1685)
 
-## Run two backward passes
+## Verifying two backward passes in PyTorch
 
-No large checkpoint is needed. Wrap an ordinary floating-point `nn.Linear` with this small PyTorch layer and you can check the derivation on a CPU.
+You do not need a large checkpoint to verify the math—wrapping a plain floating-point `nn.Linear` lets you run the entire check on CPU.
 
 ```python
 import torch
@@ -518,9 +511,9 @@ class LoRALinear(nn.Module):
         return self.base(x) + delta
 ```
 
-The forward pass applies $A$ and then $B$. Computing $BA$ first on every forward pass would materialize a dense matrix the size of the base weight.
+Notice that `forward` computes $Ax$ first and then multiplies by $B$; forming $BA$ explicitly on every forward pass would allocate a full dense matrix as large as the base weight.
 
-Now take two steps. A simple mean squared output gives us a loss for testing the gradient path.
+Next, run two SGD steps against a simple mean-squared loss to watch the gradients hand off from $B$ to $A$:
 
 ```python
 torch.manual_seed(7)
@@ -549,18 +542,18 @@ y = nn.functional.linear(
 torch.testing.assert_close(m(x), y)
 ```
 
-Running this on a CPU with PyTorch 2.12.1 and the default floating-point precision gave the following gradient norms.
+Running on CPU with PyTorch 2.12.1 in default float32 produced:
 
-- First backward pass, **0** for A and about **0.57572** for B.
-- After one update, about **0.00682** for A and **0.56228** for B.
+- Step 0: **0** for A, and roughly **0.57572** for B.
+- Step 1 (after one update): roughly **0.00682** for A, and **0.56228** for B.
 
-The final assertion passed. The largest absolute output difference after merging was about $5.96\times10^{-8}$. On a different device or release, check when the gradients appear before comparing decimal places.
+The merge assertion also passed with a maximum absolute error near $5.96\times10^{-8}$. Across different PyTorch builds or hardware, verify that $A$'s gradient turns nonzero only on the second backward pass rather than matching trailing digits.
 
-### Write it from memory and check two predictions
+### Two quick self-checks
 
-Cover the `LoRALinear` class and rewrite it. Require four things. The initial output matches the base, the base parameters receive no gradient, B can receive a gradient first, and merging preserves the output within tolerance.
+Cover `LoRALinear` and rewrite it from memory against four checks: step-zero output matches the base exactly, the base receives no gradients, $B$ receives a gradient on step zero before $A$ does, and merging matches the unmerged output within tolerance.
 
-Run the next two snippets together in a fresh CPU session. The first uses [SVD](https://docs.pytorch.org/docs/stable/generated/torch.linalg.svd.html) to check the geometric counterexample without training.
+Then run the two CPU snippets below. The first reproduces the opening geometric counterexample directly via [SVD](https://docs.pytorch.org/docs/stable/generated/torch.linalg.svd.html):
 
 ```python
 import torch
@@ -575,9 +568,9 @@ print(float(keep / D.square().sum()))
 print(approx @ torch.tensor([0., 1.]))
 ```
 
-Look for about 0.9412 and a zero vector. Keep the second direction instead. The response to the vertical input recovers. How much of the overall energy remains?
+Expect roughly 0.9412 and a zero vector. Try keeping only the second singular direction instead: the vertical response comes back, while how much total squared energy remains?
 
-The second snippet turns two easy slips into checks. It returns reconstructed floats. There is no packed four-bit storage or quantized kernel here.
+The second snippet checks the GQA parameter calculation and uniform quantization round-trip (returning reconstructed floats, without real 4-bit packing or quantized kernels):
 
 ```python
 def count_lora(layers, r, width, kv):
@@ -601,11 +594,11 @@ for top in (7., 0.7):
     print(round(first, 2))
 ```
 
-Expect **6,815,744** parameters and reconstructed values of **0.0** and **0.3**. Replace the last weight with 70 and see what happens to the small one.
+This prints **6,815,744** parameters and reconstructed values of **0.0** and **0.3**. Bump the outlier to 70 and see what survives of 0.3.
 
-### Move to a quantized model
+### Scaling up to a real 4-bit checkpoint
 
-This single-device example uses Qwen2.5-7B to illustrate standard linear layers. It requires Transformers, PEFT, bitsandbytes and a BF16-capable device. The shopping project used ordinary LoRA on Qwen3.5-2B.
+The single-GPU example below uses Qwen2.5-7B to show standard linear layers with Transformers, PEFT, and bitsandbytes on a BF16-capable GPU (the shopping project itself used ordinary LoRA on Qwen3.5-2B):
 
 ```python
 import torch
@@ -643,7 +636,7 @@ model = get_peft_model(base, cfg)
 model.print_trainable_parameters()
 ```
 
-**So far the model has seen no demonstrations.** Supply a `dataloader` that yields input IDs, attention masks and labels encoded with the model's chat template. Use `-100` for labels outside the assistant's targets.
+At this point the adapter is only wired up and has not seen any training data. Plug in a `dataloader` formatted with the model's chat template (using `-100` on non-assistant labels):
 
 ```python
 model.train()
@@ -667,13 +660,13 @@ model.save_pretrained("./lora_adapter")
 
 > **Interview 18** How can you tell whether the program honored the four-bit configuration?
 >
-> Inspect the loaded layer types, configuration and actual storage. Print every trainable parameter to catch an accidentally unfrozen base. Check compute precision, storage and optimizer state separately.
+> Do not stop at `print_trainable_parameters()`. Inspect the actual instantiated layer classes, quantization config, and memory footprint; list every `requires_grad=True` parameter to make sure no base weights unfroze; and verify storage format, compute dtype, and optimizer state independently.
 >
-> Run two updates on a small nonempty batch. Verify finite loss, A/B gradients and parameter changes. Save, reload and compare fixed inputs. A printed trainable percentage establishes only one of these facts.
+> Then run two updates on a small nonempty batch to confirm finite loss, healthy $A/B$ gradients, and actual weight movement, followed by saving, reloading, and checking fixed inputs.
 
 ## Reloading and merging
 
-The saved directory contains adapter weights and configuration. To deploy, reload the same base revision and tokenizer. Below, `base` refers to that fresh copy.
+The saved folder holds only the adapter weights and configuration. To deploy or evaluate, load the exact same base revision and tokenizer, then attach the adapter (`base` below refers to that freshly loaded model):
 
 ```python
 from peft import PeftModel
@@ -683,113 +676,113 @@ agent = PeftModel.from_pretrained(
 ).eval()
 ```
 
-Separate adapters work well when one base serves several tasks. For a single task, switch off dropout and apply the distributive law.
+Keeping adapters separate works well when one base model serves multiple tasks. When serving a single task with dropout turned off, matrix distributivity collapses both paths into one:
 
 $$
 W_0 x+sBAx=(W_0+sBA)x
 $$
 
-Merging computes the matrix in parentheses once and saves it. The final assertion in the small experiment checks that the two routes agree within floating-point tolerance.
+Merging precomputes $W_0+sBA$ once and saves the resulting dense weights, eliminating extra adapter overhead at inference.
 
-Precision matters in deployment. A tiny change added to a BF16 weight can round away. QLoRA introduces another difference because the dequantized base approximates the original full-precision weights.
+In production, however, precision nuances matter. Adding small updates into a BF16 weight can lose tiny changes to rounding, and in QLoRA the dequantized base used during training ($\widehat W_0$) is not identical to the original higher-precision base ($W_0$).
 
-I keep the **unmerged** result as a reference, fix the inputs and compare logits and actual tool calls after merging. If deployment requires another quantization pass, I repeat the comparison on that version.
+Because of that, I always keep an **attached (unmerged)** reference run, compare logits and actual tool calls on fixed inputs after merging, and repeat the check if the merged weights are quantized again for serving.
 
 ![The attached path uses a dequantized base. The merged path adds the same update to the original base. The third path quantizes the result again.](/images/notes/lora/en/merge-precision.svg)
 
-*Fig. 10 The first comparison changes the base. The second adds a quantization step. One change at a time makes the discrepancy easier to locate.*
+*Fig. 10 The first comparison swaps the base matrix; the second adds requantization. Changing one step at a time keeps discrepancies easy to isolate.*
 
-Subtract the two easy-to-confuse outputs. With identical branches and ignoring arithmetic rounding for a moment,
+Assuming identical branches and ignoring rounding for a moment, the gap between the first two rows reduces to:
 
 $$
 y_{\rm merged}-y_{\rm attached}
 =(W_0-\widehat W_0)x
 $$
 
-The answers can differ even if the merge code is perfect. Use the same base to test distributivity. Use the exact production weights to test deployment.
+Outputs can shift even when the merge code itself has zero bugs. Use the exact same base tensor to verify distributivity, and use the exact production weights to sign off on deployment.
 
 > **Interview 19** The merged result differs by only a thousandth. How would you show users cannot tell?
 >
-> Check the margin between the two leading candidates. A gap of a ten-thousandth can make a thousandth enough to flip the action. Compare score errors and top-choice flips on matched prefixes, then replay full orders and locate the first divergence.
+> A small absolute logit difference is not automatically harmless: if the top two actions are only $10^{-4}$ apart, a $10^{-3}$ shift flips the decision. Start by measuring logit error and top-choice flip rate on fixed prefixes, then replay full trajectories to locate the earliest divergence.
 >
-> Look closely at exact budget equality, tied prices and pairs that both exceed budget. Measure prefill, token-by-token decode and peak memory on the target device too.
+> Pay special attention to edge cases—prices sitting right on the budget boundary, tied candidates, and pairs where both items exceed budget—and benchmark prefill, token decode speed, and peak VRAM on the target hardware as well.
 >
 > [Adapted from interview reports · Mistral AI](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L798)
 
 > **Interview 20** Do ten stores with ten adapters require ten copies of the base model?
 >
-> A compatible model version, vocabulary and serving framework can let requests share the frozen weights and select adapters at runtime. Independent branches carry routing and compute costs. Merging removes the linear branch for a fixed task, but distinct merged versions need separate weights or a switching mechanism.
+> No—provided they share the same base revision, vocabulary, and a serving engine with multi-LoRA support, requests can share one frozen base and route to the right adapter dynamically at a modest routing and compute cost. Merging removes the extra linear branch for a single task, but distinct merged models require separate weight storage or switching infrastructure.
 >
-> Two adapters can also produce different keys and values. When reusing cached prefixes, isolate them by every adapter identity that can affect those results.
+> One subtle catch: different adapters produce different keys and values, so any prefix KV cache reuse must isolate entries by every adapter ID that affects those layers.
 
-### What if nothing seems to have changed?
+### When training appears to do nothing
 
-1. **Modules.** Did a target name accidentally match the vision branch?
-2. **Targets.** Decode the supervised tokens. Is the final switch or stop still there?
-3. **Gradients.** Inspect both matrices after backward and before clearing gradients, on both sides of an optimizer step.
-4. **Weights.** Are the branch parameters registered with the optimizer? Compare a fixed slice before and after an update.
-5. **Loading.** Toggle the adapter on a fixed input and compare raw scores. Scores can move while the top choice stays the same.
-6. **Tiny subset.** Try fitting twenty or thirty clean trajectories, then return to held-out tasks to measure generalization.
+If a freshly trained adapter behaves identically to the base model, I walk through six checks in order:
 
-Loss can fall while old skills fade. I can remove the adapter to recover the frozen base, but production uses both paths. I mix in ordinary examples and retest old skills alongside new ones.
+1. **Module names**: confirm target linear layers actually matched and did not accidentally hit a vision module or match zero layers.
+2. **Label masks**: decode the supervised tokens of one real example to verify the switch or walk-away action was not masked to `-100`.
+3. **Gradients**: inspect both $A$ and $B$ after `backward()` and before `zero_grad()`, across at least one `opt.step()`.
+4. **Optimizer registration**: verify adapter parameters are inside the optimizer and diff a fixed slice before and after stepping.
+5. **Reloading**: toggle the adapter on and off on a fixed input and inspect raw logits—scores can shift even before the top token flips.
+6. **Tiny overfit check**: verify the pipeline can cleanly fit 20–30 clean trajectories before testing held-out generalization.
 
-### Where else could this parameter budget go?
+Watch out for the quieter failure mode too: falling training loss paired with eroding performance on general tasks. Even though detaching LoRA recovers the frozen base, production serves the sum of both paths, so mix in replay tasks and evaluate old and new skills together.
 
-**Parameter-efficient fine-tuning** (PEFT) covers methods that adapt a model with relatively few trainable parameters. For each row in the picture, ask where the new numbers live after training.
+### Where else can a small parameter budget live?
+
+**Parameter-efficient fine-tuning (PEFT)** covers a wider family of lightweight adaptation methods. The cleanest way to read the diagram below is to ask where the newly learned parameters live once training finishes.
 
 ![Four paths place trainable vectors at the input, in layer KV prefixes, in a nonlinear adapter or in a linear parallel branch.](/images/notes/lora/en/adapter-locations.svg)
 
-*Fig. 11 Follow the red parts. Their location determines what remains to be done during inference.*
+*Fig. 11 Red marks where new parameters attach, which directly determines what extra work remains at inference time.*
 
-[Prompt tuning](https://arxiv.org/abs/2104.08691) places a row of trainable vectors before the input. They live in the embedding space but may have no natural translation into a human-readable prompt.
-
-[Prefix tuning](https://arxiv.org/abs/2101.00190) supplies learnable prefixes to attention layers, often as keys and values. [P-Tuning v2](https://arxiv.org/abs/2110.07602) also brings continuous prompts into deeper layers. In an implementation, ask which layers receive those vectors and how they are generated.
-
-[A serial adapter](https://arxiv.org/abs/1902.00751) adds a small module along the hidden-state path. A common design projects down, applies a nonlinearity, projects up and adds the input. That nonlinearity usually rules out the simple linear merge we used for LoRA.
+- **[Prompt tuning](https://arxiv.org/abs/2104.08691)** prepends a short sequence of trainable embeddings to the input—vectors in embedding space that need not correspond to any readable text prompt.
+- **[Prefix tuning](https://arxiv.org/abs/2101.00190)** injects learnable key-value prefixes into attention layers, and **[P-Tuning v2](https://arxiv.org/abs/2110.07602)** similarly extends continuous prompts across deeper layers; when reading an implementation, check which layers receive them and how they are parameterized.
+- **[Serial adapters](https://arxiv.org/abs/1902.00751)** insert a small bottleneck block (down-project, nonlinearity, up-project, residual add) directly into the hidden-state path. That intermediate nonlinearity prevents the simple linear merge that LoRA enjoys.
 
 > **Interview 21** How can a soft prompt have fewer parameters and still run more slowly?
 >
-> Soft input prompts add positions to process. Layer prefixes take extra KV space. A serial adapter adds operations. A merged linear LoRA branch can run inside the original single projection.
+> Fewer parameters does not automatically mean lower inference latency. Soft input prompts lengthen the processed sequence, layer prefixes consume extra KV cache capacity, and serial adapters add extra sequential kernels—whereas a merged linear LoRA folds cleanly into the original matrix multiply.
 >
-> Parameter count, context length and operator count affect different costs. Measure time to first token, decoding speed and peak memory at the intended concurrency and lengths.
+> Parameter count, context length, and kernel count stress different hardware limits, so always benchmark time to first token, decode throughput, and peak memory at production lengths and concurrency.
 >
 > [Adapted from interview reports · Topic index](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L301)
 
 > **Interview 22** For a recommendation ranking task tomorrow, would you reuse the shopping agent's rank and target layers?
 >
-> Start with the inputs and objective. A fresh ranking head must be trained and saved. If user features fit existing representations well, compare soft prompts and LoRA. For a major distribution change, try broader coverage or full fine-tuning.
+> Not blindly—start from the inputs and head structure. If the ranking task adds a randomly initialized scoring head, that head must be trained and saved properly; if user features align closely with existing representations, compare soft prompts and lightweight LoRA first; if the distribution shift is large, test wider layer coverage or full fine-tuning.
 >
-> Change the evaluation too. Split by time to avoid future leakage. Check ranking quality, cold-start users and online latency. Order success is the wrong metric for that question.
+> Evaluation has to change in lockstep: split strictly by time to prevent future leakage, and track ranking quality, cold-start cohorts, and online latency rather than shopping order accuracy.
 >
 > [Adapted from interview reports · Tencent](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1485)
 
 ## One last shopping question
 
-Prices change daily. Should we train a different adapter each morning?
+Store prices change every day—should you retrain a fresh LoRA adapter every morning?
 
-Use live tools for prices and retrieval-augmented generation (RAG) for reference material. Reusable habits such as selecting a variant when the price is ambiguous or checking an alternative when the first item is too expensive are better candidates for training.
+No. Live tools handle changing prices and RAG handles reference documents; what belongs in model weights are reusable behavioral habits, such as selecting variants when a listing shows a price range or backing out to inspect an alternative when the first item exceeds budget.
 
-Demonstrations, preference pairs and online rewards can drive SFT, DPO and GRPO respectively. LoRA determines which parameters receive the signal.
+Demonstrations, preference pairs, and online rewards drive SFT, DPO, and GRPO respectively, while LoRA simply decides which parameters receive those updates.
 
-Compare the [LoRA paper](https://arxiv.org/abs/2106.09685), the [QLoRA paper](https://arxiv.org/abs/2305.14314) and the [PEFT quantization guide](https://huggingface.co/docs/peft/en/developer_guides/quantization).
+For primary references, compare the [LoRA paper](https://arxiv.org/abs/2106.09685), the [QLoRA paper](https://arxiv.org/abs/2305.14314), and the [PEFT quantization guide](https://huggingface.co/docs/peft/en/developer_guides/quantization).
 
-Back to the cart. [Why can learning to buy make it harder to walk away?](/en/notes/shopping-rl/)
+With parameter and memory budgets clear, we head back to the cart next: [why learning to buy can make walking away harder](/en/notes/shopping-rl/).
 
 ## Ten minutes before an interview
 
 <study-review></study-review>
 
-- **Minutes 1–2**. Explain the constraint through the [lost direction](#ask-02). Give a counterexample to [averaging factors](#ask-03).
-- **Minutes 3–4**. Draw [GQA](#ask-04), count [fused projection parameters](#ask-05) and derive the two [outer products](#ask-06).
-- **Minutes 5–7**. Connect [coverage](#ask-08), [rank and scaling](#ask-10) and [backward through frozen layers](#ask-13). Design a one-variable comparison.
-- **Minutes 8–10**. Work out [double quantization](#ask-15). Defend [the project choice](#ask-17), [merge checks](#ask-19) and the cost of [soft prompts](#ask-21).
+- **Minutes 1–2.** Explain low-rank constraints via the [vanishing direction](#ask-02), and keep the counterexample to [naive factor averaging](#ask-03) ready.
+- **Minutes 3–4.** Sketch [GQA](#ask-04), compute [fused projection counts](#ask-05), and derive both [outer-product gradients](#ask-06).
+- **Minutes 5–7.** Connect [layer coverage](#ask-08), [rank and scaling](#ask-10), and [why frozen layers still backpropagate](#ask-13), alongside one single-variable experiment.
+- **Minutes 8–10.** Compute [double quantization savings](#ask-15), defend [the project's LoRA choice](#ask-17) and [merge verification](#ask-19), and contrast inference costs against [soft prompts](#ask-21).
 
 ### Explain it aloud
 
-**30 seconds.** Without using the words “dimensionality reduction,” explain how one signal changes multiple outputs. Check that you applied the rank constraint to the update.
+**30 seconds.** Without saying "dimensionality reduction," explain how one signal steers multiple outputs, and check that you attached the rank constraint to the update rather than the base weights.
 
-**Two minutes.** Start with a $4096\times4096$ matrix and go from shapes to the first gradients. Swap the initialization to random B and zero A. What reverses?
+**Two minutes.** Take a $4096\times4096$ matrix from shape counting all the way to the first backward pass; then flip initialization to random $B$ and zero $A$, and state what reverses.
 
-**Three minutes.** You have one 24 GB card and long orders. Estimate persistent memory for full fine-tuning, LoRA and QLoRA. Name one cost that still grows with length and say how to measure its peak.
+**Three minutes.** Given one 24 GB GPU and long shopping transcripts, estimate static memory for full fine-tuning, LoRA, and QLoRA, name what still scales with sequence length, and explain how you would measure peak VRAM.
 
-**Five minutes.** Reconstruct the 284 paths and 568 tensors from the shopping project. If performance drops after reload, isolate the base, template, attachment, precision and complete trajectories. Finish by separating observed facts from proposed comparisons.
+**Five minutes.** Walk through verifying the 284 module paths and 568 tensors from the shopping project. If success drops after reload, isolate base weights, chat template, attachment, precision, and full trajectories step by step, clearly separating observed project results from proposed future ablations.
