@@ -74,6 +74,17 @@
 .prose :is(ul, ol) {
   padding-left: 1.5em;
 }
+.prose li + li {
+  margin-top: 0.55em;
+}
+.prose li > p {
+  margin: 0.45em 0;
+}
+.prose hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 2.4em 0;
+}
 .prose pre,
 .prose table,
 .prose .katex-display {
@@ -82,7 +93,10 @@
   overflow-x: auto;
 }
 .prose .katex-display {
-  padding: 12px 0;
+  padding: 14px 18px;
+  margin: 1.4em 0;
+  background: color-mix(in srgb, var(--bg-elevated) 42%, transparent);
+  border-radius: var(--radius-sm);
 }
 .prose .katex-display > .katex {
   min-width: max-content;
@@ -136,13 +150,14 @@
 .prose code {
   font: 0.9em/1.75 var(--font-mono);
 }
-.prose :not(pre) > code,
-.prose pre {
-  background: var(--bg-elevated) !important;
-  padding: 0.2em 0.4em;
+.prose :not(pre) > code {
+  background: color-mix(in srgb, var(--bg-elevated) 75%, transparent) !important;
+  padding: 0.08em 0.34em;
   border-radius: var(--radius-sm);
 }
 .prose pre {
+  background: var(--bg-elevated) !important;
+  border-radius: var(--radius-sm);
   padding: 20px;
 }
 [data-theme='dark'] .astro-code,
@@ -151,7 +166,10 @@
 }
 
 .reading article .prose {
-  font: 400 clamp(17.5px, 1.48vw, 19px)/1.98 var(--font-serif);
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(17.5px, 1.48vw, 19px);
+  line-height: 1.98;
   hanging-punctuation: first allow-end;
 }
 .reading:not(.notes) article .prose {
@@ -185,10 +203,21 @@
   margin: 1.65em 0 0.55em;
 }
 .reading article .prose strong {
-  font-weight: 500;
+  font-weight: 680;
+  color: var(--fg);
 }
 .reading article .prose blockquote {
-  border-width: 1.5px;
+  border-left: 2.5px solid var(--accent);
+  background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
+  padding: 0.75em 1.15em;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--fg);
+}
+.reading article .prose blockquote > :first-child {
+  margin-top: 0;
+}
+.reading article .prose blockquote > :last-child {
+  margin-bottom: 0;
 }
 .reading article .prose code {
   font: 0.86em/1.6 var(--font-mono);
@@ -360,6 +389,9 @@
 .to-top.show {
   opacity: 1;
   pointer-events: auto;
+}
+.notes > aside {
+  scrollbar-width: thin;
 }
 @media (max-width: 800px) {
   .notes > aside {
