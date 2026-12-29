@@ -1,0 +1,121 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+\definecolor{sand}{HTML}{D6CEBE}
+\definecolor{taupe}{HTML}{A99F91}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  arrow/.style={->, line width=0.85pt, draw=ink!78, rounded corners=3pt},
+  clayarrow/.style={->, line width=0.95pt, draw=clay, rounded corners=3pt},
+  pbox/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card, line width=0.8pt, align=center, text=ink, minimum width=5.9cm, minimum height=1.25cm, inner xsep=6pt},
+  cbox/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.9pt, align=center, text=ink, minimum width=5.9cm, minimum height=1.25cm, inner xsep=6pt},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.8);
+
+% Panel headers
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.26) {购物 Agent 后训练两阶段链路};
+\node[anchor=west, font=\bfseries\normalsize, text=clay] at (7.68, 7.26) {不同规模下的静态显存对比（不含激活值）};
+
+% Vertical divider
+\draw[rule, dashed, line width=0.7pt] (7.22, 0.45) -- (7.22, 7.38);
+
+% ===================== LEFT PANEL: SHOPPING AGENT PIPELINE =====================
+\node[pbox] (p0) at (3.62, 5.85) {%
+  {\bfseries 预训练底座 Qwen3.5-2B}\\[2pt]
+  {\scriptsize 会聊天，但不会按协议调用购物工具}\\[-1pt]
+  {\scriptsize\color{muted} ShopSimulator Baseline 严格成功率：0.0\%}
+};
+
+\node[cbox] (p1) at (3.62, 3.85) {%
+  {\bfseries\color{clay} 阶段一：SFT（看示范学套路）}\\[2pt]
+  {\scriptsize 用 1000 条教师轨迹监督 Action-only 动作}\\[-1pt]
+  {\scriptsize\color{clay} 学会搜索、核价与终止（历史基准 60.5\%）}
+};
+
+\node[cbox, fill=claysoft] (p2) at (3.62, 1.85) {%
+  {\bfseries\color{clay} 阶段二：在线 GRPO（环境试错强化）}\\[2pt]
+  {\scriptsize SFT 合并为新底座，再挂 LoRA 在线采样}\\[-1pt]
+  {\scriptsize\color{muted} 围绕预算约束强化「买 / 换 / 弃」长程决策}
+};
+
+\draw[arrow] (p0.south) -- (p1.north);
+\draw[clayarrow] (p1.south) -- (p2.north);
+
+\node[text=muted, font=\scriptsize, align=center, text width=6.1cm] at (3.62, 0.68)
+  {先用 SFT 建立合法动作分布，再用 RL 按环境奖励纠偏};
+
+% ===================== RIGHT PANEL: MEMORY BARS =====================
+% Axis: 0..160 GB -> 6.6 cm (1 GB = 0.04125 cm), origin x = 9.85
+\def\xzero{9.85}
+\def\gbscale{0.04125}
+
+\foreach \gb in {0, 40, 80, 120, 160} {
+  \pgfmathsetmacro{\xpos}{\xzero + \gb * \gbscale}
+  \draw[rule!75, line width=0.45pt] (\xpos, 2.58) -- (\xpos, 6.56);
+  \node[text=muted, font=\scriptsize] at (\xpos, 2.34) {\gb};
+}
+% 96 GB single RTX 6000 reference line
+\pgfmathsetmacro{\xrtx}{\xzero + 96 * \gbscale}
+\draw[clay!75, dashed, line width=0.8pt] (\xrtx, 2.58) -- (\xrtx, 6.62);
+\node[anchor=south, text=clay, font=\scriptsize\bfseries] at (\xrtx, 6.60) {单卡 96 GB 上限};
+
+\node[anchor=east, text=muted, font=\scriptsize] at (16.65, 2.02) {单位：GB（混合精度 AdamW 静态估算）};
+
+% Row 1: 2B Full FT (32 GB)
+\def\ya{5.78}
+\node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \ya+0.26) {2B 全参微调};
+\filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \ya) rectangle ({\xzero + 4*\gbscale}, \ya+0.52);
+\filldraw[fill=clay!80, draw=clay, line width=0.45pt] ({\xzero + 4*\gbscale}, \ya) rectangle ({\xzero + 32*\gbscale}, \ya+0.52);
+\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
+  at ({\xzero + 32*\gbscale + 0.14}, \ya+0.26) {约 32 GB{\color{muted}（权重 4 + 梯度/主权重/动量 28）}};
+
+% Row 2: 2B LoRA (~4.2 GB)
+\def\yb{4.86}
+\node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \yb+0.26) {2B LoRA};
+\filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yb) rectangle ({\xzero + 4*\gbscale}, \yb+0.52);
+\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 4*\gbscale}, \yb) rectangle ({\xzero + 4*\gbscale + 0.05}, \yb+0.52);
+\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
+  at ({\xzero + 4*\gbscale + 0.18}, \yb+0.26) {约 4.2 GB{\color{clay}（冻结底座 4 + 轻量适配器）}};
+
+% Row 3: 9B Full FT (144 GB)
+\def\yc{3.82}
+\node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \yc+0.26) {9B 全参微调};
+\filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yc) rectangle ({\xzero + 18*\gbscale}, \yc+0.52);
+\filldraw[fill=clay!85, draw=clay, line width=0.45pt] ({\xzero + 18*\gbscale}, \yc) rectangle ({\xzero + 144*\gbscale}, \yc+0.52);
+\node[text=paper, font=\scriptsize\bfseries] at ({\xzero + 81*\gbscale}, \yc+0.26) {梯度 + 主权重 + 动量 126 GB};
+\node[anchor=west, text=clay, font=\scriptsize\bfseries] at ({\xzero + 144*\gbscale + 0.10}, \yc+0.26) {144};
+
+% Row 4: 9B LoRA (~18.3 GB)
+\def\yd{2.90}
+\node[anchor=east, text=ink, font=\scriptsize\bfseries] at (9.70, \yd+0.26) {9B LoRA};
+\filldraw[fill=card, draw=ink!45, line width=0.45pt] (\xzero, \yd) rectangle ({\xzero + 18*\gbscale}, \yd+0.52);
+\filldraw[fill=clay, draw=clay, line width=0.45pt] ({\xzero + 18*\gbscale}, \yd) rectangle ({\xzero + 18*\gbscale + 0.06}, \yd+0.52);
+\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=2.5pt, inner ysep=2.5pt]
+  at ({\xzero + 18*\gbscale + 0.18}, \yd+0.26) {约 18.3 GB{\color{clay}（单卡可轻松留足长序列空间）}};
+
+% Bottom callout box on right panel
+\draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (7.68, 0.42) rectangle (16.68, 1.62);
+\node[anchor=center, text=ink, font=\scriptsize, align=left, text width=8.45cm] at (12.18, 1.02)
+  {\textbf{为什么 2B 也常优先选 LoRA？}购物 Agent 一条 6–10 步轨迹常达 8,000–12,000 token，中间激活显存极大。项目实测中，哪怕 2B 用 LoRA SFT，单张 RTX 6000（96 GB）峰值显存也已冲到 \textbf{89 GiB}；若改全参微调，静态状态立刻多吃近 28 GB，扩到 9B 更是单卡装不下。};
+
+\end{tikzpicture}
+\end{document}

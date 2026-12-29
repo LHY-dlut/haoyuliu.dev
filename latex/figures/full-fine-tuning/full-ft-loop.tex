@@ -1,0 +1,101 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec,xeCJK}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  arrow/.style={->, line width=0.85pt, draw=ink!80, rounded corners=3pt},
+  clayarrow/.style={->, line width=0.95pt, draw=clay, rounded corners=3pt},
+  masktok/.style={rectangle, rounded corners=2.5pt, draw=muted!70, fill=card, line width=0.7pt, align=center, text=muted, minimum height=0.88cm, inner xsep=5pt},
+  losstok/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.9pt, align=center, text=ink, minimum height=0.88cm, inner xsep=5pt},
+  stage/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card!75, line width=0.8pt, align=center, text=ink, minimum width=3.45cm, minimum height=1.55cm, inner xsep=5pt},
+  claystage/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.9pt, align=center, text=ink, minimum width=3.45cm, minimum height=1.55cm, inner xsep=5pt},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.6);
+
+% Title
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.05) {全参数微调的单步闭环（以多步购物 Agent 轨迹为例）};
+
+% ===================== TOP STRIP: ACTION-ONLY MASKING =====================
+\draw[rule, fill=card!30, rounded corners=4pt, line width=0.6pt] (0.52, 4.55) rectangle (16.68, 6.58);
+\node[anchor=north west, text=muted, font=\scriptsize\bfseries] at (0.72, 6.46) {一条训练样本里的四类片段（Action-only SFT 掩码示意）};
+
+\node[masktok, minimum width=3.55cm] (t1) at (2.55, 5.45)
+  {{\scriptsize\color{ink}用户需求}\\[-1pt]{\scriptsize 预算 15.5 元买烘焙模具}};
+\node[losstok, minimum width=3.55cm] (t2) at (6.52, 5.45)
+  {{\scriptsize\bfseries\color{clay}模型动作 1}\\[-1pt]{\scriptsize\texttt{search\_products(...)}}};
+\node[masktok, minimum width=3.75cm] (t3) at (10.58, 5.45)
+  {{\scriptsize\color{ink}环境返回页面 JSON}\\[-1pt]{\scriptsize 款 A 19 元 / 款 B 12 元}};
+\node[losstok, minimum width=3.55cm] (t4) at (14.62, 5.45)
+  {{\scriptsize\bfseries\color{clay}模型动作 2}\\[-1pt]{\scriptsize 选 12 元款 B 并下单}};
+
+\draw[arrow] (t1.east) -- (t2.west);
+\draw[arrow] (t2.east) -- (t3.west);
+\draw[arrow] (t3.east) -- (t4.west);
+
+\node[text=muted, font=\scriptsize] at (2.55, 4.78) {\texttt{labels = -100}（不计 Loss）};
+\node[text=clay,  font=\scriptsize\bfseries] at (6.52, 4.78) {计入交叉熵 Loss};
+\node[text=muted, font=\scriptsize] at (10.58, 4.78) {\texttt{labels = -100}（不计 Loss）};
+\node[text=clay,  font=\scriptsize\bfseries] at (14.62, 4.78) {计入交叉熵 Loss};
+
+% Downward connector from top strip to stage 1
+\draw[arrow] (2.42, 4.55) -- (2.42, 3.68);
+
+% ===================== BOTTOM LOOP: 4 TRAINING STAGES =====================
+\node[stage] (s1) at (2.42, 2.88) {%
+  {\bfseries 1. 前向预测}\\[3pt]
+  {\scriptsize 全部权重 $W$ 参与计算}\\[-1pt]
+  {\scriptsize 逐 token 预测下一步输出}
+};
+
+\node[claystage] (s2) at (6.54, 2.88) {%
+  {\bfseries\color{clay} 2. 计算误差 Loss}\\[3pt]
+  {\scriptsize 只在「模型动作」位置}\\[-1pt]
+  {\scriptsize 与教师轨迹算交叉熵}
+};
+
+\node[claystage] (s3) at (10.66, 2.88) {%
+  {\bfseries\color{clay} 3. 反向传播}\\[3pt]
+  {\scriptsize 算出\textbf{全部参数}的梯度 $\nabla_W$}\\[-1pt]
+  {\scriptsize 规模与整个模型相等}
+};
+
+\node[stage] (s4) at (14.78, 2.88) {%
+  {\bfseries 4. 优化器更新}\\[3pt]
+  {\scriptsize AdamW 维护主权重与动量}\\[-1pt]
+  {\scriptsize 同步改写全部权重 $W$}
+};
+
+\draw[arrow] (s1.east) -- (s2.west);
+\draw[clayarrow] (s2.east) -- (s3.west);
+\draw[clayarrow] (s3.east) -- (s4.west);
+
+% Loop-back arrow below stages
+\draw[clayarrow] (s4.south) -- (14.78, 1.38) -- (2.42, 1.38) -- (s1.south);
+\node[fill=paper, inner xsep=8pt, inner ysep=2pt, text=clay, font=\scriptsize\bfseries] at (8.60, 1.38)
+  {不断重复成百上千步：所有矩阵一齐漂移为新权重 $W = W_0 + \Delta W$};
+
+% Bottom summary note
+\node[text=muted, font=\scriptsize] at (8.60, 0.56)
+  {全参数微调的「全」在于第 3、4 步不冻结任何层：每个参数都要算梯度、存动量并被改写，因此显存与多任务存储成本最高。};
+
+\end{tikzpicture}
+\end{document}

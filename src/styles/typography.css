@@ -35,7 +35,11 @@
   white-space: pre;
 }
 .prose .katex {
-  font-size: 1.12em;
+  font-size: 1em;
+  overflow-wrap: normal;
+}
+.prose .katex-display > .katex {
+  font-size: 1.1em;
 }
 .prose :is(p, pre, blockquote, table, ul, ol) {
   margin: 1.35em 0;
@@ -162,10 +166,10 @@
   line-height: 1.78;
 }
 .reading article .prose:lang(en) .katex {
-  font-size: 1.02em;
+  font-size: 1em;
 }
 .reading article .prose:lang(en) .katex-display .katex {
-  font-size: 1.12em;
+  font-size: 1.1em;
 }
 .reading article .prose h2 {
   font-size: 1.4em;

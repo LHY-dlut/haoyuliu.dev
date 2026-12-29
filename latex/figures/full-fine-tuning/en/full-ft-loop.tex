@@ -1,0 +1,97 @@
+\documentclass[tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontspec}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\setmainfont{EB Garamond}
+\setmonofont[Scale=0.84]{Latin Modern Mono}
+
+\definecolor{paper}{HTML}{F7F5F0}
+\definecolor{card}{HTML}{EEEAE0}
+\definecolor{ink}{HTML}{1C1B19}
+\definecolor{muted}{HTML}{6C655C}
+\definecolor{rule}{HTML}{CFC7BA}
+\definecolor{clay}{HTML}{9D3C27}
+\definecolor{claysoft}{HTML}{F1DBCE}
+\definecolor{claypale}{HTML}{F8EDE6}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=Stealth,
+  arrow/.style={->, line width=0.85pt, draw=ink!80, rounded corners=3pt},
+  clayarrow/.style={->, line width=0.95pt, draw=clay, rounded corners=3pt},
+  masktok/.style={rectangle, rounded corners=2.5pt, draw=muted!70, fill=card, line width=0.7pt, align=center, text=muted, minimum height=0.88cm, inner xsep=5pt},
+  losstok/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.9pt, align=center, text=ink, minimum height=0.88cm, inner xsep=5pt},
+  stage/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card!75, line width=0.8pt, align=center, text=ink, minimum width=3.55cm, minimum height=1.55cm, inner xsep=5pt},
+  claystage/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.9pt, align=center, text=ink, minimum width=3.55cm, minimum height=1.55cm, inner xsep=5pt},
+]
+
+% Background plate
+\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.5, 7.6);
+
+% Title
+\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.05) {One Step of Full Fine-Tuning (Multi-Step Shopping Agent Trajectory)};
+
+% ===================== TOP STRIP: ACTION-ONLY MASKING =====================
+\draw[rule, fill=card!30, rounded corners=4pt, line width=0.6pt] (0.52, 4.55) rectangle (16.98, 6.58);
+\node[anchor=north west, text=muted, font=\scriptsize\bfseries] at (0.72, 6.46) {Token segments inside one training trajectory (Action-only SFT masking)};
+
+\node[masktok, minimum width=3.60cm] (t1) at (2.58, 5.45)
+  {{\scriptsize\color{ink}User request}\\[-1pt]{\scriptsize Baking mold, budget \yen 15.5}};
+\node[losstok, minimum width=3.60cm] (t2) at (6.62, 5.45)
+  {{\scriptsize\bfseries\color{clay}Agent action 1}\\[-1pt]{\scriptsize\texttt{search\_products(...)}}};
+\node[masktok, minimum width=3.85cm] (t3) at (10.76, 5.45)
+  {{\scriptsize\color{ink}ShopSimulator JSON}\\[-1pt]{\scriptsize Option A \yen 19 / Option B \yen 12}};
+\node[losstok, minimum width=3.60cm] (t4) at (14.88, 5.45)
+  {{\scriptsize\bfseries\color{clay}Agent action 2}\\[-1pt]{\scriptsize Select \yen 12 Option B \& buy}};
+
+\draw[arrow] (t1.east) -- (t2.west);
+\draw[arrow] (t2.east) -- (t3.west);
+\draw[arrow] (t3.east) -- (t4.west);
+
+\node[text=muted, font=\scriptsize] at (2.58, 4.78) {\texttt{labels = -100} (masked)};
+\node[text=clay,  font=\scriptsize\bfseries] at (6.62, 4.78) {Cross-entropy loss};
+\node[text=muted, font=\scriptsize] at (10.76, 4.78) {\texttt{labels = -100} (masked)};
+\node[text=clay,  font=\scriptsize\bfseries] at (14.88, 4.78) {Cross-entropy loss};
+
+\draw[arrow] (2.48, 4.55) -- (2.48, 3.68);
+
+% ===================== BOTTOM LOOP: 4 TRAINING STAGES =====================
+\node[stage] (s1) at (2.48, 2.88) {%
+  {\bfseries 1. Forward pass}\\[3pt]
+  {\scriptsize All weights $W$ run}\\[-1pt]
+  {\scriptsize Predict next token at each step}
+};
+
+\node[claystage] (s2) at (6.66, 2.88) {%
+  {\bfseries\color{clay} 2. Compute loss}\\[3pt]
+  {\scriptsize Compare predicted probs}\\[-1pt]
+  {\scriptsize on agent actions only}
+};
+
+\node[claystage] (s3) at (10.84, 2.88) {%
+  {\bfseries\color{clay} 3. Backpropagation}\\[3pt]
+  {\scriptsize Compute $\nabla_W$ for \textbf{every} weight}\\[-1pt]
+  {\scriptsize Same size as whole model}
+};
+
+\node[stage] (s4) at (15.02, 2.88) {%
+  {\bfseries 4. Optimizer step}\\[3pt]
+  {\scriptsize AdamW tracks moments \& FP32}\\[-1pt]
+  {\scriptsize Overwrites every weight $W$}
+};
+
+\draw[arrow] (s1.east) -- (s2.west);
+\draw[clayarrow] (s2.east) -- (s3.west);
+\draw[clayarrow] (s3.east) -- (s4.west);
+
+\draw[clayarrow] (s4.south) -- (15.02, 1.38) -- (2.48, 1.38) -- (s1.south);
+\node[fill=paper, inner xsep=8pt, inner ysep=2pt, text=clay, font=\scriptsize\bfseries] at (8.75, 1.38)
+  {Repeat for hundreds of steps: every matrix shifts to $W = W_0 + \Delta W$};
+
+\node[text=muted, font=\scriptsize] at (8.75, 0.56)
+  {Full fine-tuning leaves zero layers frozen: every parameter needs gradients and optimizer states, making VRAM and per-task storage steep.};
+
+\end{tikzpicture}
+\end{document}
