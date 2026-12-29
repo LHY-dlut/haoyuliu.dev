@@ -1,0 +1,23 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.45}{\bi{后训练全景：以 Qwen3 四阶段为例}{The post-training pipeline in Qwen3}}{\bi{从续写到推理与交互}{From text to agent}}
+\node[box,minimum width=3.35cm,minimum height=2.25cm] (base) at (2.25,4.90) {\textbf{\bi{预训练底座}{Pretrained base}}\\[4pt]\footnotesize\bi{36T 词元续写训练\\具备语言与知识能力}{36T tokens next-token\\language \& knowledge}};
+
+\node[box,minimum width=4.45cm,minimum height=1.25cm] (s1) at (6.95,5.98) {\textbf{\bi{阶段 1：长 CoT 冷启动}{Stage 1: Long-CoT SFT}}\\[2pt]\footnotesize\bi{精选推理示范，建立格式与停顿}{Curated traces set format \& stops}};
+\node[redbox,minimum width=4.75cm,minimum height=1.25cm] (s2) at (12.90,5.98) {\textbf{\bi{阶段 2：推理 RL（GRPO）}{Stage 2: Reasoning RL (GRPO)}}\\[2pt]\footnotesize\bi{数学与代码可验证奖励（RLVR）}{Verifiable math \& code checks}};
+
+\node[box,minimum width=4.45cm,minimum height=1.25cm] (s3) at (6.95,3.82) {\textbf{\bi{阶段 3：思考模式融合}{Stage 3: Mode Fusion SFT}}\\[2pt]\footnotesize\bi{混合 \texttt{/think} 与 \texttt{/no\_think} 示范}{Mix \texttt{/think} \& \texttt{/no\_think} data}};
+\node[redbox,minimum width=4.75cm,minimum height=1.25cm] (s4) at (12.90,3.82) {\textbf{\bi{阶段 4：通用 RL 与智能体}{Stage 4: General RL \& Agents}}\\[2pt]\footnotesize\bi{人类偏好、规则校验与工具调用}{Preferences, rules \& tool loops}};
+
+\draw[pathline,rounded corners=4pt] (base.east) -- (4.30,4.90) |- (s1.west);
+\draw[hot] (s1.east) -- (s2.west);
+\draw[pathline,rounded corners=4pt] (s2.south) -- (12.90,4.90) -- (6.95,4.90) -- (s3.north);
+\draw[hot] (s3.east) -- (s4.west);
+
+\draw[hline] (.52,2.45) -- (15.48,2.45);
+\node[lt,strong] at (.55,1.82) {\bi{两条区分主轴}{Two core axes}};
+\node[rt,hint] at (15.44,1.82) {\bi{谁生成（示范 / 策略采样）\quad$\times$\quad 谁评判（人工 / 偏好模型 / 程序）}{Who generates (teacher / policy) \quad$\times$\quad Who judges (human / RM / verifier)}};
+
+\footline{\bi{灰色框以监督模仿为主，红色框以强化学习探索为主；轻量级 Qwen3 另通过强到弱蒸馏继承上述能力。}{Gray: supervised imitation; red: RL exploration. Smaller Qwen3 models inherit these skills via distillation.}}
+\end{studyfig}
+\end{document}

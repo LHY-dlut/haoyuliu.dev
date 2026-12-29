@@ -1,0 +1,31 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.35}{\bi{偏好学习与可验证奖励的核心差异}{Preference learning vs. verifiable rewards}}{\bi{信号来源决定优化上限}{Signal sets the ceiling}}
+\node[strong] at (4.50,6.80) {\bi{谁生成回答}{Who generates}};
+\node[strong] at (8.70,6.80) {\bi{谁判断好坏}{Who judges}};
+\node[strong] at (13.20,6.80) {\bi{更新方式与主要局限}{Update \& trade-off}};
+
+\node[lt,strong,align=left] at (.54,5.55) {RLHF\\[-2pt]\footnotesize\color{muted}(PPO)};
+\node[box,minimum width=3.40cm,minimum height=1.08cm] (g1) at (4.50,5.55) {\bi{当前策略在线采样\\生成多条候选回答}{Online policy rollouts\\generate candidates}};
+\node[box,minimum width=3.65cm,minimum height=1.08cm] (j1) at (8.70,5.55) {\bi{人类或 AI 比较排序\\训练奖励模型 RM 打分}{Human/AI rankings train\\a scalar reward model}};
+\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u1) at (13.20,5.55) {\bi{PPO 裁剪 + KL 约束\\需 Critic，易出现奖励投机}{PPO clip + KL penalty\\needs critic; reward hacking}};
+\draw[pathline] (g1)--(j1);
+\draw[hot] (j1)--(u1);
+
+\node[lt,strong] at (.54,4.00) {DPO};
+\node[box,minimum width=3.40cm,minimum height=1.08cm] (g2) at (4.50,4.00) {\bi{离线收集偏好对\\$(y_w, y_l)$ 固定样本}{Offline preference pairs\\$(y_w, y_l)$}};
+\node[box,minimum width=3.65cm,minimum height=1.08cm] (j2) at (8.70,4.00) {\bi{直接标注胜者与败者\\免训独立奖励模型}{Direct winner/loser label\\no separate RM}};
+\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u2) at (13.20,4.00) {\bi{相对参考模型拉大分差\\流程简洁，但受限于离线数据}{Push margin vs. reference\\simple, bounded by data}};
+\draw[pathline] (g2)--(j2);
+\draw[hot] (j2)--(u2);
+
+\node[lt,strong,align=left] at (.54,2.45) {RLVR\\[-2pt]\footnotesize\color{muted}(GRPO)};
+\node[box,minimum width=3.40cm,minimum height=1.08cm] (g3) at (4.50,2.45) {\bi{同题采样一组轨迹\\比较内部相对高低}{Group rollouts on one\\prompt per step}};
+\node[box,minimum width=3.65cm,minimum height=1.08cm] (j3) at (8.70,2.45) {\bi{程序自动核对结果\\数学答案或代码单测}{Programmatic verifier\\math check or unit tests}};
+\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u3) at (13.20,2.45) {\bi{减组均值免 Critic\\全对或全错时无信号}{Group mean drops critic\\flat groups give zero signal}};
+\draw[pathline] (g3)--(j3);
+\draw[hot] (j3)--(u3);
+
+\footline{\bi{宪法式 AI / RLAIF 用原则指导 AI 替代部分人工排序，但仍继承偏好裁判可能偏爱表面文风的盲点。}{Constitutional AI / RLAIF scales preference labels with AI judges, yet still inherits blind spots toward surface polish.}}
+\end{studyfig}
+\end{document}

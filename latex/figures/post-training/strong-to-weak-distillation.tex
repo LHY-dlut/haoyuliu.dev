@@ -1,0 +1,20 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{7.55}{\bi{强到弱蒸馏：把大模型的解法空间迁给小模型}{Strong-to-weak distillation in Qwen3}}{\bi{离线扩边界，在线稳分布}{Expand then align}}
+\node[redbox,minimum width=3.12cm,minimum height=2.45cm] (teacher) at (2.12,4.15) {\textbf{\bi{旗舰教师模型}{Flagship teacher}}\\[4pt]\footnotesize\bi{Qwen3-235B / 32B\\已完成四阶段后训练\\兼具思考与快答模式}{Qwen3-235B / 32B\\four-stage post-trained\\think \& fast modes}};
+
+\node[box,minimum width=6.15cm,minimum height=1.28cm] (off) at (8.00,5.25) {\textbf{\bi{1. 离线蒸馏（Off-policy / 拒绝采样）}{1. Off-policy distillation (rejection sampling)}}\\[2pt]\footnotesize\bi{教师筛出 \texttt{/think} 与 \texttt{/no\_think} 优质轨迹\\学生做 SFT，直接引入原本搜不到的解法}{Filter teacher \texttt{/think} \& \texttt{/no\_think} traces;\\student SFT imports solutions beyond its reach}};
+
+\node[redbox,minimum width=6.15cm,minimum height=1.28cm] (on) at (8.00,3.05) {\textbf{\bi{2. 在线蒸馏（On-policy Logit 对齐）}{2. On-policy logit distillation}}\\[2pt]\footnotesize\bi{学生自行生成轨迹，教师实时给出概率分布\\最小化 KL 散度，减少暴露偏差与复读退化}{Student rolls out its own traces; match teacher\\logits via KL to curb drift and repetition}};
+
+\node[box,minimum width=3.12cm,minimum height=2.45cm] (student) at (13.88,4.15) {\textbf{\bi{轻量学生模型}{Lightweight student}}\\[4pt]\footnotesize\bi{0.6B–14B 稠密模型\\或 30B-A3B MoE\\低算力继承推理能力}{0.6B–14B dense\\or 30B-A3B MoE\\reasoning at low cost}};
+
+\draw[pathline,rounded corners=4pt] (teacher.east) -- (4.30,4.15) |- (off.west);
+\draw[hot,rounded corners=4pt] (teacher.east) -- (4.30,4.15) |- (on.west);
+\draw[pathline,rounded corners=4pt] (off.east) -| (11.70,4.15) -- (student.west);
+\draw[hot,rounded corners=4pt] (on.east) -| (11.70,4.15) -- (student.west);
+\draw[pathline,dashed] (off.south) -- (on.north) node[midway,right,tinylabel]{\bi{先打底，再在线对齐}{warm start, then align}};
+
+\footline{\bi{强化学习只能强化学生已经探索到的解法；先蒸馏扩充搜索空间、再对齐分布，是小模型提效的关键。}{RL can only reinforce solutions a student already discovers; distillation first expands the space, then aligns rollouts.}}
+\end{studyfig}
+\end{document}

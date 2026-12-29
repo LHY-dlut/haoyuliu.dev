@@ -10,7 +10,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "output" / "pdf"
-NOTES = ("full-fine-tuning", "lora", "shopping-rl")
+NOTES = ("full-fine-tuning", "lora", "shopping-rl", "post-training")
 
 
 def run(*args):
@@ -59,6 +59,7 @@ def make_svg(tex, out):
     if n != 1:
         raise ValueError(f"Unexpected SVG dimensions for {tex}")
     public = ROOT / "public/images/notes" / tex.relative_to(ROOT / "latex/figures").with_suffix(".svg")
+    public.parent.mkdir(exist_ok=True, parents=True)
     public.write_text(svg, encoding="utf-8", newline="\n")
 
 
