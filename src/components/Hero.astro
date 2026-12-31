@@ -1,6 +1,7 @@
 ---
 import type { Lang } from '../config/site';
 import { github } from '../config/site';
+import Icon from './Icon.astro';
 import RandomFigure from './RandomFigure.astro';
 interface Props {
   lang: Lang;
@@ -18,16 +19,30 @@ const zh = lang === 'zh';
     <h1>
       {title}<span aria-hidden="true">{zh ? '。' : '.'}</span>
     </h1>
-    <p class="role">{role}</p>
     <blockquote class="epigraph">
       <p>{quote}</p>
-      <cite>{zh ? `——${quoteSource}` : `— ${quoteSource}`}</cite>
+      <cite>{zh ? `—${quoteSource}` : `— ${quoteSource}`}</cite>
     </blockquote>
     <div class="byline">
-      <a href={'/' + lang + '/about/'}>{zh ? '关于我' : 'About me'}</a>
-      <a href={github} target="_blank" rel="noopener">
-        GitHub <span aria-hidden="true">↗</span>
-      </a>
+      <span class="role">{role}</span>
+      <span class="links">
+        <a
+          href={'/' + lang + '/about/'}
+          aria-label={zh ? '关于我' : 'About me'}
+          title={zh ? '关于我' : 'About me'}
+        >
+          <Icon name="user" />
+        </a>
+        <a
+          href={github}
+          target="_blank"
+          rel="noopener"
+          aria-label="GitHub"
+          title="GitHub"
+        >
+          <Icon name="github" />
+        </a>
+      </span>
     </div>
   </div>
   <RandomFigure lang={lang} />
@@ -59,27 +74,24 @@ const zh = lang === 'zh';
     margin-left: -0.04em;
     font-size: 0.78em;
   }
-  .role {
-    margin: 12px 0 0;
-    font: 14.5px/1.6 var(--font-ui);
-    color: var(--fg-muted);
-    letter-spacing: 0.04em;
-  }
   .epigraph {
+    width: fit-content;
     max-width: 24em;
-    margin: 20px 0 26px;
-    padding-left: 14px;
-    border-left: 2px solid var(--accent);
+    margin: 24px 0 28px;
+  }
+  .epigraph:lang(en) {
+    max-width: 16.5em;
   }
   .epigraph p {
     margin: 0;
     font: 17.5px/1.9 var(--font-serif);
-    text-wrap: pretty;
+    text-wrap: balance;
   }
   .epigraph cite {
     display: block;
     margin-top: 6px;
-    font: 14px/1.6 var(--font-serif);
+    text-align: right;
+    font: 14px/1.5 var(--font-serif);
     font-style: normal;
     color: var(--fg-muted);
   }
@@ -88,18 +100,55 @@ const zh = lang === 'zh';
   }
   .byline {
     display: flex;
-    gap: 26px;
-    font: 14.5px/1.8 var(--font-ui);
+    align-items: center;
+    gap: 16px;
+    font: 14px/1.6 var(--font-ui);
+  }
+  .role {
+    color: var(--fg-muted);
+    letter-spacing: 0.03em;
+  }
+  .links {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding-left: 10px;
+  }
+  .links::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1px;
+    height: 15px;
+    background: var(--rule);
   }
   .byline a {
-    text-decoration: underline;
-    text-underline-offset: 6px;
-    text-decoration-color: var(--rule);
-  }
-  .byline a span {
-    display: inline-block;
-    margin-left: 2px;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: var(--fg-muted);
     text-decoration: none;
+  }
+  .byline a :global(svg) {
+    width: 18px;
+    height: 18px;
+    transition: transform var(--duration-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .byline a:hover {
+      color: var(--accent);
+      background: var(--bg-elevated);
+    }
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .byline a:hover :global(svg) {
+      transform: translateY(-1px);
+    }
   }
   @media (max-width: 720px) {
     .cover {
@@ -107,11 +156,8 @@ const zh = lang === 'zh';
       gap: 28px;
       padding: 40px 0 48px;
     }
-    .role {
-      margin-top: 8px;
-    }
     .epigraph {
-      margin: 14px 0 20px;
+      margin: 16px 0 22px;
     }
     .epigraph p {
       font-size: 16.5px;
