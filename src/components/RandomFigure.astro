@@ -36,18 +36,24 @@ const figures = homeFigures(entries, photos).map((data) => {
       alt: photo.data.alt[lang],
     };
   }
-  return { caption, href: '/' + lang + data.href, src: '/images/figures/' + data.file, alt: '' };
+  return {
+    caption,
+    href: '/' + lang + data.href,
+    src: '/images/figures/' + data.file,
+    alt: caption,
+    lineart: Boolean(data.lineart),
+  };
 });
 ---
 
 <div class="figures">
   <div class="slides" aria-live="polite" aria-atomic="true">
-    {figures.map(({ href, caption, Art, src, alt, ratio }, index) => (
+    {figures.map(({ href, caption, Art, src, alt, ratio, lineart }, index) => (
       <a class="plate" href={href} hidden={index !== 0}>
         <div class="art">
           {Art ? <Art /> : (
             <img
-              class={ratio && 'photo'}
+              class={lineart ? 'lineart' : ratio && 'photo'}
               src={src}
               alt={alt}
               style={ratio && 'aspect-ratio:' + ratio}
@@ -163,6 +169,18 @@ const figures = homeFigures(entries, photos).map((data) => {
     max-width: 100%;
     object-fit: contain;
   }
+  .art .lineart {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: contain;
+    border-radius: 0;
+  }
+  :global([data-theme='dark']) .art .lineart {
+    background: #e2dcd0;
+    border-radius: var(--radius-sm);
+    filter: brightness(0.84) contrast(1.04);
+  }
   .caption {
     height: 44px;
     width: var(--caption-width);
@@ -210,7 +228,7 @@ const figures = homeFigures(entries, photos).map((data) => {
     color: var(--accent);
   }
   @media (hover: hover) and (pointer: fine) {
-    .plate:not(:hover, :focus-visible) img {
+    .plate:not(:hover, :focus-visible) img:not(.lineart) {
       filter: grayscale(1);
       opacity: 0.72;
     }

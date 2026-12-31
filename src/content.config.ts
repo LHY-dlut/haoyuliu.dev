@@ -31,7 +31,12 @@ export const collections = {
       }),
       z.object({ ...figure, gallery: reference('gallery') }),
       // Standalone images in public/images/figures with a language-relative link.
-      z.object({ ...figure, file: z.string().min(1), href: z.string().startsWith('/') }),
+      z.object({
+        ...figure,
+        file: z.string().min(1),
+        href: z.string().startsWith('/'),
+        lineart: z.boolean().optional(),
+      }),
     ]),
   }),
   projects: defineCollection({
