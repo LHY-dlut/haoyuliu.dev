@@ -5,9 +5,11 @@ import RandomFigure from './RandomFigure.astro';
 interface Props {
   lang: Lang;
   title: string;
-  subtitle: string;
+  role: string;
+  quote: string;
+  quoteSource: string;
 }
-const { lang, title, subtitle } = Astro.props;
+const { lang, title, role, quote, quoteSource } = Astro.props;
 const zh = lang === 'zh';
 ---
 
@@ -16,7 +18,11 @@ const zh = lang === 'zh';
     <h1>
       {title}<span aria-hidden="true">{zh ? '。' : '.'}</span>
     </h1>
-    <p>{subtitle}</p>
+    <p class="role">{role}</p>
+    <blockquote class="epigraph">
+      <p>{quote}</p>
+      <cite>{zh ? `——${quoteSource}` : `— ${quoteSource}`}</cite>
+    </blockquote>
     <div class="byline">
       <a href={'/' + lang + '/about/'}>{zh ? '关于我' : 'About me'}</a>
       <a href={github} target="_blank" rel="noopener">
@@ -53,11 +59,32 @@ const zh = lang === 'zh';
     margin-left: -0.04em;
     font-size: 0.78em;
   }
-  p {
+  .role {
+    margin: 12px 0 0;
+    font: 14.5px/1.6 var(--font-ui);
+    color: var(--fg-muted);
+    letter-spacing: 0.04em;
+  }
+  .epigraph {
     max-width: 24em;
-    margin: 22px 0 24px;
-    font: 17.5px/1.95 var(--font-serif);
+    margin: 20px 0 26px;
+    padding-left: 14px;
+    border-left: 2px solid var(--accent);
+  }
+  .epigraph p {
+    margin: 0;
+    font: 17.5px/1.9 var(--font-serif);
     text-wrap: pretty;
+  }
+  .epigraph cite {
+    display: block;
+    margin-top: 6px;
+    font: 14px/1.6 var(--font-serif);
+    font-style: normal;
+    color: var(--fg-muted);
+  }
+  .epigraph:lang(en) cite {
+    font-style: italic;
   }
   .byline {
     display: flex;
@@ -80,10 +107,15 @@ const zh = lang === 'zh';
       gap: 28px;
       padding: 40px 0 48px;
     }
-    p {
+    .role {
+      margin-top: 8px;
+    }
+    .epigraph {
+      margin: 14px 0 20px;
+    }
+    .epigraph p {
       font-size: 16.5px;
       line-height: 1.85;
-      margin: 14px 0 18px;
     }
   }
 </style>

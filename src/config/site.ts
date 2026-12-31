@@ -10,7 +10,10 @@ export const labels = {
     about: '关于',
     home: '首页',
     name: '刘浩宇',
-    bio: '大连理工大学应用统计硕士，关注 LLM、Agent、RAG 与数学解题。喜欢摄影与阅读。',
+    role: 'DUT 本硕',
+    quote: '赫尔墨斯之鸟乃吾之名，噬吾翼以驭吾心。',
+    quoteSource: '《Hellsing》',
+    bio: 'DUT 本硕。赫尔墨斯之鸟乃吾之名，噬吾翼以驭吾心。',
   },
   en: {
     notes: 'Notes',
@@ -20,7 +23,10 @@ export const labels = {
     about: 'About',
     home: 'Home',
     name: 'Haoyu Liu',
-    bio: 'Master of Applied Statistics, DLUT. I explore LLMs, agents, RAG and math problems. I also love photography and reading.',
+    role: 'B.S. & M.S., DUT',
+    quote: 'The Bird of Hermes is my name, eating my wings to make me tame.',
+    quoteSource: 'Hellsing',
+    bio: 'B.S. & M.S., DUT. The Bird of Hermes is my name, eating my wings to make me tame.',
   },
 };
 export const github = 'https://github.com/LHY-dlut';

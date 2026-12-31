@@ -21,7 +21,7 @@ const projects = (await getCollection('projects'))
 ---
 
 <Base lang={lang} title={l.name} index={false}>
-  <Hero lang={lang} title={l.name} subtitle={l.bio} />
+  <Hero lang={lang} title={l.name} role={l.role} quote={l.quote} quoteSource={l.quoteSource} />
   <section class="block-section">
     <h2>
       {zh ? '最新文章' : 'Recent writing'}
