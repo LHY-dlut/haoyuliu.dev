@@ -1,0 +1,45 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{9.85}{\bi{机器学习全景：四类任务与二十四个核心思想}{Machine learning map: four problems, 24 core ideas}}{\bi{有监督与无监督的统一框架}{Supervised \& unsupervised overview}}
+
+\node[lt,strong,text=clay] at (.55,8.42) {\bi{有监督学习（给定标签 $y$）}{Supervised learning (labeled $y$)}};
+\node[rt,strong,text=muted] at (15.45,8.42) {\bi{无监督学习（只有特征 $\mathbf{x}$）}{Unsupervised learning (features $\mathbf{x}$ only)}};
+
+% Regression card
+\node[box,text width=6.95cm,minimum height=2.15cm,align=left,inner sep=7pt] (reg) at (4.15,6.92) {%
+  {\bfseries\bi{一、回归（预测连续数值：几分钟送到？）}{1. Regression (continuous: delivery minutes?)}}\\[3pt]
+  \footnotesize\bi{1 线性回归 \quad 2 梯度下降 \quad 3 特征工程\\4 过拟合与欠拟合 \quad 5 正则化（L1 / L2）\\6 交叉验证与搜参 \quad 7 决策树 \quad 8 偏差–方差\\9 随机森林（Bagging） \quad 10 梯度提升（GBDT）}{1 Linear reg. \quad 2 Gradient descent \quad 3 Features\\4 Over/underfit \quad 5 Regularization (L1/L2)\\6 Cross-validation \quad 7 Trees \quad 8 Bias--variance\\9 Random forest \quad 10 Gradient boosting}%
+};
+
+% Classification card
+\node[box,text width=6.95cm,minimum height=2.15cm,align=left,inner sep=7pt] (cls) at (4.15,4.12) {%
+  {\bfseries\bi{二、分类（预测类别与概率：会不会超时？）}{2. Classification (class / prob: late or on time?)}}\\[3pt]
+  \footnotesize\bi{11 逻辑回归（Sigmoid / 对数损失）\\12 支持向量机（硬间隔与软间隔） \quad 13 核技巧（RBF）\\14 K 近邻与特征标准化 \quad 15 朴素贝叶斯\\16 类别不平衡 \quad 17 精确率/召回率/F1 \quad 18 ROC–AUC}{11 Logistic reg. \quad 12 SVM (hard \& soft margin)\\13 Kernel trick (RBF) \quad 14 KNN \& scaling\\15 Naive Bayes \quad 16 Class imbalance\\17 Precision / Recall / F1 \quad 18 ROC \& AUC}%
+};
+
+% Clustering card
+\node[box,text width=6.95cm,minimum height=2.15cm,align=left,inner sep=7pt] (clu) at (11.85,6.92) {%
+  {\bfseries\bi{三、聚类（无标签发现自然群组）}{3. Clustering (discover natural zones)}}\\[3pt]
+  \footnotesize\bi{19 K-means（质心、K-means++ 与肘部法）\\20 凝聚层次聚类（Ward 与树状图）\\21 DBSCAN（密度连通与噪声识别）\\22 高斯混合模型（GMM 椭圆与 EM 软归属）}{19 K-means (centroids, K-means++, elbow)\\20 Hierarchical clustering (Ward \& dendrogram)\\21 DBSCAN (density-connected shapes \& noise)\\22 Gaussian mixture model (EM soft assignment)}%
+};
+
+% Dimensionality reduction card
+\node[box,text width=6.95cm,minimum height=2.15cm,align=left,inner sep=7pt] (dim) at (11.85,4.12) {%
+  {\bfseries\bi{四、降维（20 列客户画像压成二维）}{4. Dimensionality reduction (20 cols to 2D)}}\\[3pt]
+  \footnotesize\bi{23 主成分分析（PCA）\\沿最大方差正交方向投影，\\通过协方差特征分解或 SVD 保留主要信息，\\便于可视化、去冗余与下游建模。}{23 Principal Component Analysis (PCA)\\Project onto orthogonal max-variance axes\\via covariance eigendecomposition or SVD\\for visualization and compact representation.}%
+};
+
+% Neural network bottom bar
+\node[redbox,text width=14.65cm,minimum height=1.10cm,align=left,inner sep=7pt] (nn) at (8.00,1.92) {%
+  {\bfseries\bi{五、24 神经网络（多层感知机 MLP）：端到端自动学习判别特征}{5. 24 Neural networks (MLP): end-to-end representation learning}}\\[2pt]
+  \footnotesize\bi{堆叠线性层与非线性激活（Sigmoid / ReLU），用反向传播联合更新参数；换末层即可做回归或分类。}{Stack linear layers + nonlinear activations; train jointly via backprop for both regression and classification.}%
+};
+
+\draw[hot] (reg.south) -- (cls.north);
+\draw[pathline] (clu.south) -- (dim.north);
+\draw[hot] (cls.south) -- (cls.south |- nn.north);
+\draw[hot] (dim.south) -- (dim.south |- nn.north);
+
+\footline{\bi{全篇以「饺子配送」的 600 笔订单、40 分钟超时承诺与 400 位客户画像贯穿四类任务。}{One running case—600 dumpling deliveries, a 40-min promise, and 400 customer profiles—connects all 24 ideas.}}
+\end{studyfig}
+\end{document}

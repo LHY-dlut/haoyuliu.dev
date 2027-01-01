@@ -1,0 +1,52 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{9.10}{\bi{复杂度权衡与两类树集成}{Complexity trade-off \& two tree ensembles}}{\bi{偏差、方差与残差修补}{Bias, variance \& residuals}}
+
+% Left panel: Bias-Variance U-curve
+\node[lt,strong] at (.55,7.62) {\bi{一、模型复杂度与泛化误差}{A. Model complexity vs. error}};
+\draw[pathline] (1.15,2.92) -- (7.45,2.92);
+\node[below left,tinylabel] at (7.45,2.84) {\bi{复杂度（次数 / 树深）}{Complexity}};
+\draw[pathline] (1.15,2.92) -- (1.15,7.02);
+\node[right,tinylabel] at (1.24,6.96) {\bi{预测误差}{Error}};
+
+% Underfit / sweet spot / overfit bands
+\draw[hline,dashed] (3.95,2.92) -- (3.95,6.55);
+\node[tinylabel,align=center] at (2.42,6.38) {\bi{欠拟合\\高偏差}{Underfit\\high bias}};
+\node[tinylabel,text=clay,align=center] at (3.95,6.82) {\bi{最优点}{Sweet spot}};
+\node[tinylabel,align=center] at (5.38,6.52) {\bi{过拟合\\高方差}{Overfit\\high variance}};
+
+% Train error curve (gray)
+\draw[draw=muted,line width=1.1pt] plot[smooth] coordinates {(1.40,5.65) (2.35,4.55) (3.55,3.82) (4.90,3.42) (6.95,3.12)};
+\node[tinylabel,lt] at (5.75,3.40) {\bi{训练误差}{Train}};
+
+% Test error curve (clay)
+\draw[draw=clay,line width=1.35pt] plot[smooth] coordinates {(1.40,5.88) (2.35,4.82) (3.40,4.18) (4.05,4.08) (4.95,4.45) (5.95,5.28) (6.85,6.35)};
+\node[tinylabel,text=clay,lt] at (6.05,5.05) {\bi{测试误差}{Test}};
+\fill[clay] (3.95,4.08) circle (2.3pt);
+
+% Regularization note box under left chart
+\node[box,text width=6.15cm,minimum height=0.82cm,align=left,inner sep=4.5pt] at (4.30,1.72) {%
+  \footnotesize\bi{\textbf{正则化拉回左侧}：L2（$\lambda\|\mathbf{w}\|_2^2$）压缩大权重；L1（$\lambda\|\mathbf{w}\|_1$）将无关列归零。}{\textbf{Regularization}: L2 ($\lambda\|\mathbf{w}\|_2^2$) shrinks weights; L1 ($\lambda\|\mathbf{w}\|_1$) zeros noise features.}%
+};
+
+% Vertical divider
+\draw[hline] (7.85,1.30) -- (7.85,7.82);
+
+% Right panel: RF vs GBDT
+\node[lt,strong] at (8.25,7.62) {\bi{二、随机森林 vs. 梯度提升}{B. Random forest vs. gradient boosting}};
+
+% Random forest block
+\node[box,text width=7.10cm,minimum height=2.35cm,align=left,inner sep=6pt] (rf) at (11.88,5.92) {%
+  {\bfseries\bi{随机森林（并行降方差）}{Random Forest (parallel, cuts variance)}}\\[3pt]
+  \footnotesize\bi{有放回抽样 + 节点随机选列 $\Rightarrow$ 多棵较深树独立拟合\\$\widehat y=\frac{1}{B}\sum_{k=1}^{B} T_k(x)$，方差随相关性 $\rho$ 与树数 $B$ 下降。}{Bootstrap rows + random columns $\Rightarrow$ independent trees\\$\widehat y=\frac{1}{B}\sum_{k=1}^{B} T_k(x)$; variance falls as $\rho$ drops \& $B$ grows.}%
+};
+
+% GBDT block
+\node[redbox,text width=7.10cm,minimum height=2.55cm,align=left,inner sep=6pt] (gb) at (11.88,2.98) {%
+  {\bfseries\bi{梯度提升（串行降偏差）}{Gradient Boosting (sequential, cuts bias)}}\\[3pt]
+  \footnotesize\bi{第 $k$ 棵浅树拟合当前负梯度（平方损失即残差 $r_{ik}$）：\\$r_{ik}=y_i-F_{k-1}(x_i),\quad F_k(x)=F_{k-1}(x)+\eta h_k(x)$\\学习率 $\eta$ 越小越稳，但需要更多树并用交叉验证早停。}{Tree $k$ fits the negative gradient (residuals $r_{ik}$ for MSE):\\$r_{ik}=y_i-F_{k-1}(x_i),\quad F_k(x)=F_{k-1}(x)+\eta h_k(x)$\\Smaller $\eta$ needs more trees; tune jointly via CV.}%
+};
+
+\footline{\bi{平方期望误差可分解为 $\mathrm{Bias}^2 + \mathrm{Variance} + \mathrm{Noise}$；噪声不可消除，树集成分别对症压低方差与偏差。}{Expected MSE splits into $\mathrm{Bias}^2 + \mathrm{Variance} + \mathrm{Noise}$; ensembles target variance (RF) and bias (GBDT).}}
+\end{studyfig}
+\end{document}

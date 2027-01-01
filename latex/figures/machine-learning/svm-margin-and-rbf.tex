@@ -1,0 +1,77 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{studyfig}{8.55}{\bi{支持向量机：最大间隔、软间隔与 RBF 核}{SVM: maximum margin, soft margin \& RBF kernel}}{\bi{从线性街道到局部山丘}{From wide streets to local hills}}
+
+% Left panel: Margin geometry
+\node[lt,strong] at (.55,7.08) {\bi{一、硬间隔与软间隔（$C$ 权衡）}{A. Hard vs. soft margin ($C$ trade-off)}};
+
+% Shaded street
+\fill[card] (2.35,2.15) -- (4.55,2.15) -- (6.10,6.40) -- (3.90,6.40) -- cycle;
+% Decision boundary & margin rails
+\draw[draw=clay,line width=1.35pt] (3.45,2.15) -- (5.00,6.40);
+\draw[draw=muted,dashed,line width=.8pt] (2.35,2.15) -- (3.90,6.40);
+\draw[draw=muted,dashed,line width=.8pt] (4.55,2.15) -- (6.10,6.40);
+
+% Margin width double arrow
+\draw[{Stealth[length=3.5pt]}-{Stealth[length=3.5pt]},draw=clay,line width=.85pt] (3.30,4.72) -- (5.38,3.96);
+\node[tinylabel,text=clay,fill=card,inner sep=1.5pt] at (4.34,4.34) {$\dfrac{2}{\|\mathbf{w}\|_2}$};
+
+% Normal vector w cleanly below margin arrow and slack line
+\draw[hot] (3.76,3.02) -- (4.42,2.78) node[below right,tinylabel,text=clay,inner sep=1pt] {$\mathbf{w}$};
+
+% Class -1 (on time, dark circles)
+\foreach \x/\y in {1.05/3.25, 1.50/4.60, 1.90/5.60, 2.30/5.00, 1.35/2.55, 2.00/3.65} {
+  \fill[ink] (\x,\y) circle (2.2pt);
+}
+% Support vectors on left rail
+\fill[clay] (3.06,4.10) circle (2.7pt);
+\draw[clay,line width=.8pt] (3.06,4.10) circle (4.6pt);
+\fill[clay] (3.58,5.52) circle (2.7pt);
+\draw[clay,line width=.8pt] (3.58,5.52) circle (4.6pt);
+
+% Class +1 (late, open circles)
+\foreach \x/\y in {6.10/3.10, 6.80/3.80, 7.05/4.85, 6.95/5.95, 5.55/2.80, 7.20/4.15} {
+  \draw[ink,fill=paper,line width=1pt] (\x,\y) circle (2.3pt);
+}
+% Support vector on right rail
+\draw[clay,fill=soft,line width=1.1pt] (5.12,3.70) circle (2.7pt);
+\draw[clay,line width=.8pt] (5.12,3.70) circle (4.6pt);
+
+% Soft margin violation point (on-time inside late side)
+\fill[ink] (5.58,5.20) circle (2.5pt);
+\draw[draw=clay,dotted,line width=1pt] (3.47,5.20) -- (5.58,5.20);
+\node[tinylabel,text=clay,lt] at (6.00,5.28) {\bi{松弛 $\xi_i>0$}{Slack $\xi_i>0$}};
+
+\node[tinylabel,lt] at (.78,6.35) {\bi{准时（$y=-1$）}{On time ($y=-1$)}};
+\node[tinylabel,rt] at (7.45,2.22) {\bi{超时（$y=+1$）}{Late ($y=+1$)}};
+\node[tinylabel,lt] at (.78,1.65) {$\min \tfrac12\|\mathbf{w}\|_2^2 + C\sum \max(0, 1 - y_i f_i)$};
+
+% Vertical divider
+\draw[hline] (7.80,1.35) -- (7.80,7.30);
+
+% Right panel: RBF kernel hill & gamma effect
+\node[lt,strong] at (8.20,7.08) {\bi{二、RBF 核相似度与 $\gamma$ 影响}{B. RBF kernel \& $\gamma$ smoothness}};
+
+\draw[pathline] (8.65,3.62) -- (15.15,3.62) node[below left,tinylabel] {\bi{距离 $d=\|\mathbf{a}-\mathbf{b}\|_2$}{Distance $d$}};
+\draw[pathline] (11.85,3.62) -- (11.85,6.52) node[right,tinylabel] {$K=e^{-\gamma d^2}$};
+
+% Small gamma (wide smooth hill)
+\draw[draw=muted,line width=1.1pt,dashed] plot[domain=8.85:14.85,samples=60] (\x,{3.62+2.35*exp(-0.22*(\x-11.85)^2)});
+\node[tinylabel,lt] at (13.68,5.28) {\bi{$\gamma$ 小（平滑）}{Small $\gamma$}};
+
+% Medium gamma (balanced clay curve)
+\draw[draw=clay,line width=1.35pt] plot[domain=8.85:14.85,samples=60] (\x,{3.62+2.35*exp(-0.85*(\x-11.85)^2)});
+\node[tinylabel,text=clay,lt] at (12.68,5.88) {\bi{适中 $\gamma$}{Balanced $\gamma$}};
+
+% Large gamma (sharp spiky island)
+\draw[draw=ink,line width=.95pt] plot[domain=10.35:13.35,samples=60] (\x,{3.62+2.35*exp(-4.5*(\x-11.85)^2)});
+\node[tinylabel,rt] at (11.12,6.05) {\bi{$\gamma$ 大（易过拟合）}{Large $\gamma$}};
+
+% Kernel trick explanation box
+\node[box,text width=6.95cm,minimum height=1.50cm,align=left,inner sep=6pt] at (11.88,2.30) {%
+  \footnotesize\bi{\textbf{核技巧直觉}：RBF 相当于把每个支持向量变成一座局部山丘（正类）或凹谷（负类），相加得到非线性边界；泰勒展开后等价于无限维特征内积，但无需显式升维。}{\textbf{Kernel trick}: each support vector adds a local hill (+1) or valley (-1). Taylor expansion shows $e^{-\frac12(x-x')^2}$ is an infinite-dimensional dot product computed in one step.}%
+};
+
+\footline{\bi{双圈点为支持向量；增大 $C$ 收窄街道更严惩违规，增大 $\gamma$ 缩小每座山丘的半径。}{Circled points are support vectors; larger $C$ narrows the street, larger $\gamma$ sharpens each local hill.}}
+\end{studyfig}
+\end{document}
