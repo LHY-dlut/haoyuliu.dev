@@ -1,0 +1,57 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
+
+% === LEFT: AUC as pairwise ranking probability + Feature Comparison (0.992 vs 0.92) ===
+\begin{scope}[shift={(0.95,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.50) {\bi{删去账号年龄 · ROC 示意图}{Removing account age (schematic)}};
+
+  % Square ROC box 4.6 x 4.4
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3pt]}] (0,0) -- (4.95,0);
+  \node[tinylabel,rt] at (4.95,-0.58) {\itshape\bi{假正率 FPR（诚实顾客被误报比例）}{Honest claims flagged (FPR)}};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.65);
+  \node[tinylabel,lt] at (0.14,4.82) {\itshape\bi{真正率 TPR（骗赔抓获比例）}{Fakes caught (TPR)}};
+
+  % Shaded AUC area under full model
+  \fill[card,opacity=.65]
+    (0,0) -- plot coordinates {(0.00000,0.00000) (0.01021,1.94419) (0.07360,3.96000) (0.23334,4.40000) (4.60,4.40)} -- (4.60,0) -- cycle;
+
+  % Random coin-flip diagonal (AUC = 0.50)
+  \draw[draw=rule,dotted,line width=.9pt] (0,0) -- (4.60,4.40);
+  \node[font=\scriptsize,text=muted,rotate=43] at (2.55,2.15) {\itshape\bi{瞎猜对角线 0.50}{Random guess 0.50}};
+
+  % Without Account Age curve (AUC = 0.92 — dashed muted)
+  \draw[draw=muted,dashed,line width=1.1pt]
+    plot coordinates {(0.00000,0.00000) (0.18400,2.64000) (0.61333,3.74000) (1.47200,4.18000) (2.88267,4.40000) (4.60,4.40)};
+  \node[tinylabel,text=muted,lt] at (1.65,3.10) {\textbf{AUC $= 0.92$}\hspace{0.12cm}\itshape\bi{（删去账号年龄）}{(no age: 8/100 wrong)}};
+
+  % Full model curve (AUC = 0.992 — crisp ink)
+  \draw[draw=ink,line width=1.4pt]
+    plot coordinates {(0.00000,0.00000) (0.01021,1.94419) (0.07360,3.96000) (0.23334,4.40000) (4.60,4.40)};
+  \node[tinylabel,lt] at (1.65,3.68) {\textbf{AUC $= 0.992$}\hspace{0.12cm}\itshape\bi{（保留账号年龄）}{(8/1,000 wrong)}};
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (8.05,0.60) -- (8.05,6.85);
+
+% Zoom on the measured operating points. There are no intermediate observations.
+\begin{scope}[shift={(8.86,1.33)}]
+  \node[font=\footnotesize\bfseries,lt] at (-.18,5.42) {\bi{放大左侧六个百分点，阈值均为 $0.5$}{First 6\% of the FPR axis, both at $t=0.5$}};
+  \node[tinylabel,lt] at (0,4.83) {\bi{真正率}{True positive rate}};
+  \draw[muted,line width=.75pt,-{Stealth[length=3pt]}] (0,0) -- (6.18,0);
+  \draw[muted,line width=.75pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.56);
+  \foreach \x in {0,2,4,6}{
+   \draw[muted] ({.97*\x},0)--++(0,-.08);
+   \node[tinylabel,below] at ({.97*\x},-.04) {$\x\%$};}
+  \node[tinylabel,rt] at (5.97,-.71) {\bi{假正率}{False positive rate}};
+  \draw[rule,dashed] (0,4.16) -- (5.068,4.16) -- (5.068,0);
+  \draw[rule,dashed] (.2153,0) -- (.2153,1.838) -- (0,1.838);
+  \draw[ink,fill=paper,line width=1.1pt] (.2153,1.838) circle (2.7pt);
+  \node[tinylabel,lt,align=left] at (.56,1.83) {\textbf{\bi{普通}{Plain}} \quad $(0.22\%,\,44.19\%)$\\\bi{抓到 19 笔，误报 11 笔}{19 caught, 11 false alarms}};
+  \fill[clay] (5.068,4.16) circle (2.9pt);
+  \node[tinylabel,rt,align=right,text=clay] at (4.83,3.50) {\textbf{\bi{加权}{Weighted}} \quad $(5.22\%,\,100\%)$\\\bi{抓到 43 笔，误报 259 笔}{43 caught, 259 false alarms}};
+  \node[tinylabel,lt] at (.48,.52) {\itshape\bi{两种模型的 AUC 都接近 0.99}{Both AUCs are near 0.99.}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

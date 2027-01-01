@@ -1,0 +1,62 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
+
+% === LEFT: Counting the 3 binary facts across 255 late vs 345 on-time orders ===
+\begin{scope}[shift={(0.75,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.12) {\bi{三项二值事实的分类计数（600 单：255 超时，345 准时）}{Counting three yes/no facts (255 late vs. 345 on time)}};
+  \node[tinylabel,lt] at (0,5.64) {\itshape\bi{朱砂条 = 超时单中占比 · 灰墨条 = 准时单中占比}{Terracotta = share among late · Gray = share among on time}};
+
+  % Fact 1: Far (> 6 km): Late 48% (123/255), On-time 2% (7/345)
+  \node[font=\scriptsize\bfseries,lt] at (0,4.88) {\bi{1. 远（$> 6$ km）}{1. Far ($> 6$ km)}};
+  \fill[clay] (2.35,4.96) rectangle ({2.35+4.0*0.48},5.18);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at ({2.45+4.0*0.48},5.07) {48\% \normalfont\itshape(123/255)};
+  \fill[muted] (2.35,4.62) rectangle ({2.35+4.0*0.03},4.84);
+  \node[font=\scriptsize,text=muted,lt] at ({2.45+4.0*0.03},4.73) {2\% \itshape(7/345)};
+
+  % Fact 2: Across river (East bank): Late 74% (188/255), On-time 1% (5/345)
+  \node[font=\scriptsize\bfseries,lt] at (0,3.52) {\bi{2. 过河（东岸）}{2. Across river}};
+  \fill[clay] (2.35,3.60) rectangle ({2.35+4.0*0.74},3.82);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at ({2.45+4.0*0.74},3.71) {74\% \normalfont\itshape(188/255)};
+  \fill[muted] (2.35,3.26) rectangle ({2.35+4.0*0.025},3.48);
+  \node[font=\scriptsize,text=muted,lt] at ({2.45+4.0*0.025},3.37) {1\% \itshape(5/345)};
+  \node[font=\scriptsize,text=muted,lt] at (1.7,2.88) {\itshape\bi{河西：$67/255$ 对 $340/345$}{(West bank: $67/255$ of late vs. $340/345$ of on time)}};
+
+  % Fact 3: Raining: Late 23% (59/255), On-time 23% (79/345)
+  \node[font=\scriptsize\bfseries,lt] at (0,1.98) {\bi{3. 下雨}{3. Raining}};
+  \fill[clay] (2.35,2.06) rectangle ({2.35+4.0*0.231},2.28);
+  \node[font=\scriptsize,text=clay,lt] at ({2.45+4.0*0.231},2.17) {23\% \itshape(59/255)};
+  \fill[muted] (2.35,1.72) rectangle ({2.35+4.0*0.229},1.94);
+  \node[font=\scriptsize,text=muted,lt] at ({2.45+4.0*0.229},1.83) {23\% \itshape(79/345)};
+
+  \node[tinylabel,lt,align=left] at (0,0.72) {\itshape\bi{两类订单中，雨天都占约 23\%。\\只看这一列，很难分出哪单会超时。}{Rain is about as common in both groups.}};
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (8.10,0.60) -- (8.10,7.05);
+
+% === RIGHT: Multiplying shares & Why the "Naive" independence assumption understates 100% -> 83% ===
+\begin{scope}[shift={(8.50,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.12) {\bi{新订单：「远 $+$ 河西不过河 $+$ 下雨」的连乘打分}{Scoring ``Far + West Bank + Rain'' by multiplying shares}};
+
+  % Multiplication rows (clean box-free equation ledger)
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (0,5.32) {\bi{超时连乘分数 $S_{\mathrm{late}}$：}{Late product $S_{\mathrm{late}}$:}};
+  \node[font=\footnotesize,lt] at (0.15,4.78) {$\dfrac{255}{600} \times \dfrac{123}{255} \times \dfrac{67}{255} \times \dfrac{59}{255} \;\approx\; \mathbf{0.0125}$};
+
+  \node[font=\scriptsize\bfseries,text=muted,lt] at (0,3.92) {\bi{准时连乘分数 $S_{\mathrm{on}}$：}{On-time product $S_{\mathrm{on}}$:}};
+  \node[font=\footnotesize,text=muted,lt] at (0.15,3.38) {$\dfrac{345}{600} \times \dfrac{7}{345} \times \dfrac{340}{345} \times \dfrac{79}{345} \;\approx\; \mathbf{0.0026}$};
+
+  \draw[draw=rule,line width=.5pt] (0,2.82) -- (6.80,2.82);
+
+  % Normalized bar comparison: 83% vs 17% (vs 17/17 = 100% empirical truth!)
+  \node[font=\scriptsize\bfseries,lt] at (0,2.38) {\bi{归一化概率（超时积大出近 5 倍）：}{Normalized posterior ($\approx 5\times$ larger):}};
+  \fill[clay] (0,1.76) rectangle ({5.2*0.83},2.08);
+  \fill[smoke] ({5.2*0.83+0.08},1.76) rectangle (5.28,2.08);
+  \node[font=\scriptsize\bfseries,text=paper] at ({2.6*0.83},1.92) {\bi{83\% 判超时}{83\% Late}};
+  \node[font=\scriptsize,lt] at (5.40,1.92) {17\%};
+
+  \node[tinylabel,lt,align=left] at (0,0.68) {\textbf{\bi{「朴素」在哪里？}{Why naive?}}\hspace{0.15cm}\itshape\bi{同类中假设各列独立。\\账本上符合三个条件的 17 单全部超时。}{Distance and bank can be related.\\All 17 matching trips were late.}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,86 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
+
+% === LEFT: Side-by-side 2x2 Hairline Confusion Matrices (Plain vs 94x Weighted) ===
+\begin{scope}[shift={(0.75,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.12) {\bi{两组四格混淆矩阵 · 同一批 5,000 条申请，截然不同的错误账本}{Two confusion matrices · Same 5,000 claims, very different mistakes}};
+
+  % Matrix 1: Plain Logistic Regression
+  \begin{scope}[shift={(0,2.95)}]
+    \node[tinylabel,lt] at (0,2.52) {\textbf{\bi{普通模型（共报警 30 次）}{Plain model (30 flags)}}};
+    \node[font=\scriptsize,text=muted] at (2.35,2.10) {\bi{预测：报警}{Flagged ($+$)}};
+    \node[font=\scriptsize,text=muted] at (4.15,2.10) {\bi{预测：放行}{Cleared ($-$)}};
+    \draw[draw=ink,line width=.65pt] (1.45,1.88) -- (5.05,1.88);
+    \draw[draw=rule,line width=.5pt] (1.45,1.02) -- (5.05,1.02);
+    \draw[draw=ink,line width=.65pt] (1.45,0.16) -- (5.05,0.16);
+    \draw[draw=rule,line width=.5pt] (3.25,0.16) -- (3.25,1.88);
+
+    \node[font=\scriptsize\bfseries,rt] at (1.32,1.45) {\bi{真骗赔 (43)}{Fake (43)}};
+    \node[font=\scriptsize,text=muted,rt] at (1.32,0.58) {\bi{正常单}{Honest}};
+
+    \node[font=\footnotesize\bfseries] at (2.35,1.52) {TP $= 19$};
+    \node[font=\scriptsize,text=muted] at (2.35,1.22) {\bi{抓获}{catch}};
+    \node[font=\footnotesize\bfseries,text=clay] at (4.15,1.52) {FN $= 24$};
+    \node[font=\scriptsize,text=clay] at (4.15,1.22) {\bi{漏放骗子}{missed!}};
+
+    \node[font=\footnotesize] at (2.35,0.66) {FP $= 11$};
+    \node[font=\scriptsize,text=muted] at (2.35,0.36) {\bi{误报}{false alarm}};
+    \node[font=\footnotesize,text=muted] at (4.15,0.58) {TN $= 4946$};
+
+    \node[tinylabel,lt,align=left] at (5.32,1.05) {\textbf{Recall} $= \frac{19}{43} = \mathbf{44\%}$\\\textbf{Precision} $= \frac{19}{30} = \mathbf{63\%}$\\\textbf{F1} $\approx \mathbf{0.52}$};
+  \end{scope}
+
+  % Matrix 2: 94x Weighted Model
+  \begin{scope}[shift={(0,-0.15)}]
+    \node[tinylabel,text=clay,lt] at (0,2.52) {\textbf{\bi{94 倍加权模型（共报警 302 次）}{$94\times$ weighted model (302 flags)}}};
+    \draw[draw=ink,line width=.65pt] (1.45,1.88) -- (5.05,1.88);
+    \draw[draw=rule,line width=.5pt] (1.45,1.02) -- (5.05,1.02);
+    \draw[draw=ink,line width=.65pt] (1.45,0.16) -- (5.05,0.16);
+    \draw[draw=rule,line width=.5pt] (3.25,0.16) -- (3.25,1.88);
+
+    \node[font=\scriptsize\bfseries,rt] at (1.32,1.45) {\bi{真骗赔 (43)}{Fake (43)}};
+    \node[font=\scriptsize,text=muted,rt] at (1.32,0.58) {\bi{正常单}{Honest}};
+
+    \node[font=\footnotesize\bfseries,text=clay] at (2.35,1.52) {TP $= 43$};
+    \node[font=\scriptsize,text=clay] at (2.35,1.22) {\bi{一笔不漏}{all caught!}};
+    \node[font=\footnotesize,text=muted] at (4.15,1.45) {FN $= 0$};
+
+    \node[font=\footnotesize\bfseries,text=clay] at (2.35,0.66) {FP $= 259$};
+    \node[font=\scriptsize,text=clay] at (2.35,0.36) {\bi{打扰好客}{false alarms}};
+    \node[font=\footnotesize,text=muted] at (4.15,0.58) {TN $= 4698$};
+
+    \node[tinylabel,lt,align=left] at (5.32,1.05) {\textbf{Recall} $= \frac{43}{43} = \mathbf{100\%}$\\\textbf{Precision} $= \frac{43}{302} = \mathbf{14\%}$\\\textbf{F1} $\approx \mathbf{0.25}$};
+  \end{scope}
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (9.55,0.60) -- (9.55,7.05);
+
+% Each false alarm costs one unit. A missed fraud costs r units.
+\begin{scope}[shift={(9.95,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.12) {\bi{一笔漏报，抵几次误报？}{How costly is a miss?}};
+  \node[tinylabel,lt] at (0,5.59) {\bi{每次误报计 1，一笔漏报计 $r$}{One false alarm costs 1, one miss costs $r$}};
+  \begin{scope}[shift={(0.58,2.02)}]
+    % x = r * 0.29, y = cost * 0.008, r in [0, 15].
+    \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (4.78,0) node[right,tinylabel] {$r$};
+    \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,3.34);
+    \node[tinylabel,lt] at (0.12,3.20) {\bi{总损失}{Total cost}};
+    \foreach \x in {0,5,15}{
+      \draw[rule] ({\x*.29},0) -- ++(0,-.08);
+      \node[tinylabel,below] at ({\x*.29},-.04) {$\x$};}
+    \draw[draw=muted,densely dashed,line width=.65pt] (2.9967,0) -- (2.9967,2.072);
+    \node[font=\scriptsize,text=clay,below] at (2.9967,-.04) {$10.33$};
+    \draw[draw=ink,line width=1.1pt] (0,.088) -- (4.35,2.968);
+    \draw[draw=clay,line width=1.1pt] (0,2.072) -- (4.35,2.072);
+    \node[tinylabel,text=clay,lt] at (.15,2.37) {\bi{加权}{Weighted} $259$};
+    \node[tinylabel,lt,align=left] at (3.17,1.10) {\bi{普通}{Plain}\\$11+24r$};
+    \fill[paper] (2.9967,2.072) circle (3.1pt);
+    \fill[clay] (2.9967,2.072) circle (2.15pt);
+  \end{scope}
+  \draw[draw=rule,line width=.5pt] (0,1.35) -- (5.35,1.35);
+  \node[tinylabel,lt,align=left] at (0,.60) {\bi{$r=5$ 时，普通模型花 131，加权花 259。\\$r=20$ 时，普通模型花 491，加权仍花 259。}{$r=5$ \quad Plain 131, weighted 259\\$r=20$ \quad Plain 491, weighted 259}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

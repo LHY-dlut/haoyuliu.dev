@@ -1,0 +1,108 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+
+% === TOP LEFT: Hinge Loss max(0, 1 - y f) vs Log Loss (exact zero past curb!) ===
+\begin{scope}[shift={(0.80,4.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.70) {\bi{铰链损失 vs. 对数损失 · 路沿之外罚金精确归零}{Hinge loss vs. log loss · Exact zero outside the street}};
+
+  % x = y_i f(x_i) from -2.5 to +2.2 -> mapped as x_cm = (\val + 2.5)*1.32 (0..6.2 cm); y_cm = loss * 0.72
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.45,0);
+  \node[tinylabel,rt] at (6.45,-0.52) {\itshape\bi{带符号间隔深度 $y_i f(\mathbf{x}_i)$（半街宽为单位）}{Margin depth $y_i f(\mathbf{x}_i)$ (in half-widths)}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (3.30,0) -- (3.30,3.25);
+  \node[tinylabel,lt] at (3.42,3.20) {\itshape\bi{罚金}{Fine}};
+
+  % Key x ticks: -1.5 (odd order on soft street -> x=1.32), 0 (centerline -> x=3.30), +1 (curb -> x=4.62)
+  \draw[draw=rule,dashed,line width=.6pt] (4.62,0) -- (4.62,2.65);
+  \node[font=\scriptsize,text=muted] at (4.62,-0.22) {$+1$ \bi{（路沿）}{(curb)}};
+  \node[font=\scriptsize,text=muted] at (3.30,-0.22) {$0$};
+
+  % Log loss ln(1 + exp(-z)) (never reaches zero!)
+  \draw[draw=smoke,dashed,line width=.9pt]
+    plot[domain=-2.3:2.1,samples=50,smooth] ({(\x+2.5)*1.32}, {0.72*ln(1+exp(-\x))});
+  \node[font=\scriptsize,text=muted,lt] at (4.72,0.52) {\itshape\bi{对数损失永不为 0}{log loss $>0$}};
+
+  % Hinge loss max(0, 1 - z) in crisp ink + terracotta zero flat
+  \draw[draw=ink,line width=1.4pt] ({(-2.3+2.5)*1.32},{0.72*3.3}) -- (4.62,0);
+  \draw[draw=clay,line width=1.65pt] (4.62,0) -- (6.25,0);
+  \fill[clay] (4.62,0) circle (2.2pt);
+  \node[font=\scriptsize\bfseries,text=clay,above right] at (4.68,0.88) {\bi{街外精确付 0}{Exact 0 outside}};
+
+  % Three concrete orders marked on the hinge ramp (800 m soft street):
+  % 1. Odd order across line (y f ~ -1.5 -> fine ~ 2.5): x = 1.32, y = 1.80
+  \fill[clay] (1.32,1.80) circle (2.4pt);
+  \node[font=\scriptsize\bfseries,text=clay,right] at (1.42,1.92) {\bi{异常单付约 2.5}{Outlier ($2.5$)}};
+  % 2. Former curb order 150 m inside street (y f ~ +0.63 -> fine ~ 0.37): x = 4.13, y = 0.27
+  \fill[ink] (4.13,0.27) circle (2.1pt);
+  \node[font=\scriptsize,left] at (3.12,0.32) {\bi{进街 150 m，付约 $1/3$}{150 m in ($0.37$)}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (8.10,4.25) -- (8.10,8.25);
+
+% === TOP RIGHT: Soft-Margin 0.81 km Street Accounting (11 SVs, loss 6.99 vs 9.77) ===
+\begin{scope}[shift={(8.50,4.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.70) {\bi{加入一笔深入东岸 640 m 的准时单}{With the 640m odd order back · 11 support vectors}};
+
+  \node[tinylabel,lt,align=left] at (0,2.85) {\itshape\bi{$\bullet$ 强行分对异常单，仍有至少 28 笔超时单判错。\\$\bullet$ 同比缩小打分，街宽增至 8 km，罚金超过 150。\\$\bullet$ 街宽取 0.81 km，总损失从 9.77 降至 6.99。}{Even the best turn misses 28 late trips.\\Scale scores by 0.1 for an 8 km street, fines $>150$.\\At 0.81 km, total loss falls from 9.77 to 6.99.}};
+
+  % Visual breakdown bar of the 11 support vectors at C = 1
+  \draw[draw=rule,line width=.5pt] (0,1.72) -- (6.80,1.72);
+  \node[font=\scriptsize\bfseries,lt] at (0,1.32) {\bi{$C=1$ 时的 11 个支持向量}{Eleven support vectors at $C=1$}};
+
+  \fill[ink] (0.20,0.68) circle (2.3pt);
+  \node[font=\scriptsize,lt] at (0.42,0.68) {\textbf{2} \bi{单恰踩路沿}{on curbs}};
+
+  \fill[muted] (2.45,0.68) circle (2.3pt);
+  \node[font=\scriptsize,lt] at (2.67,0.68) {\textbf{8} \bi{单在街内}{inside street}};
+
+  \fill[clay] (5.25,0.68) circle (2.5pt);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (5.47,0.68) {\textbf{1} \bi{异常单}{odd order}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (0.75,3.82) -- (15.25,3.82);
+
+% === BOTTOM: Tufte 3-panel small-multiples strip — C = 0.01 vs C = 1 vs C = 100 ===
+\node[font=\footnotesize\bfseries,lt] at (0.75,3.38) {\bi{超参数 $C$ 控制「宽街道」与「少违规」的天平（由交叉验证选定）}{Hyperparameter $C$ balances street width against intrusion fines}};
+
+\newcommand{\cpanel}[3]{% halfwidth_cm, center_x, line_color
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (4.35,2.05);
+  \fill[card] ({#2-#1},0.02) rectangle ({#2+#1},2.03);
+  \draw[draw=muted,dashed,line width=.65pt] ({#2-#1},0.02) -- ({#2-#1},2.03);
+  \draw[draw=muted,dashed,line width=.65pt] ({#2+#1},0.02) -- ({#2+#1},2.03);
+  \draw[draw=#3,line width=1.35pt] (#2,0.02) -- (#2,2.03);
+  % West on-time open dots
+  \foreach \x/\y in {0.45/0.45, 0.85/1.45, 1.25/0.85, 1.55/1.62, 1.72/0.52, 1.82/1.22} {
+    \draw[draw=ink,fill=paper,line width=.65pt] (\x,\y) circle (1.35pt);
+  }
+  % East late filled dots
+  \foreach \x/\y in {2.52/0.58, 2.68/1.48, 2.95/0.92, 3.25/1.65, 3.58/0.48, 3.88/1.25} {
+    \fill[ink] (\x,\y) circle (1.35pt);
+  }
+  % The 1 odd on-time order deep on the east side at (3.12, 1.22)
+  \draw[draw=clay,fill=paper,line width=1.1pt] (3.12,1.22) circle (1.9pt);
+}
+
+% C = 0.01 (huge >2 km street with ~100 orders inside)
+\begin{scope}[shift={(0.75,0.72)}]
+  \node[tinylabel] at (2.18,2.30) {\textbf{$C = 0.01$}};
+  \cpanel{1.35}{2.18}{ink}
+  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{街宽 $\approx 2.4$ km（容忍 $\approx 100$ 单进街）}{Width $\approx 2.4$ km ($\approx 100$ inside)}};
+\end{scope}
+
+% C = 1 (TERRACOTTA SWEET SPOT: 0.81 km, 11 SVs)
+\begin{scope}[shift={(5.82,0.72)}]
+  \node[tinylabel,text=clay] at (2.18,2.30) {\textbf{$C = 1$}};
+  \cpanel{0.54}{2.18}{clay}
+  \node[font=\scriptsize\bfseries,text=clay] at (2.18,-0.32) {\bi{街宽 $\approx 0.81$ km（11 个支持向量）}{Width $\approx 0.81$ km (11 SVs, balanced)}};
+\end{scope}
+
+% C = 100 (narrows back to ~0.56 km clean street)
+\begin{scope}[shift={(10.90,0.72)}]
+  \node[tinylabel] at (2.18,2.30) {\textbf{$C = 100$}};
+  \cpanel{0.34}{2.18}{ink}
+  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{缩回 $\approx 0.56$ km（罚金极重）}{Narrows back to $\approx 0.56$ km}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

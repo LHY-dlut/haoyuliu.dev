@@ -1,0 +1,114 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,9.2);
+
+\node[font=\footnotesize\bfseries,lt] at (0.65,8.66) {\bi{分类器大观 · 每个模型都是在地图上立起一座高度曲面，再用水平面切出边界}{Classifier gallery · Every model builds a height surface over the map, sliced by a flat sheet}};
+
+% Shared miniature TRUE N-S RIVER city map (4.2 x 2.05; river runs N-S at x = 2.75!)
+\newcommand{\trueclfmap}{%
+  \draw[draw=smoke,line width=.6pt] (2.68,0.12) -- (2.68,2.02);
+  \draw[draw=smoke,line width=.6pt] (2.82,0.12) -- (2.82,2.02);
+  % Downtown on-time (open ink circles around (1.82, 1.12))
+  \foreach \x/\y in {1.48/1.18, 1.75/1.38, 2.02/1.08, 1.62/0.88, 1.92/0.85, 2.15/1.28} {
+    \draw[draw=ink,fill=paper,line width=.65pt] (\x,\y) circle (1.3pt);
+  }
+  % Late outer zones: SW suburbs, East N-S riverside flats, NE university
+  \foreach \x/\y in {
+    0.45/0.46, 0.72/0.64, 0.62/0.30, 0.92/0.44,
+    3.12/0.45, 3.12/0.80, 3.12/1.15, 3.12/1.48,
+    3.42/1.72, 3.72/1.86, 3.75/1.58
+  } {
+    \fill[ink] (\x,\y) circle (1.3pt);
+  }
+}
+
+% Subtle 2x3 grid dividers
+\draw[draw=rule,line width=.45pt] (5.55,0.45) -- (5.55,8.28);
+\draw[draw=rule,line width=.45pt] (10.65,0.45) -- (10.65,8.28);
+\draw[draw=rule,line width=.45pt] (0.65,4.36) -- (15.35,4.36);
+
+% === 1. Logistic Regression (S-ramp -> straight cut) ===
+\begin{scope}[shift={(0.75,4.55)}]
+  \node[tinylabel,lt] at (0.05,3.45) {\textbf{\bi{1. 逻辑回归}{1. Logistic}} \itshape\bi{S 形概率斜坡}{S-shaped ramp}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    \draw[draw=ink,line width=1.15pt] (2.15,0.12) -- (2.62,2.02);
+  \end{scope}
+  % Mini 3D S-ramp profile + flat slice below
+  \draw[draw=rule,dashed,line width=.55pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=ink,line width=.9pt] plot[domain=0.35:3.85,samples=35] (\x,{0.14 + 0.76/(1+exp(-2.6*(\x-2.35)))});
+  \node[font=\scriptsize,text=muted,rt] at (4.15,0.22) {\itshape$p=0.5$ \bi{切直线}{line}};
+\end{scope}
+
+% === 2. Linear SVM (Sloped plane -> widest straight street) ===
+\begin{scope}[shift={(5.85,4.55)}]
+  \node[tinylabel,lt] at (0.05,3.45) {\textbf{\bi{2. 线性 SVM}{2. Linear SVM}} \itshape\bi{倾斜平面}{sloped plane}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    \draw[draw=ink,line width=1.15pt] (2.52,0.12) -- (2.58,2.02);
+    \draw[draw=smoke,dashed,line width=.6pt] (2.28,0.12) -- (2.34,2.02);
+    \draw[draw=smoke,dashed,line width=.6pt] (2.76,0.12) -- (2.82,2.02);
+  \end{scope}
+  \draw[draw=rule,dashed,line width=.55pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=ink,line width=.9pt] (0.55,0.12) -- (3.65,0.92);
+  \node[font=\scriptsize,text=muted,rt] at (4.15,0.22) {\itshape$f=0$ \bi{最宽街}{margin}};
+\end{scope}
+
+% === 3. Polynomial / Distance^2 Bowl SVM (Bowl -> circle hugging N-S river) ===
+\begin{scope}[shift={(10.95,4.55)}]
+  \node[tinylabel,lt] at (0.05,3.45) {\textbf{\bi{3. $d^2$ 核 SVM}{3. Bowl SVM}} \itshape\bi{抛物圆碗}{3D bowl}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    \draw[draw=ink,line width=1.15pt] (1.82,1.12) circle (0.72cm);
+  \end{scope}
+  \draw[draw=rule,dashed,line width=.55pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=ink,line width=.9pt] plot[domain=0.55:3.25,samples=30] (\x,{0.20 + 0.42*(\x-1.82)^2});
+  \node[font=\scriptsize,text=muted,rt] at (4.15,0.22) {\itshape\bi{切出圆环}{circle}};
+\end{scope}
+
+% === 4. RBF Kernel SVM — TERRACOTTA FOCAL (Hills & pits -> smooth curve) ===
+\begin{scope}[shift={(0.75,0.62)}]
+  \node[tinylabel,text=clay,lt] at (0.05,3.45) {\textbf{\bi{4. RBF 核 SVM}{4. RBF SVM}} \itshape\bi{山丘与凹谷}{hills \& pits}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    \draw[draw=clay,line width=1.45pt] plot[smooth cycle,tension=0.78] coordinates {
+      (1.22,0.92) (1.38,1.54) (2.15,1.52) (2.42,1.12) (2.25,0.68) (1.52,0.66)
+    };
+  \end{scope}
+  \draw[draw=clay,dashed,line width=.6pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=clay,line width=1.05pt] plot[domain=0.35:3.85,samples=45]
+    (\x,{0.52 + 0.42*exp(-4*(\x-0.75)^2) - 0.36*exp(-3*(\x-1.85)^2) + 0.45*exp(-5*(\x-3.15)^2)});
+  \node[font=\scriptsize\bfseries,text=clay,rt] at (4.15,0.18) {\bi{包住圆环与河岸}{ring \& river}};
+\end{scope}
+
+% === 5. KNN (k=15 local vote -> organic stepped coastline) ===
+\begin{scope}[shift={(5.85,0.62)}]
+  \node[tinylabel,lt] at (0.05,3.45) {\textbf{5. KNN ($k=15$)} \itshape\bi{局部票数台阶}{local vote steps}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    \draw[draw=ink,line width=1.1pt] plot[smooth cycle,tension=0.9] coordinates {
+      (1.20,0.95) (1.32,1.52) (1.85,1.58) (2.36,1.34) (2.32,0.78) (1.68,0.64)
+    };
+  \end{scope}
+  \draw[draw=rule,dashed,line width=.55pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=ink,line width=.85pt] (0.40,0.86) -| (1.18,0.30) -| (1.82,0.20) -| (2.42,0.38) -| (2.85,0.88) -- (3.75,0.88);
+  \node[font=\scriptsize,text=muted,rt] at (4.15,0.22) {\itshape\bi{海岸线}{coastline}};
+\end{scope}
+
+% === 6. Naive Bayes (3 binary facts -> 6 km circle + N-S river line!) ===
+\begin{scope}[shift={(10.95,0.62)}]
+  \node[tinylabel,lt] at (0.05,3.45) {\textbf{\bi{6. 朴素贝叶斯}{6. Naive Bayes}} \itshape\bi{离散条件块}{flat plateaus}};
+  \begin{scope}[shift={(0,1.15)}]
+    \trueclfmap
+    % Vertical N-S river cut at x = 2.60 + 6 km circle arc on the west bank!
+    \draw[draw=ink,line width=1.1pt] (2.56,0.12) -- (2.56,2.02);
+    \draw[draw=ink,dashed,line width=.95pt] (2.56,1.68) arc[start angle=38,end angle=322,radius=0.92];
+  \end{scope}
+  \draw[draw=rule,dashed,line width=.55pt] (0.35,0.52) -- (3.85,0.52);
+  \draw[draw=ink,line width=.9pt] (0.40,0.82) -| (1.08,0.22) -| (2.56,0.92) -- (3.75,0.92);
+  \node[font=\scriptsize,text=muted,rt] at (4.15,0.22) {\itshape\bi{圆弧 $+$ 河界}{6 km + river}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

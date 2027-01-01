@@ -1,0 +1,93 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.2);
+
+% === LEFT: Bottom-up Agglomerative Dendrogram + Horizontal Cut for 4 Groups ===
+\begin{scope}[shift={(0.85,0.95)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.62) {\bi{自底向上凝聚树状图 · 先看清全城嵌套结构，再下刀选簇数}{Agglomerative clustering}};
+
+  % Vertical merge-distance axis
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0.35) -- (0,4.85);
+  \node[tinylabel,lt] at (0.14,4.80) {\itshape\bi{合并代价（组间跨度）}{Merge distance / spread added}};
+
+  % 4 natural leaf families along bottom: [Downtown], [Riverside strip], [NE University], [SW Suburbs]
+  \foreach \x in {0.55,0.85,1.15,1.45, 2.25,2.55,2.85,3.15, 3.95,4.25,4.55, 5.35,5.65,5.95} {
+    \fill[ink] (\x,0.35) circle (1.35pt);
+  }
+  \node[font=\scriptsize,text=muted] at (1.00,-0.05) {\bi{市中心}{Downtown}};
+  \node[font=\scriptsize\bfseries,text=clay] at (2.70,-0.05) {\bi{河岸长带}{River strip}};
+  \node[font=\scriptsize,text=muted] at (4.25,-0.05) {\bi{大学城}{University}};
+  \node[font=\scriptsize,text=muted] at (5.65,-0.05) {\bi{西南郊区}{SW suburbs}};
+
+  % Short bottom merges within each neighborhood!
+  % Group 1: Downtown
+  \draw[draw=ink,line width=.8pt] (0.55,0.35) |- (0.70,0.78) -| (0.85,0.35);
+  \draw[draw=ink,line width=.8pt] (1.15,0.35) |- (1.30,0.82) -| (1.45,0.35);
+  \draw[draw=ink,line width=.85pt] (0.70,0.78) |- (1.00,1.35) -| (1.30,0.82);
+
+  % Group 2: Riverside strip — merges neighbor-to-neighbor along the bank at LOW height! (TERRACOTTA)
+  \draw[draw=clay,line width=.95pt] (2.25,0.35) |- (2.40,0.68) -| (2.55,0.35);
+  \draw[draw=clay,line width=.95pt] (2.40,0.68) |- (2.62,0.98) -| (2.85,0.35);
+  \draw[draw=clay,line width=1.05pt] (2.62,0.98) |- (2.88,1.28) -| (3.15,0.35);
+
+  % Group 3: University
+  \draw[draw=ink,line width=.8pt] (3.95,0.35) |- (4.10,0.75) -| (4.25,0.35);
+  \draw[draw=ink,line width=.85pt] (4.10,0.75) |- (4.32,1.22) -| (4.55,0.35);
+
+  % Group 4: SW Suburbs
+  \draw[draw=ink,line width=.8pt] (5.35,0.35) |- (5.50,0.76) -| (5.65,0.35);
+  \draw[draw=ink,line width=.85pt] (5.50,0.76) |- (5.72,1.26) -| (5.95,0.35);
+
+  % Tall top neighborhood-to-neighborhood merges!
+  \draw[draw=muted,line width=.85pt] (2.88,1.28) |- (3.60,2.85) -| (4.32,1.22);
+  \draw[draw=muted,line width=.85pt] (1.00,1.35) |- (2.30,3.62) -| (3.60,2.85);
+  \draw[draw=muted,line width=.85pt] (2.30,3.62) |- (4.01,4.45) -| (5.72,1.26);
+
+  % Horizontal TERRACOTTA cut across the tall stems -> 4 clean clusters!
+  \draw[draw=clay,dashed,line width=1.2pt] (0.15,2.05) -- (6.35,2.05);
+  \node[font=\scriptsize\bfseries,text=clay,above right] at (4.33,2.08) {\bi{横切得 4 簇}{4 groups}};
+  \node[tinylabel,lt] at (0.35,-0.56) {\itshape\bi{底部短枝：河岸邻居先沿河堤牵手，远早于跨河合并}{The riverbank joins early.}};
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (8.15,0.55) -- (8.15,6.65);
+
+% === RIGHT: Resulting 4 Ward Clusters on TRUE N-S RIVER MAP — Riverside Strip Stays Whole! ===
+\begin{scope}[shift={(8.65,0.95)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.62) {\bi{切出 4 组的地图结果 · 狭长河岸带完整保全}{Four groups with the riverbank intact}};
+
+  \draw[draw=rule,line width=.6pt] (0.20,0.35) rectangle (6.25,4.85);
+  % N-S river at x = 4.10
+  \draw[draw=smoke,line width=.8pt] (4.02,0.42) -- (4.02,4.78);
+  \draw[draw=smoke,line width=.8pt] (4.20,0.42) -- (4.20,4.78);
+
+  % Group 1: Downtown (open circles)
+  \draw[draw=muted,dashed,line width=.65pt] (2.65,2.55) ellipse (1.05cm and 0.85cm);
+  \foreach \x/\y in {2.15/2.65, 2.48/2.95, 2.88/2.55, 2.35/2.18, 2.78/2.12, 3.12/2.75, 2.62/2.52} {
+    \draw[draw=ink,fill=paper,line width=.7pt] (\x,\y) circle (1.55pt);
+  }
+
+  % Group 2: SW Suburbs (filled ink squares)
+  \draw[draw=muted,dashed,line width=.65pt] (1.05,1.08) ellipse (0.72cm and 0.52cm);
+  \foreach \x/\y in {0.68/1.08, 0.98/1.35, 0.88/0.78, 1.32/0.98, 1.18/1.25} {
+    \fill[ink] ({\x-0.045},{\y-0.045}) rectangle ({\x+0.045},{\y+0.045});
+  }
+
+  % Group 3: NE University (filled muted triangles/dots)
+  \draw[draw=muted,dashed,line width=.65pt] (5.28,4.15) ellipse (0.72cm and 0.45cm);
+  \foreach \x/\y in {4.88/4.12, 5.22/4.38, 5.58/4.18, 5.15/3.92, 5.48/3.98} {
+    \fill[muted] (\x,\y) circle (1.65pt);
+  }
+
+  % Group 4: THE INTACT RIVERSIDE STRIP (TERRACOTTA!)
+  \draw[draw=clay,line width=1.25pt] (4.58,2.05) ellipse (0.34cm and 1.48cm);
+  \foreach \y in {0.82, 1.22, 1.62, 2.02, 2.42, 2.82, 3.22} {
+    \fill[clay] (4.58,\y) circle (1.85pt);
+  }
+  \node[font=\scriptsize\bfseries,text=clay,lt,align=left] at (5.04,2.10) {\bi{河岸带\\连成一片}{Whole strip\\kept intact!}};
+
+  \node[tinylabel,lt] at (0.20,-0.56) {\itshape\bi{孤立的远郊住宅也会被并入某一组。}{Even isolated houses get a group.}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

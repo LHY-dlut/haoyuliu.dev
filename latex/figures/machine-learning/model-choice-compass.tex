@@ -1,0 +1,43 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+
+\node[font=\small\bfseries,lt] at (0.65,8.02) {\bi{选模型时，先看手里的问题}{Choosing a starting point}};
+\draw[draw=rule,line width=.6pt] (0.65,7.68) -- (15.35,7.68);
+
+% === 4 TASK COMPASS QUADRANTS (Open editorial typography, zero boxes) ===
+\draw[draw=rule,line width=.45pt] (8.00,3.35) -- (8.00,7.50);
+\draw[draw=rule,line width=.45pt] (0.65,5.42) -- (15.35,5.42);
+
+% Q1: Predict a number?
+\node[font=\footnotesize\bfseries,lt] at (0.68,7.22) {\bi{一、预测一个数值？（回归）}{1. Predict a number}};
+\node[tinylabel,lt,align=left] at (0.68,6.28) {\bi{先拟合直线，比较 Ridge 和 Lasso。\\表格里交互较多，试随机森林或梯度提升。\\要逐步解释预测，先看浅决策树。}{Fit a line. Try Ridge and Lasso.\\For interactions, try forests or boosting.\\A shallow tree makes each step visible.}};
+
+% Q2: Predict a label?
+\node[font=\footnotesize\bfseries,lt] at (8.32,7.22) {\bi{二、预测一个类别？（分类）}{2. Predict a class}};
+\node[tinylabel,lt,align=left] at (8.32,6.28) {\bi{先试逻辑回归。词频可用朴素贝叶斯。\\边界弯曲，试标准化后的 K 近邻或核 SVM。\\稀有事件还要看查准率、查全率和误报数。}{Try logistic regression or word counts with Bayes.\\For curves, scale first and try KNN or a kernel.\\For rare events, count misses and false alarms.}};
+
+% Q3: Find groups?
+\node[font=\footnotesize\bfseries,lt] at (0.68,5.02) {\bi{三、没有标签找群组？（聚类）}{3. Find groups}};
+\node[tinylabel,lt,align=left] at (0.68,4.12) {\bi{紧凑的点群可从 K-means 起步。\\要看分合层次用凝聚树，找稠密区用 DBSCAN。\\片区重叠，试高斯混合模型的软归属。}{K-means suits compact groups.\\Try a tree for nested groups, DBSCAN for density.\\Mixtures allow partial membership.}};
+
+% Q4: See many columns at once?
+\node[font=\footnotesize\bfseries,lt] at (8.32,5.02) {\bi{四、同时看清几十列高维表？（降维）}{4. Reduce dimensions}};
+\node[tinylabel,lt,align=left] at (8.32,4.12) {\bi{先中心化，按量纲决定是否标准化。\\用 SVD 求出主轴，查看累计解释方差。\\画出前两轴，再回原表解释每团点。}{Center the columns. Check their scales.\\Use SVD for PCA and check variance retained.\\Plot two axes and return to the original rows.}};
+
+% === BOTTOM: The 3 Universal Questions + The 4 Lifelong Habits ===
+\draw[draw=clay,line width=.9pt] (0.65,3.12) -- (15.35,3.12);
+
+% Bottom-left: 3 Questions for ANY unfamiliar model
+\node[font=\footnotesize\bfseries,text=clay,lt] at (0.68,2.68) {\bi{遇到从未听说过的新模型，先问这三句话：}{Three questions for an unfamiliar model}};
+\node[tinylabel,lt,align=left] at (0.68,1.52) {\bi{1. 它回答什么问题？\\2. 它允许画出什么形状？\\3. 它怎样从数据里学到这个形状？}{1. What question does it answer?\\2. What shape can it draw?\\3. How does it learn that shape?}};
+
+\draw[draw=rule,line width=.45pt] (7.65,0.45) -- (7.65,2.92);
+
+% Bottom-right: 4 Habits that matter more than any single model
+\node[font=\footnotesize\bfseries,lt] at (8.00,2.68) {\bi{交付前再检查四件事}{Four checks before deployment}};
+\node[tinylabel,lt,align=left] at (8.00,1.42) {\bi{1. 先留一批没见过的订单。\\2. 只在训练集内做交叉验证。\\3. 用正则化控制模型复杂度。\\4. 让评分反映出错的实际代价。}{1. Keep a test set untouched.\\2. Tune on validation data.\\3. Control complexity.\\4. Measure the mistakes that matter.}};
+
+\end{tikzpicture}
+\end{document}

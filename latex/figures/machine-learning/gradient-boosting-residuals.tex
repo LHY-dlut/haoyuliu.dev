@@ -1,0 +1,115 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+
+% === TOP LEFT: Sequential residual chain on the 3.72 km (true 40.0 min) order ===
+\begin{scope}[shift={(0.75,4.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.68) {\bi{逐棵接力修残差 · 3.72 km 订单（真实 40.0 分钟）}{A 3.72 km delivery takes 40 minutes}};
+
+  % True 40.0 min target line
+  \draw[draw=clay,line width=1.25pt] (0.10,0.85) -- (7.15,0.85);
+  \node[tinylabel,text=clay,rt] at (7.15,0.48) {\textbf{\bi{真实耗时 40.0 分钟}{True 40.0 min}}};
+
+  % Step down: Tree 1 (45.5) -> Tree 2 (-1.57 -> 43.93) -> Tree 3 (-1.57 -> 42.36) -> ... -> Tree 100 (39.9)
+  \draw[draw=ink,line width=1.25pt]
+    (0.25,2.75) -- (1.65,2.75) -- (1.65,2.15) -- (3.15,2.15) -- (3.15,1.55) -- (4.65,1.55);
+  \draw[draw=ink,dashed,line width=1.0pt] (4.65,1.55) -- (5.55,0.82) -- (6.95,0.82);
+
+  \node[font=\scriptsize\bfseries,above] at (0.95,2.78) {\bi{树 1：45.5}{T1: 45.5}};
+  \node[font=\scriptsize,text=muted,below] at (0.95,2.70) {\itshape\bi{残差 $-5.5$}{$r_1=-5.5$}};
+
+  \node[font=\scriptsize\bfseries,above] at (2.40,2.18) {43.9};
+  \node[font=\scriptsize,text=muted,right] at (1.66,2.86) {$-1.6$};
+
+  \node[font=\scriptsize\bfseries,above] at (3.90,1.58) {42.4};
+  \node[font=\scriptsize,text=muted,right] at (3.19,2.29) {$-1.6$};
+
+  \node[font=\scriptsize\bfseries,above] at (6.25,0.86) {\bi{100 棵：39.9}{100 trees: 39.9}};
+  \node[tinylabel,lt] at (0.10,0.05) {\itshape\bi{训练误差：10 棵约 3 分，50 棵约 1 分，100 棵约 0.6 分}{$\eta=1$, RMSE at 10, 50, 100 trees: 3, 1, 0.6 min}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (8.35,4.25) -- (8.35,8.05);
+
+% === TOP RIGHT: Why is it called GRADIENT boosting? Function-space loss bowl per order! ===
+\begin{scope}[shift={(8.75,4.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.68) {\bi{为什么叫「梯度」提升？预测值上的小损失碗}{Why ``gradient'' boosting? Each order's own loss bowl}};
+
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3pt]}] (0.20,0.55) -- (6.35,0.55);
+  \node[tinylabel,rt] at (6.35,-0.03) {\itshape\bi{预测值}{Order's current guess $F(x_i)$}};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3pt]}] (0.45,0.55) -- (0.45,3.18);
+  \node[tinylabel,lt] at (0.58,3.12) {\itshape$\tfrac{1}{2}(y_i - F)^2$};
+
+  % Parabola centered at y_i = 40 (x = 2.45, y = 0.55)
+  \draw[draw=ink,line width=1.2pt] plot[domain=0.85:4.95,samples=40] (\x,{0.55 + 0.36*(\x-2.45)^2});
+
+  % Bottom at true y_i = 40
+  \fill[ink] (2.45,0.55) circle (2.3pt);
+  \node[font=\scriptsize\bfseries,below] at (2.45,0.48) {$y_i = 40$};
+
+  % Current guess F = 45.5 at x = 4.55, y = 0.55 + 0.36*(2.1)^2 = 2.14
+  \fill[clay] (4.55,2.14) circle (2.5pt);
+  \draw[draw=rule,dashed,line width=.6pt] (4.55,0.55) -- (4.55,2.14);
+  \node[font=\scriptsize,below] at (4.55,0.48) {$45.5$};
+
+  % Downhill negative-gradient arrow along floor = exact residual y_i - F = -5.5!
+  \draw[draw=clay,line width=1.35pt,-{Stealth[length=3.6pt]}] (4.45,0.92) -- (2.58,0.92);
+  \node[font=\scriptsize\bfseries,text=clay,above] at (2.73,1.55) {$-\frac{\partial\ell}{\partial F} = y_i - F = -5.5$};
+  \node[tinylabel,lt] at (1.25,2.55) {\itshape\bi{沿残差方向更新预测}{Update $F(x_i)$}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (0.75,3.95) -- (15.25,3.95);
+
+% === BOTTOM: Tufte 5-panel small-multiples strip — eta = 0.05 (1/20th step) across 1, 10, 50, 200, 1000 trees ===
+\node[font=\footnotesize\bfseries,lt] at (0.75,3.52) {\bi{小步慢走（学习率 $\eta=0.05$，每次只加二十分之一棵树）· 无需手造 $d^2$，自动折出环路弯曲}{With $\eta=0.05$, small steps trace the bend in the road}};
+
+\newcommand{\gbmini}{%
+  \draw[draw=rule,line width=.5pt] (0,0) -- (2.52,0);
+  \draw[draw=rule,line width=.5pt] (0,0) -- (0,1.88);
+  \foreach \x/\y in {0.20/0.25, 0.55/0.55, 0.92/0.86, 1.32/1.16, 1.72/1.38, 2.12/1.52, 2.38/1.60} {
+    \fill[muted] (\x,\y) circle (1.1pt);
+  }
+}
+
+% 1 tree
+\begin{scope}[shift={(0.75,0.92)}]
+  \gbmini
+  \draw[draw=ink,line width=1.0pt] (0.10,0.92) -| (0.95,1.02) -- (2.45,1.02);
+  \node[tinylabel] at (1.26,2.14) {\textbf{\bi{1 棵树}{1 tree}}};
+  \node[font=\scriptsize,text=muted] at (1.26,-0.34) {\bi{几乎仍是均值平线}{barely off flat mean}};
+\end{scope}
+
+% 10 trees
+\begin{scope}[shift={(3.72,0.92)}]
+  \gbmini
+  \draw[draw=ink,line width=1.0pt] (0.10,0.68) -| (0.75,0.88) -| (1.45,1.12) -| (2.05,1.26) -- (2.45,1.26);
+  \node[tinylabel] at (1.26,2.14) {\textbf{\bi{10 棵树}{10 trees}}};
+  \node[font=\scriptsize,text=muted] at (1.26,-0.34) {\bi{浮现缓坡}{gentle slope}};
+\end{scope}
+
+% 50 trees
+\begin{scope}[shift={(6.69,0.92)}]
+  \gbmini
+  \draw[draw=ink,line width=1.05pt] (0.10,0.34) -| (0.50,0.60) -| (0.95,0.90) -| (1.45,1.20) -| (1.95,1.42) -- (2.45,1.52);
+  \node[tinylabel] at (1.26,2.14) {\textbf{\bi{50 棵树}{50 trees}}};
+  \node[font=\scriptsize,text=muted] at (1.26,-0.34) {\bi{找准弯曲趋势}{finds the bend}};
+\end{scope}
+
+% 200 trees (TERRACOTTA SWEET SPOT)
+\begin{scope}[shift={(9.66,0.92)}]
+  \gbmini
+  \draw[draw=clay,line width=1.45pt] plot[smooth] coordinates {(0.12,0.22) (0.55,0.56) (1.05,0.96) (1.55,1.28) (2.05,1.48) (2.44,1.58)};
+  \node[tinylabel,text=clay] at (1.26,2.14) {\textbf{\bi{200 棵树}{200 trees}}};
+  \node[font=\scriptsize\bfseries,text=clay] at (1.26,-0.34) {\bi{稳稳收敛（最佳）}{settles cleanly}};
+\end{scope}
+
+% 1000 trees
+\begin{scope}[shift={(12.63,0.92)}]
+  \gbmini
+  \draw[draw=ink,line width=.85pt] (0.12,0.24) -| (0.38,0.62) -| (0.68,0.48) -| (1.02,0.95) -| (1.36,1.22) -| (1.68,1.10) -| (2.05,1.56) -| (2.32,1.44) -- (2.45,1.62);
+  \node[tinylabel] at (1.26,2.14) {\textbf{\bi{1000 棵树}{1000 trees}}};
+  \node[font=\scriptsize,text=muted] at (1.26,-0.34) {\bi{又开始追噪声}{chases noise again}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

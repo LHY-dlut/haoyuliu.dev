@@ -1,0 +1,103 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.2);
+
+% === PANEL 1 (LEFT): Linear overflow (-31%, 121%) vs Sigmoid in (0,1) ===
+\begin{scope}[shift={(0.68,1.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.20) {\bi{1. Sigmoid 把分数压进 $(0,1)$}{1. Sigmoid squashes scores}};
+
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0.68) -- (4.55,0.68);
+  \node[tinylabel,rt] at (4.55,0.28) {\itshape$z = \mathbf{w}^{\mathsf T}\mathbf{x}+b$};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (2.25,-0.15) -- (2.25,4.35);
+  \node[tinylabel,lt] at (2.36,4.30) {\itshape$p$};
+
+  \draw[draw=rule,dashed,line width=.5pt] (0.12,3.50) -- (4.42,3.50);
+  \draw[draw=rule,dotted,line width=.6pt] (0.12,2.09) -- (4.42,2.09);
+  \node[font=\scriptsize,text=muted,left] at (0.08,3.50) {$1$};
+  \node[font=\scriptsize,text=muted,left] at (0.08,2.09) {$0.5$};
+  \node[font=\scriptsize,text=muted,left] at (0.08,0.68) {$0$};
+
+  % Linear fit crashing below 0 and above 1
+  \draw[draw=smoke,dashed,line width=.85pt] (0.35,-0.15) -- (4.18,4.18);
+  \node[font=\scriptsize,text=muted,lt] at (0.45,-0.25) {$-31\%$};
+  \node[font=\scriptsize,text=muted,rt] at (4.05,4.28) {$121\%$};
+
+  % Crisp Sigmoid S-curve
+  \draw[draw=ink,line width=1.35pt]
+    plot[domain=-2.05:2.05,samples=60,smooth] ({2.25+\x}, {0.68 + 2.82/(1+exp(-2.1*\x))});
+  \fill[ink] (2.25,2.09) circle (2.2pt);
+  \node[tinylabel,lt,fill=paper,inner xsep=1.5pt] at (2.38,1.72) {\itshape$z=0 \iff p=0.5$};
+\end{scope}
+
+\draw[draw=rule,line width=.45pt] (5.52,0.55) -- (5.52,6.65);
+
+% === PANEL 2 (MIDDLE): Log-loss cliff -log(p) + 4000-step 0.693 -> 0.575 descent ===
+\begin{scope}[shift={(5.95,1.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.20) {\bi{2. 对数损失 $-\log p$ 惩罚悬崖}{2. Log-loss $-\log p$ cliff}};
+
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (4.55,0);
+  \node[tinylabel,rt] at (4.55,-0.72) {\itshape\bi{预测超时概率 $p$}{Predicted $p$}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.35);
+  \node[tinylabel,lt] at (0.12,4.30) {\itshape$-\log p$};
+
+  \foreach \px/\lbl in {0.43/0.1, 2.15/0.5, 4.30/1.0} {
+    \draw[draw=muted,line width=.5pt] (\px,0.05) -- (\px,-0.05);
+    \node[font=\scriptsize,text=muted] at (\px,-0.26) {\lbl};
+  }
+
+  \draw[draw=ink,line width=1.35pt]
+    plot[domain=0.012:0.22,samples=55,smooth] ({\x*4.30}, {-0.82*ln(\x)})
+    -- plot[domain=0.22:1.0,samples=45,smooth] ({\x*4.30}, {-0.82*ln(\x)});
+
+  \fill[ink] (4.26,0.01) circle (2.1pt);
+  \draw[draw=muted,line width=.5pt,-{Stealth[length=2.2pt]}] (4.26,0.48) -- (4.26,0.10);
+  \node[font=\scriptsize,text=muted,rt] at (4.35,0.68) {\itshape$p=0.99 \to 0.01$};
+
+  % Terracotta cliff at p = 0.01 -> 4.61
+  \fill[clay] (0.05,3.78) circle (2.6pt);
+  \draw[draw=clay,line width=1.0pt,-{Stealth[length=2.8pt]}] (1.05,3.78) -- (0.20,3.78);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (1.14,3.80) {$p=0.01 \to 4.61$};
+
+  % Mini inset: 4000 steps log-loss plateau 0.693 -> 0.575
+  \begin{scope}[shift={(2.15,2.05)}]
+    \draw[draw=rule,line width=.5pt] (0,0) -- (2.10,0);
+    \draw[draw=rule,line width=.5pt] (0,0) -- (0,1.05);
+    \draw[draw=muted,line width=.9pt] plot[smooth] coordinates {(0.05,0.88) (0.45,0.52) (1.05,0.38) (2.00,0.36)};
+    \node[font=\scriptsize,text=muted,lt] at (0.08,1.12) {\itshape$0.693 \to 0.575$};
+    \node[font=\scriptsize,text=muted,lt] at (0.08,0.16) {\itshape\bi{4000 步卡住}{stalls at 0.575}};
+  \end{scope}
+\end{scope}
+
+\draw[draw=rule,line width=.45pt] (10.82,0.55) -- (10.82,6.65);
+
+% === PANEL 3 (RIGHT): True N-S river city map — What a single straight cut gives up! ===
+\begin{scope}[shift={(11.18,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.30) {\bi{3. 单条直线丢掉了什么？}{3. What a straight cut gives up}};
+
+  % City frame & N-S river at x = 2.78
+  \draw[draw=smoke,line width=.75pt] (2.72,0.25) -- (2.72,4.45);
+  \draw[draw=smoke,line width=.75pt] (2.94,0.25) -- (2.94,4.45);
+
+  % Downtown on-time (open circles around (1.85, 2.35))
+  \foreach \x/\y in {1.50/2.45, 1.78/2.65, 2.05/2.32, 1.65/2.08, 1.98/2.02, 2.18/2.55, 1.82/2.35} {
+    \draw[draw=ink,fill=paper,line width=.7pt] (\x,\y) circle (1.5pt);
+  }
+  % East riverside strip + NE university late (filled ink dots — CAUGHT on east side of line)
+  \foreach \x/\y in {3.22/1.15, 3.22/1.68, 3.22/2.20, 3.22/2.72, 3.22/3.22, 3.45/3.85, 3.78/4.05, 3.92/3.68} {
+    \fill[ink] (\x,\y) circle (1.5pt);
+  }
+  % SW suburbs late (terracotta dots — ALL MISSED on wrong side of the straight line!)
+  \foreach \x/\y in {0.42/0.85, 0.68/1.12, 0.58/0.56, 0.92/0.78, 0.82/1.25, 1.12/0.95} {
+    \fill[clay] (\x,\y) circle (1.75pt);
+  }
+
+  % Logistic boundary 0.45*east - 0.22*north - 0.43 = 0 (slanted line cutting east of downtown)
+  \draw[draw=ink,line width=1.3pt] (2.18,0.25) -- (3.08,4.45);
+  \node[font=\scriptsize,lt] at (3.12,4.25) {$p=0.5$};
+
+  \node[tinylabel,text=clay,lt,align=left] at (0.05,-0.32) {\itshape\bi{抓住了河岸与大学城，却把\\西南郊区超时单全放漏了}{Catches river \& university, misses\\all SW suburb late orders}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

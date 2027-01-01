@@ -1,0 +1,99 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
+
+% === LEFT: Binary flags shift 1 line into 4 parallel curves + negative d^2 bends past 5 km ring road ===
+\begin{scope}[shift={(0.95,1.18)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.58) {\bi{哑变量平移成四条线 $+$ 平方项 $d^2$ 压弯环路远端}{Binary flags (4 shifted curves) + $d^2$ ring-road bend}};
+
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.55,0);
+  \node[tinylabel,rt] at (6.55,-0.58) {\itshape\bi{距离 $d$ (km)}{Distance $d$ (km)}};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.85);
+  \node[tinylabel,lt] at (0.14,4.78) {\itshape\bi{分钟}{Minutes}};
+
+  \foreach \kx in {2,4,5,6,8} {
+    \draw[draw=muted,line width=.5pt] ({\kx*0.76},0.05) -- ({\kx*0.76},-0.05);
+    \node[font=\scriptsize,text=muted] at ({\kx*0.76},-0.24) {\kx};
+  }
+
+  % Vertical dashed ring-road threshold at d = 5 km (x = 3.80)
+  \draw[draw=rule,dashed,line width=.7pt] (3.80,0) -- (3.80,4.55);
+  \node[tinylabel,text=muted,lt] at (3.90,0.34) {\itshape\bi{5 km 拐上环路}{5 km ring road}};
+
+  % Unbent straight baseline for reference (faint dotted)
+  \draw[draw=rule,dotted,line width=.8pt] (0.20,0.62) -- (6.08,4.28);
+
+  % 4 parallel bent curves: base y_cm(d) = 0.52 + 0.56*d - 0.032*d^2, plus shifts:
+  % 1. Dry & quiet (+0)
+  \draw[draw=muted,line width=.9pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{0.48 + 0.52*\x - 0.028*\x*\x});
+  % 2. Rush hour (+1.4 min -> +0.16 cm)
+  \draw[draw=smoke,dashed,line width=.85pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{0.66 + 0.52*\x - 0.028*\x*\x});
+  % 3. Rain (+6.2 min -> +0.58 cm)
+  \draw[draw=ink,line width=1.15pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{1.06 + 0.52*\x - 0.028*\x*\x});
+  % 4. Rain + Rush hour (+7.6 min -> +0.74 cm, TERRACOTTA highlight)
+  \draw[draw=clay,line width=1.35pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{1.24 + 0.52*\x - 0.028*\x*\x});
+
+  % Sample dots colored by regime (open = dry, filled clay/ink = rainy/rush)
+  \foreach \km/\yy in {0.8/0.82, 1.8/1.30, 3.1/1.82, 4.6/2.26, 6.4/2.65, 7.6/2.82} {
+    \draw[draw=muted,fill=paper,line width=.7pt] ({\km*0.76},\yy) circle (1.55pt);
+  }
+  \foreach \km/\yy in {1.1/1.75, 2.4/2.38, 3.6/2.85, 5.2/3.22, 6.8/3.52, 7.8/3.62} {
+    \fill[clay] ({\km*0.76},\yy) circle (1.65pt);
+  }
+
+  % Clean stacked right-side / upper-left labels (zero collision)
+  \node[tinylabel,text=clay,lt] at (0.35,4.32) {\textbf{\bi{雨 $+$ 高峰}{Rain + rush}} \itshape($+7.6$ \bi{分}{min})};
+  \node[tinylabel,lt] at (0.35,3.88) {\textbf{\bi{仅下雨}{Rain}} \itshape($+6.2$ \bi{分}{min})};
+  \node[tinylabel,text=muted,lt] at (0.35,3.44) {\itshape\bi{高峰加 1.4 分，平峰为基准}{Rush (+1.4) \& dry off-peak}};
+  \node[tinylabel,rt] at (6.45,2.28) {\itshape$w_2 d^2 \approx -0.52\,d^2$};
+\end{scope}
+
+% Vertical divider
+\draw[draw=rule,line width=.55pt] (8.35,0.65) -- (8.35,6.85);
+
+% === RIGHT: Plain hour 0..23 breaks midnight vs. 24-hour clock dial (sin, cos) ===
+\begin{scope}[shift={(8.85,0.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.01) {\bi{时刻编码 · 直线拉断午夜 vs. 24 小时表盘}{Encoding hour · Broken line vs. 24h clock face}};
+
+  % Top: broken raw 0..23 number line (03_plain_hour.png)
+  \node[tinylabel,lt] at (0,5.42) {\itshape\bi{直接输数字 $0\dots 23$：23 点与 0 点凭空隔开 23 小时}{Raw number $0\dots 23$: puts 23:00 and 00:00 23 apart}};
+  \draw[draw=muted,line width=.8pt] (0.25,4.85) -- (6.05,4.85);
+  \fill[ink] (0.25,4.85) circle (2.2pt); \node[font=\scriptsize,below] at (0.25,4.76) {0:00};
+  \fill[muted] (3.15,4.85) circle (1.8pt); \node[font=\scriptsize,text=muted,below] at (3.15,4.76) {12:00};
+  \fill[ink] (5.80,4.85) circle (2.2pt); \node[font=\scriptsize,below] at (5.80,4.76) {23:00};
+  \draw[{Stealth[length=2.8pt]}-{Stealth[length=2.8pt]},draw=smoke,dashed,line width=.7pt] (0.35,5.06) -- (5.70,5.06);
+  \node[font=\scriptsize,text=muted,fill=paper,inner xsep=2pt] at (3.02,5.06) {$\Delta h = 23$};
+
+  % Bottom: 24h unit circle (center at (2.55, 2.05), radius 1.48 cm)
+  \begin{scope}[shift={(2.45,2.02)}]
+    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (-1.88,0) -- (2.05,0);
+    \node[font=\scriptsize,text=muted,right] at (2.05,0) {\itshape across ($\sin$)};
+    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (0,-1.78) -- (0,1.88);
+    \draw[draw=ink,line width=.95pt] (0,0) circle (1.45cm);
+
+    % THE ONE TERRACOTTA FOCAL ARC: 23:00 (angle 105 deg) right next to 00:00 (angle 90 deg)!
+    \draw[draw=clay,line width=1.8pt] (0,1.45) arc[start angle=90,end angle=105,radius=1.45];
+    \fill[clay] (0,1.45) circle (2.4pt);
+    \fill[clay] ({1.45*cos(105)},{1.45*sin(105)}) circle (2.4pt);
+
+    % Other clock landmarks: 06:00 (1,0), 12:00 (0,-1), 18:00 (-1,0)
+    \fill[muted] (1.45,0) circle (1.9pt);
+    \fill[muted] (0,-1.45) circle (1.9pt);
+    \fill[muted] (-1.45,0) circle (1.9pt);
+
+    % Clock hands to 23:00 and 00:00
+    \draw[draw=clay,line width=.8pt] (0,0) -- ({1.45*cos(105)},{1.45*sin(105)});
+    \draw[draw=ink,line width=.75pt] (0,0) -- (0,1.45);
+
+    % Clean outer labels with plenty of room
+    \node[font=\scriptsize\bfseries,text=clay,lt] at (0.16,1.68) {0:00 $(0,\,1)$};
+    \node[font=\scriptsize\bfseries,text=clay,rt] at (-0.46,1.52) {23:00 $(-0.26,\,0.97)$};
+    \node[font=\scriptsize,text=muted,lt] at (1.52,-0.28) {6:00 $(1,\,0)$};
+    \node[font=\scriptsize,text=muted,lt] at (0.16,-1.68) {12:00 $(0,\,-1)$};
+    \node[font=\scriptsize,text=muted,rt] at (-1.52,-0.28) {18:00};
+  \end{scope}
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

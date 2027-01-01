@@ -1,0 +1,78 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.8);
+
+% === LEFT: Bayesian Optimization after 3 trials (06_bayes_three.png) ===
+\begin{scope}[shift={(0.95,1.22)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.95) {\bi{贝叶斯优化 · 第 3 次试验后（建代理猜测与不确定带）}{Three trials and a range of plausible errors}};
+
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.35,0);
+  \node[tinylabel,rt] at (6.35,-0.56) {\itshape\bi{惩罚强度 $\lambda$（固定 $D=15$）}{Penalty setting $\lambda$ ($D=15$ fixed)}};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.35);
+  \node[tinylabel,lt] at (0.14,4.28) {\itshape\bi{CV 误差}{CV score}};
+
+  % Wide gray uncertainty band: pinches tight at x=0.55, x=3.65, x=5.55; wide in left gap [0.8..3.3]
+  \fill[card]
+    plot[smooth] coordinates {(0.30,3.65) (0.55,3.15) (1.45,3.55) (2.45,3.10) (3.65,1.08) (4.60,2.25) (5.55,2.78) (6.00,3.10)}
+    -- plot[smooth] coordinates {(6.00,2.30) (5.55,2.74) (4.60,1.22) (3.65,1.04) (2.45,1.32) (1.45,1.65) (0.55,3.11) (0.30,2.65)}
+    -- cycle;
+
+  % Faint true hidden curve for reference
+  \draw[draw=rule,dotted,line width=.8pt] plot[smooth] coordinates {
+    (0.30,3.25) (1.20,2.95) (2.20,2.35) (3.25,1.32) (3.95,0.92) (4.75,1.62) (5.55,2.76) (6.00,3.05)
+  };
+
+  % Surrogate mean guess curve (dashed ink)
+  \draw[draw=ink,dashed,line width=1.0pt] plot[smooth] coordinates {
+    (0.30,3.15) (0.55,3.13) (1.45,2.60) (2.45,2.21) (3.65,1.06) (4.60,1.74) (5.55,2.76) (6.00,2.70)
+  };
+
+  % 3 initial trial dots
+  \foreach \tx/\ty/\tn in {0.55/3.13/1, 3.65/1.06/2, 5.55/2.76/3} {
+    \fill[ink] (\tx,\ty) circle (2.3pt);
+    \node[font=\scriptsize\bfseries,above=2pt] at (\tx,\ty) {\tn};
+  }
+
+  \node[tinylabel,text=muted] at (1.82,1.42) {\itshape\bi{空白区估计较不确定}{High uncertainty}};
+  \node[tinylabel,lt] at (3.45,0.42) {\itshape\bi{已测点旁猜测确定}{Near a trial}};
+\end{scope}
+
+% === RIGHT: Bayesian Optimization after 7 trials (06_bayes_seven.png) ===
+\begin{scope}[shift={(8.75,1.22)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.95) {\bi{第 7 次试验后 · 在低谷附近加密取样}{Seven trials around the dip and in the gap}};
+
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.35,0);
+  \node[tinylabel,rt] at (6.35,-0.56) {\itshape\bi{惩罚强度 $\lambda$（固定 $D=15$）}{Penalty setting $\lambda$ ($D=15$ fixed)}};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.35);
+  \node[tinylabel,lt] at (0.14,4.28) {\itshape\bi{CV 误差}{CV score}};
+
+  % Collapsed tight uncertainty band after 7 trials
+  \fill[card]
+    plot[smooth] coordinates {(0.30,3.40) (0.55,3.15) (1.85,2.64) (3.15,1.42) (3.65,1.08) (3.95,0.94) (4.42,1.32) (5.55,2.78) (6.00,3.15)}
+    -- plot[smooth] coordinates {(6.00,2.75) (5.55,2.74) (4.42,1.24) (3.95,0.90) (3.65,1.04) (3.15,1.34) (1.85,2.58) (0.55,3.11) (0.30,2.95)}
+    -- cycle;
+
+  % True curve & refined surrogate now hug each other around the valley
+  \draw[draw=ink,line width=1.15pt] plot[smooth] coordinates {
+    (0.30,3.18) (0.55,3.13) (1.85,2.61) (3.15,1.38) (3.65,1.06) (3.95,0.92) (4.42,1.28) (5.55,2.76) (6.00,2.98)
+  };
+
+  % Trials 1..6 (ink/muted) + Trial 7 (THE ONE TERRACOTTA FOCAL WINNER)
+  \foreach \tx/\ty/\tn/\pos in {0.55/3.13/1/above, 3.65/1.06/2/above left, 5.55/2.76/3/above, 3.15/1.38/4/left, 4.42/1.28/5/right} {
+    \fill[muted] (\tx,\ty) circle (2.0pt);
+    \node[font=\scriptsize,text=muted,\pos=1pt] at (\tx,\ty) {\tn};
+  }
+  % Trial 6: exploratory jump into the left gap ("just in case")
+  \fill[ink] (1.85,2.61) circle (2.2pt);
+  \node[font=\scriptsize\bfseries,above=2pt] at (1.85,2.61) {6};
+  \node[tinylabel,lt] at (0.85,3.58) {\itshape\bi{第 6 次探索左侧空白}{Trial 6}};
+
+  % Trial 7: returns to nail the bottom
+  \draw[draw=clay,dashed,line width=.7pt] (3.95,0) -- (3.95,0.92);
+  \fill[clay] (3.95,0.92) circle (2.9pt);
+  \node[font=\scriptsize\bfseries,text=clay,below right=1pt] at (3.98,0.90) {\bi{第 7 次找到更低点}{Trial 7}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,73 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.8);
+
+% === TOP BANNER: The Peeking Trap (06_test_peeking.png & 06_leakage.png) ===
+\node[font=\scriptsize\bfseries,lt] at (0.80,7.28) {\bi{偷看陷阱：把 90 组设置直接拿到测试集挑最低分}{Peeking trap: picking the best of 90 settings on the test set}};
+\node[tinylabel,lt] at (0.80,6.84) {\itshape\bi{用同一批订单选参数和报成绩，误差低至 4.0 分钟，却没留订单独立检验。}{Overfits to the test set's luck ($D=15,\lambda=1$ looks like 4.0 min) with no untouched orders left}};
+\draw[draw=rule,line width=.55pt] (0.80,6.48) -- (15.20,6.48);
+
+% === LEFT: 5-fold CV strictly inside training + locked held-out test vault ===
+\begin{scope}[shift={(0.80,1.02)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.98) {\bi{五折交叉验证 · 测试集全程上锁}{5-fold CV · Locked test vault}};
+  \node[tinylabel,lt] at (0,4.52) {\itshape\bi{标准化与特征选择均关在每折训练段内}{Scaling fits strictly inside each training fold}};
+
+  \foreach \k in {1,...,5} {
+    \pgfmathsetmacro{\yy}{3.98 - \k*0.64}
+    \node[tinylabel,rt] at (0.82,\yy) {\itshape\bi{折 \k}{F\k}};
+    \foreach \j in {1,...,5} {
+      \pgfmathsetmacro{\xx}{0.95 + (\j-1)*0.88}
+      \ifnum\j=\k
+        \fill[ink] (\xx,{\yy-0.18}) rectangle ({\xx+0.80},{\yy+0.18});
+      \else
+        \draw[draw=muted,line width=.6pt] (\xx,{\yy-0.18}) rectangle ({\xx+0.80},{\yy+0.18});
+      \fi
+    }
+  }
+  \node[tinylabel] at (2.7,0.16) {\itshape\bi{黑格评分：$D=2,\lambda=0.1$，均值 4.2 分钟}{CV $D=2,\lambda=0.1$ (4.2 min)}};
+
+  % Crisp divider + widened unbroken locked test strip
+  \draw[draw=rule,dashed,line width=.75pt] (5.52,0.50) -- (5.52,4.10);
+  \foreach \ky in {0.85,1.15,1.45,1.75,2.05,2.35,2.65,2.95,3.25,3.55} {
+    \draw[draw=rule,line width=.45pt] (5.74,\ky) -- (7.10,\ky+0.22);
+  }
+  \node[fill=paper,inner xsep=2pt,font=\scriptsize\bfseries,align=center] at (6.42,2.27) {\bi{测试集\\只开一次}{Test\\once}};
+  \draw[draw=ink,line width=.9pt] (5.74,0.62) rectangle (7.10,3.88);
+  \node[tinylabel] at (6.42,0.16) {\itshape\bi{测试 4.9 分钟}{Test 4.9 min}};
+\end{scope}
+
+% === RIGHT: Grid (3x3 -> 3 unique) vs Random (9 -> 9 unique terracotta ticks) ===
+\begin{scope}[shift={(8.85,1.02)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.98) {\bi{网格搜索 vs. 随机搜索（同为 9 次预算）}{Grid vs. random search (9 trials each)}};
+  \node[tinylabel,lt] at (0,4.52) {\itshape\bi{90 组 $\times$ 5 折 $=450$ 次；横轴为真正关键的超参数}{450 fits across 90 settings and 5 folds}};
+
+  % Sub-panel A: 3x3 Grid
+  \draw[draw=muted,line width=.7pt] (0.20,1.42) rectangle (2.70,3.88);
+  \node[tinylabel] at (1.45,4.10) {\itshape\bi{网格 3$\times$3}{3$\times$3 grid}};
+  \foreach \gx in {0.62, 1.45, 2.28} {
+    \draw[draw=rule,dashed,line width=.5pt] (\gx,0.80) -- (\gx,3.78);
+    \foreach \gy in {1.84, 2.65, 3.46} {
+      \fill[muted] (\gx,\gy) circle (2.2pt);
+    }
+    \draw[draw=ink,line width=1.15pt] (\gx,0.70) -- (\gx,0.90);
+  }
+  \draw[draw=muted,line width=.7pt] (0.20,0.80) -- (2.70,0.80);
+  \node[tinylabel] at (1.45,0.16) {\itshape\bi{关键轴仅试 3 个值}{Only 3 unique values}};
+
+  % Sub-panel B: 9 Random draws
+  \draw[draw=muted,line width=.7pt] (3.65,1.42) rectangle (6.15,3.88);
+  \node[tinylabel,text=clay] at (4.90,4.10) {\textbf{\bi{随机 9 次}{9 random}}};
+  \foreach \rx/\ry in {
+    3.82/3.52, 4.08/2.08, 4.35/3.12, 4.62/1.72, 4.90/3.66, 5.18/2.60, 5.45/1.95, 5.72/3.24, 5.98/2.38
+  } {
+    \draw[draw=clay!45,dashed,line width=.45pt] (\rx,0.80) -- (\rx,\ry);
+    \fill[clay] (\rx,\ry) circle (2.2pt);
+    \draw[draw=clay,line width=1.25pt] (\rx,0.68) -- (\rx,0.92);
+  }
+  \draw[draw=clay,line width=.8pt] (3.65,0.80) -- (6.15,0.80);
+  \node[tinylabel,text=clay] at (4.90,0.16) {\textbf{\bi{关键轴试出 9 个不同值}{9 unique values tested}}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

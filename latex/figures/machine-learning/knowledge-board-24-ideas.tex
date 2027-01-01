@@ -1,0 +1,80 @@
+﻿\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
+
+\node[font=\small\bfseries,lt] at (0.65,7.82) {\bi{全景路线图 · 四类问题、二十四个思想与十五种模型}{Course roadmap · Four questions, 24 ideas, and 15 models}};
+\node[tinylabel,rt] at (15.35,7.82) {\itshape\bi{有答案列 = 监督学习 · 无答案列 = 无监督学习}{With label = supervised · No label = unsupervised}};
+\draw[draw=rule,line width=.6pt] (0.65,7.48) -- (15.35,7.48);
+
+% === BAND 1: REGRESSION (Ideas 1-10) ===
+\node[font=\footnotesize\bfseries,text=clay,lt] at (0.65,7.05) {\bi{一、回归 · 预测一个连续数值（还要送几分钟？）}{I. Regression · Predict a number (how many minutes?)}};
+\node[tinylabel,rt] at (15.35,7.05) {\itshape\bi{监督学习 · 思想 1–10}{Supervised · Ideas 1–10}};
+
+\foreach \col/\row/\num/\lbl in {
+  0/0/1/{\bi{线性回归}{Linear regression}},
+  1/0/2/{\bi{损失与梯度下降}{Loss \& gradient descent}},
+  2/0/3/{\bi{特征工程}{Feature engineering}},
+  3/0/4/{\bi{过拟合与欠拟合}{Over/underfitting}},
+  4/0/5/{\bi{正则化 Ridge / Lasso}{Regularization}},
+  0/1/6/{\bi{交叉验证与搜索}{Cross-validation}},
+  1/1/7/{\bi{决策树回归}{Decision tree}},
+  2/1/8/{\bi{偏差与方差}{Bias \& variance}},
+  3/1/9/{\bi{随机森林}{Random forest}},
+  4/1/10/{\bi{梯度提升}{Gradient boosting}}
+} {
+  \pgfmathsetmacro{\xx}{0.68 + \col*2.96}
+  \pgfmathsetmacro{\yy}{6.48 - \row*0.56}
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (\xx,\yy) {\num};
+  \node[font=\scriptsize,lt] at ({\xx+0.34},\yy) {\lbl};
+}
+\draw[draw=rule,line width=.45pt] (0.65,5.48) -- (15.35,5.48);
+
+% === BAND 2: CLASSIFICATION (Ideas 11-18) ===
+\node[font=\footnotesize\bfseries,lt] at (0.65,5.06) {\bi{二、分类 · 预测一个类别或概率（会不会超时？是不是骗赔？）}{II. Classification · Predict a label (late or on time? fake claim?)}};
+\node[tinylabel,rt] at (15.35,5.06) {\itshape\bi{监督学习 · 思想 11–18}{Supervised · Ideas 11–18}};
+
+\foreach \col/\row/\num/\lbl in {
+  0/0/11/{\bi{逻辑回归与 Sigmoid}{Logistic regression}},
+  1/0/12/{\bi{支持向量机（最宽街）}{Support vector machine}},
+  2/0/13/{\bi{核技巧与 RBF 核}{Kernel trick \& RBF}},
+  3/0/14/{\bi{K 近邻与特征标准化}{KNN \& feature scaling}},
+  0/1/15/{\bi{朴素贝叶斯}{Naive Bayes}},
+  1/1/16/{\bi{类别不平衡}{Class imbalance}},
+  2/1/17/{\bi{精确率、召回率与 F1}{Precision, recall \& F1}},
+  3/1/18/{\bi{ROC 曲线与 AUC}{ROC curve \& AUC}}
+} {
+  \pgfmathsetmacro{\xx}{0.68 + \col*3.70}
+  \pgfmathsetmacro{\yy}{4.50 - \row*0.56}
+  \node[font=\scriptsize\bfseries,text=muted,lt] at (\xx,\yy) {\num};
+  \node[font=\scriptsize,lt] at ({\xx+0.38},\yy) {\lbl};
+}
+\draw[draw=rule,line width=.45pt] (0.65,3.50) -- (15.35,3.50);
+
+% === BAND 3: CLUSTERING (Ideas 19-22) & BAND 4: DIMENSIONALITY REDUCTION (Idea 23) ===
+\node[font=\footnotesize\bfseries,lt] at (0.65,3.08) {\bi{三、聚类 · 无标签找自然片区（思想 19–22）}{III. Clustering · Find groups (Ideas 19–22)}};
+\node[font=\footnotesize\bfseries,lt] at (11.15,3.08) {\bi{四、降维 · 压缩多列（思想 23）}{IV. Reduction (Idea 23)}};
+\draw[draw=rule,line width=.45pt] (10.80,1.88) -- (10.80,3.30);
+
+\foreach \col/\row/\num/\lbl in {
+  0/0/19/{\bi{K-means · 质心、K-means++ 与肘部法}{K-means, K-means++ \& elbow}},
+  1/0/20/{\bi{凝聚层次聚类 · 树状图横切}{Hierarchical \& dendrogram}},
+  0/1/21/{\bi{DBSCAN · 稠密扩张与孤立噪声}{DBSCAN density \& noise}},
+  1/1/22/{\bi{高斯混合模型 · 椭圆与 EM 软归属}{Gaussian mixtures \& EM}}
+} {
+  \pgfmathsetmacro{\xx}{0.68 + \col*5.00}
+  \pgfmathsetmacro{\yy}{2.52 - \row*0.54}
+  \node[font=\scriptsize\bfseries,text=muted,lt] at (\xx,\yy) {\num};
+  \node[font=\scriptsize,lt] at ({\xx+0.38},\yy) {\lbl};
+}
+\node[font=\scriptsize\bfseries,text=muted,lt] at (11.15,2.52) {23};
+\node[font=\scriptsize,lt] at (11.53,2.52) {\bi{主成分分析（PCA）}{Principal components}};
+\node[tinylabel,lt] at (11.53,1.98) {\itshape\bi{20 列客户表压成二维散点}{20 columns $\to$ 2D view}};
+
+% === SPANNING FOUNDATION BAND: NEURAL NETWORKS (Idea 24) ===
+\draw[draw=clay,line width=.95pt] (0.65,1.52) -- (15.35,1.52);
+\node[font=\footnotesize\bfseries,text=clay,lt] at (0.65,1.06) {\bi{五、神经网络（思想 24）· 同时横跨「预测数值」与「预测类别」的宽底座}{V. Neural Networks (Idea 24) · Spanning both numbers and labels}};
+\node[font=\scriptsize,lt] at (0.68,0.52) {\textbf{24}\hspace{0.22cm}\bi{多层感知机（MLP）：把微小逻辑回归叠成多层网络，不必手工造列或挑核，从图像、声音、文本与坐标中自动学习特征表示}{Multilayer perceptron (MLP): stacked logistic units that fold space and learn their own features end-to-end}};
+
+\end{tikzpicture}
+\end{document}

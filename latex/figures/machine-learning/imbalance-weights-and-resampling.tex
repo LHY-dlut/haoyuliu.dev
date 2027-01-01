@@ -1,0 +1,60 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
+
+\node[font=\footnotesize\bfseries,lt] at (0.75,6.85) {\bi{虚假退款识别（20,000 训练单仅约 1\% 骗赔；下月 5,000 测试单含 43 笔骗赔）}{Spotting fake refund claims (only $\approx 1\%$ fake; 43 fakes in 5,000 test claims)}};
+
+% Shared 2D feature scatter helper: x = Account age (0..3 yr -> 0..4.35 cm), y = Refunds last month (0..6 -> 0..3.65 cm)
+% Fakes cluster on the left (new accounts, high recent claims); honest claims extend past 1 yr on the right!
+\newcommand{\fraudscatter}{%
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (4.45,0);
+  \node[font=\scriptsize,text=muted,rt] at (4.45,-0.52) {\itshape\bi{账号年龄}{Account age}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,3.75);
+  \node[font=\scriptsize,text=muted,lt] at (0.10,3.70) {\itshape\bi{近月退款数}{Past refunds}};
+  % Dense honest cloud (open muted dots, mostly older accounts > 1 yr, low refunds, plus some new honest accounts)
+  \foreach \x/\y in {
+    0.35/0.35, 0.55/0.85, 0.48/1.35, 0.78/0.55, 0.85/1.15, 0.95/1.75, 1.15/0.40, 1.25/0.95, 1.18/1.55,
+    1.55/0.35, 1.65/0.85, 1.85/1.35, 2.05/0.45, 2.25/0.95, 2.45/0.35, 2.65/0.75, 2.85/1.20, 3.15/0.42,
+    3.35/0.88, 3.65/0.38, 3.85/0.72, 4.05/0.40, 1.45/2.05, 0.72/2.02, 0.11/2.78
+  } {
+    \draw[draw=smoke,fill=paper,line width=.55pt] (\x,\y) circle (1.25pt);
+  }
+  % Rare 1% fake claims (filled bold dots clustered at young account age & high refund claims)
+  \foreach \x/\y in {
+    0.22/3.35, 0.35/3.05, 0.28/2.65, 0.48/3.22, 0.55/2.75,
+    0.32/2.15, 0.52/2.28, 0.68/2.48, 0.42/1.78, 0.78/1.92, 0.95/2.18, 0.62/1.52
+  } {
+    \fill[clay] (\x,\y) circle (1.75pt);
+  }
+}
+
+% === PANEL 1: The Lazy "All Honest" Model (99.14% accuracy, 0 caught!) ===
+\begin{scope}[shift={(0.75,1.85)}]
+  \node[tinylabel,lt] at (0,4.22) {\textbf{\bi{1. 偷懒模型：「全判诚实」}{1. Lazy ``all honest'' model}}};
+  \fraudscatter
+  \node[tinylabel,lt,align=left] at (0,-1.12) {\textbf{\bi{准确率 99.14\%}{Accuracy 99.14\%}} ($4957/5000$)\\\itshape\bi{却放跑了全部 43 笔骗赔（抓获 0）}{Catches \textbf{0 of 43} fake claims}};
+\end{scope}
+
+% === PANEL 2: Plain Logistic Regression (t = 0.5 misses more than half!) ===
+\begin{scope}[shift={(5.82,1.85)}]
+  \node[tinylabel,lt] at (0,4.22) {\textbf{\bi{2. 普通逻辑回归（默认 $t=0.5$）}{2. Plain logistic ($t=0.5$)}}};
+  \fraudscatter
+  % Tight corner boundary catching only the top-left 19 fakes, missing the lower 24!
+  \draw[draw=ink,line width=1.25pt] (0,2.35) -- (0.98,3.62);
+  \node[font=\scriptsize,lt] at (1.05,3.45) {$p=0.5$};
+  \node[tinylabel,lt,align=left] at (0,-1.12) {\textbf{\bi{抓获 19 笔 · 漏放 24 笔}{Catches 19 · Misses 24}}\\\itshape\bi{仅误伤 11 位诚实老客}{Flags only 11 honest claims}};
+\end{scope}
+
+% === PANEL 3: 94x Class Weighting == 94x Oversampling (TERRACOTTA) ===
+\begin{scope}[shift={(10.90,1.85)}]
+  \node[tinylabel,text=clay,lt] at (0,4.22) {\textbf{\bi{3. 约 94 倍加权或重采样}{3. Weighted logistic}}};
+  \fraudscatter
+  % Pushed-out boundary catching ALL 43 fakes, plus 259 honest inside!
+  \draw[draw=clay,line width=1.45pt] (0,0.63) -- (2.39,3.62);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (2.56,3.45) {\bi{边界外推}{shifted out}};
+  \node[tinylabel,text=clay,lt,align=left] at (0,-1.12) {\textbf{\bi{43 笔骗赔全抓！但误伤 259 人}{43 caught, 259 false alarms}}\\\itshape\bi{复制 94 份 $=$ 误差塞进损失 94 次}{$94\times$ the loss per fake}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

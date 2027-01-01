@@ -1,0 +1,108 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+
+% === TOP LEFT: Query vote among k = 15 nearest neighbors (11 late, 4 on time -> 73%) ===
+\begin{scope}[shift={(0.75,5.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,2.92) {\bi{K 近邻投票（$k=15$）· 零训练}{Local voting with $k=15$}};
+
+  \draw[draw=clay,dashed,line width=.95pt] (1.65,1.35) circle (1.08cm);
+  % Star/square query point in center
+  \fill[clay] (1.57,1.27) rectangle (1.73,1.43);
+
+  % 11 late filled dots + 4 on-time open dots inside the k=15 circle
+  \foreach \x/\y in {1.25/1.65, 1.85/1.75, 2.15/1.45, 1.95/1.05, 1.45/0.85, 1.05/1.15, 2.28/1.18, 1.65/2.05, 1.22/1.95, 2.08/1.82, 1.78/0.68} {
+    \fill[ink] (\x,\y) circle (1.55pt);
+  }
+  \foreach \x/\y in {1.38/1.38, 1.88/1.36, 1.52/1.62, 1.48/1.08} {
+    \draw[draw=ink,fill=paper,line width=.7pt] (\x,\y) circle (1.55pt);
+  }
+  \node[tinylabel,lt,align=left] at (2.95,1.42) {\textbf{\bi{11 单超时 · 4 单准时}{11 late · 4 on time}}\\\itshape$\widehat{P}(\text{late}) = \tfrac{11}{15} \approx \mathbf{73\%}$\\\itshape\bi{保留整张历史表，现查现投}{Keeps full table, votes live}};
+\end{scope}
+
+% === MIDDLE: Tufte 5-panel small-multiples strip — k = 1, 5, 15, 100, 200 on TRUE N-S RIVER MAP ===
+\draw[draw=rule,line width=.5pt] (0.75,5.02) -- (15.25,5.02);
+\node[font=\footnotesize\bfseries,lt] at (0.75,4.58) {\bi{邻居数 $k$ 的五档演化 · 从满地碎岛（方差）到多数票吞没整个郊区（偏差）}{Turning $k$ across five settings · Stray islands (variance) to swallowed suburbs (bias)}};
+
+\newcommand{\knnmini}{%
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (2.56,1.72);
+  \draw[draw=smoke,line width=.55pt] (1.68,0.04) -- (1.68,1.68);
+  \draw[draw=smoke,line width=.55pt] (1.78,0.04) -- (1.78,1.68);
+  % Downtown open dots (majority crowd!)
+  \foreach \x/\y in {0.95/0.95, 1.15/1.10, 1.32/0.88, 1.08/0.74, 1.28/0.72, 1.42/1.05, 1.18/0.90} {
+    \draw[draw=ink,fill=paper,line width=.55pt] (\x,\y) circle (1.05pt);
+  }
+  % SW suburbs + riverside + NE university late filled dots
+  \foreach \x/\y in {0.30/0.35, 0.48/0.48, 0.42/0.22, 1.98/0.42, 1.98/0.74, 1.98/1.06, 2.18/1.40, 2.34/1.50} {
+    \fill[ink] (\x,\y) circle (1.05pt);
+  }
+  % 1 stray late dot inside downtown at (1.16, 1.02)
+  \fill[ink] (1.16,1.02) circle (1.0pt);
+}
+
+% k = 1
+\begin{scope}[shift={(0.75,2.28)}]
+  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 1$}};
+  \knnmini
+  \draw[draw=ink,line width=.8pt] plot[smooth cycle,tension=1.0] coordinates {(0.78,0.82) (0.92,1.22) (1.25,1.24) (1.55,1.12) (1.52,0.65) (1.02,0.60)};
+  \draw[draw=ink,line width=.7pt] (1.16,1.02) circle (0.11cm);
+  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{锯齿碎岛（方差）}{jagged islands}};
+\end{scope}
+
+% k = 5
+\begin{scope}[shift={(3.70,2.28)}]
+  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 5$}};
+  \knnmini
+  \draw[draw=ink,line width=.9pt] plot[smooth cycle,tension=0.85] coordinates {(0.80,0.80) (0.95,1.22) (1.45,1.20) (1.56,0.92) (1.45,0.64) (0.98,0.62)};
+  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{仅余零星小岛}{few islands left}};
+\end{scope}
+
+% k = 15 (TERRACOTTA SWEET SPOT)
+\begin{scope}[shift={(6.65,2.28)}]
+  \node[tinylabel,text=clay] at (1.28,1.95) {\textbf{$k = 15$}};
+  \knnmini
+  \draw[draw=clay,line width=1.4pt] plot[smooth cycle,tension=0.75] coordinates {(0.78,0.78) (0.95,1.22) (1.48,1.20) (1.58,0.90) (1.46,0.62) (0.96,0.62)};
+  \node[font=\scriptsize\bfseries,text=clay] at (1.28,-0.28) {\bi{海岸平滑（最佳）}{smooth coast}};
+\end{scope}
+
+% k = 100
+\begin{scope}[shift={(9.60,2.28)}]
+  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 100$}};
+  \knnmini
+  \draw[draw=ink,line width=.95pt] (1.18,0.92) ellipse (0.46cm and 0.34cm);
+  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{更圆润，仍保外环}{smoother ring}};
+\end{scope}
+
+% k = 200 (downtown outvotes suburbs & strip!)
+\begin{scope}[shift={(12.55,2.28)}]
+  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 200$}};
+  \knnmini
+  \draw[draw=ink,dashed,line width=.95pt] (2.05,0.06) -- (2.38,1.66);
+  \node[font=\scriptsize,text=clay] at (1.28,-0.28) {\bi{市中心吞没郊区（偏差）}{swallows suburbs!}};
+\end{scope}
+
+% === BOTTOM STRIP: Feature Scale Trap (cents hijack Euclidean distance) ===
+\draw[draw=rule,line width=.5pt] (0.75,1.68) -- (15.25,1.68);
+\node[font=\footnotesize\bfseries,lt] at (0.75,1.22) {\bi{尺度陷阱}{Scale trap}};
+\node[tinylabel,lt] at (0.75,0.66) {\itshape\bi{多加一列「金额（分）」}{Adding total in cents}};
+
+\begin{scope}[shift={(4.45,0.36)}]
+  \draw[draw=muted,line width=.6pt] (0,0.46) -- (3.40,0.46);
+  \draw[draw=muted,line width=.6pt] (1.70,0.06) -- (1.70,0.88);
+  \draw[draw=smoke,dashed,line width=.85pt] (1.70,0.46) ellipse (1.48cm and 0.20cm);
+  \fill[ink] (1.70,0.46) circle (1.6pt);
+  \node[tinylabel,lt] at (0,1.08) {\itshape\bi{未缩放：按金额接近找邻居，地理均距拉远至 $\approx 3.0$ km}{Unscaled: picks similar totals $\approx 3.0$ km away}};
+\end{scope}
+
+\begin{scope}[shift={(10.75,0.36)}]
+  \draw[draw=muted,line width=.6pt] (0,0.46) -- (1.65,0.46);
+  \draw[draw=muted,line width=.6pt] (0.82,0.04) -- (0.82,0.88);
+  \draw[draw=clay,line width=1.1pt] (0.82,0.46) circle (0.38cm);
+  \fill[clay] (0.82,0.46) circle (1.6pt);
+  \node[tinylabel,text=clay,lt] at (1.82,0.66) {\textbf{\bi{Z-score 标准化后}{After Z-score scaling}}};
+  \node[tinylabel,lt] at (1.82,0.20) {\itshape\bi{邻距约 0.9 km}{neighbors back under $0.9$ km}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

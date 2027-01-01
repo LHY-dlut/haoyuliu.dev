@@ -1,0 +1,117 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+
+% === TOP LEFT: RBF Bell Similarity Decay exp(-0.5 * d^2) ===
+\begin{scope}[shift={(0.85,4.65)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.38) {\bi{RBF 钟形相似度衰减（$\gamma=0.5$）}{RBF distance similarity ($\gamma=0.5$)}};
+
+  % x: 0..3.6 km -> 0..5.4 cm (1 km = 1.5 cm); y: 0..1.0 -> 0..2.5 cm
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (5.75,0);
+  \node[tinylabel,rt] at (5.75,-0.52) {\itshape\bi{两单直线距离 $d$ (km)}{Distance $d$ (km)}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,2.82);
+  \node[tinylabel,lt] at (0.82,2.78) {\itshape$e^{-\gamma d^2}$};
+
+  \draw[draw=ink,line width=1.35pt] plot[domain=0:3.6,samples=55,smooth] ({\x*1.50},{2.50*exp(-0.5*\x*\x)});
+
+  % 4 exact milestones from lecture: 0->1, 1->0.61, 2->0.14, 3->0.01
+  \foreach \dkm/\sim/\lblpos in {0/1.00/above right, 1/0.61/above right, 2/0.14/above right, 3/0.01/above} {
+    \pgfmathsetmacro{\px}{\dkm*1.50}
+    \pgfmathsetmacro{\py}{2.50*\sim}
+    \draw[draw=rule,dashed,line width=.55pt] (\px,0) -- (\px,\py);
+    \fill[clay] (\px,\py) circle (2.2pt);
+    \node[font=\scriptsize,text=muted] at (\px,-0.22) {\dkm};
+    \node[font=\scriptsize\bfseries,text=ink,\lblpos=1pt] at (\px,\py) {\sim};
+  }
+  \node[tinylabel,lt] at (1.75,2.22) {\itshape\bi{距离越近，核值越大}{Only assumes nearby orders share labels}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (7.25,4.35) -- (7.25,8.05);
+
+% === TOP RIGHT: 109 Support Vectors Terrain (68 late hills - 41 on-time pits + b) ===
+\begin{scope}[shift={(7.65,4.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.48) {\bi{109 个支持向量叠加地形 · $\sum \text{山丘} - \sum \text{凹谷} + b$}{Score terrain · 68 late hills $-$ 41 on-time pits $+ b$}};
+
+  \begin{scope}[shift={(0.15,0.25)}]
+    \foreach \row in {10,9,...,0} {
+      \pgfmathsetmacro{\yy}{\row*0.16}
+      \pgfmathsetmacro{\sh}{(5-\row)*0.06}
+      \draw[draw=muted,fill=paper,line width=.6pt,opacity=.88]
+        plot[domain=0:5.4,samples=44]
+          ({\x+\sh+0.35}, {\yy + 0.72
+            + 0.82*exp(-0.8*(\x-1.05)^2 - 0.8*(\yy-1.05)^2)
+            + 0.90*exp(-0.75*(\x-4.35)^2 - 0.7*(\yy-0.75)^2)
+            - 0.58*exp(-0.9*(\x-2.75)^2 - 0.9*(\yy-0.90)^2)});
+    }
+    \draw[draw=clay,line width=1.4pt] (3.12,1.62) ellipse (1.02cm and 0.48cm);
+    \node[font=\scriptsize\bfseries,text=clay,lt] at (4.36,1.56) {$f(\mathbf{x})=0$};
+  \end{scope}
+  \node[tinylabel,lt] at (0,-0.12) {\itshape\bi{491 个 $\alpha_i=0$，38 个 $\alpha_i=C=1$}{$600\times600$ kernel matrix, 491 zero weights, 38 at $C=1$}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (0.75,3.82) -- (15.25,3.82);
+
+% === BOTTOM: Tufte 4-panel small-multiples strip — gamma = 0.05, 0.5, 5, 50 on TRUE N-S RIVER MAP ===
+\node[font=\footnotesize\bfseries,lt] at (0.75,3.40) {\bi{超参数 $\gamma$ 控制每座山丘的胖瘦 · 从过于圆钝到碎成满地孤岛}{Hyperparameter $\gamma$ sets hill width · Smooth blob to overfitting islands}};
+
+% Helper: miniature N-S river city dots in a 3.25 x 2.05 box (river at x = 2.15)
+\newcommand{\nsrivermap}{%
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (3.25,2.05);
+  \draw[draw=smoke,line width=.6pt] (2.10,0.05) -- (2.10,2.00);
+  \draw[draw=smoke,line width=.6pt] (2.22,0.05) -- (2.22,2.00);
+  % Downtown on-time (open dots around (1.42, 1.08))
+  \foreach \x/\y in {1.15/1.15, 1.38/1.32, 1.58/1.05, 1.28/0.88, 1.52/0.85, 1.68/1.24} {
+    \draw[draw=ink,fill=paper,line width=.6pt] (\x,\y) circle (1.2pt);
+  }
+  % Late outer zones: SW suburbs, East N-S riverside strip, NE university
+  \foreach \x/\y in {
+    0.38/0.42, 0.58/0.58, 0.50/0.28, 0.75/0.40,
+    2.45/0.45, 2.45/0.78, 2.45/1.10, 2.45/1.42,
+    2.68/1.68, 2.92/1.80, 2.88/1.55
+  } {
+    \fill[ink] (\x,\y) circle (1.2pt);
+  }
+}
+
+% 1. gamma = 0.05
+\begin{scope}[shift={(0.75,0.72)}]
+  \node[tinylabel] at (1.62,2.30) {\textbf{$\gamma = 0.05$}};
+  \nsrivermap
+  \draw[draw=ink,line width=1.05pt] (1.35,1.08) ellipse (1.02cm and 0.72cm);
+  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{山太宽，边界过钝}{wide hills, too blunt}};
+\end{scope}
+
+% 2. gamma = 0.5 (TERRACOTTA SWEET SPOT)
+\begin{scope}[shift={(4.42,0.72)}]
+  \node[tinylabel,text=clay] at (1.62,2.30) {\textbf{$\gamma = 0.5$}};
+  \nsrivermap
+  \draw[draw=clay,line width=1.45pt] plot[smooth cycle,tension=0.78] coordinates {
+    (0.95,0.92) (1.10,1.46) (1.75,1.48) (1.98,1.12) (1.88,0.68) (1.22,0.66)
+  };
+  \node[font=\scriptsize\bfseries,text=clay] at (1.62,-0.32) {\bi{恰包住外环与河岸}{hugs ring \& river}};
+\end{scope}
+
+% 3. gamma = 5
+\begin{scope}[shift={(8.09,0.72)}]
+  \node[tinylabel] at (1.62,2.30) {\textbf{$\gamma = 5$}};
+  \nsrivermap
+  \draw[draw=ink,line width=1.0pt] plot[smooth cycle,tension=0.9] coordinates {
+    (1.02,1.12) (1.25,1.44) (1.52,1.26) (1.76,1.36) (1.86,0.98) (1.56,0.72) (1.18,0.76)
+  };
+  \draw[draw=ink,line width=.8pt] (0.55,0.42) circle (0.28cm);
+  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{边界晃动鼓小袋}{wobbles \& pockets}};
+\end{scope}
+
+% 4. gamma = 50
+\begin{scope}[shift={(11.76,0.72)}]
+  \node[tinylabel] at (1.62,2.30) {\textbf{$\gamma = 50$}};
+  \nsrivermap
+  \foreach \x/\y in {0.38/0.42, 0.58/0.58, 0.50/0.28, 0.75/0.40, 2.45/0.45, 2.45/0.78, 2.45/1.10, 2.45/1.42, 2.68/1.68, 2.92/1.80, 2.88/1.55} {
+    \draw[draw=ink,line width=.7pt] (\x,\y) circle (0.12cm);
+  }
+  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{尖刺孤岛（过拟合）}{tiny spikes (overfit)}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

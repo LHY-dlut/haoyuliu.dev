@@ -1,89 +1,138 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.0);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.2);
 
-% Subtle downtown street grid
-\begin{scope}[draw=rule,line width=.45pt]
-  \draw (4.4,3.8) -- (6.9,3.8);
-  \draw (4.6,4.5) -- (7.1,4.5);
-  \draw (4.9,5.2) -- (6.7,5.2);
-  \draw (5.0,3.4) -- (5.0,5.5);
-  \draw (5.8,3.3) -- (5.8,5.6);
-  \draw (6.5,3.5) -- (6.5,5.3);
+% === LEFT: Overhead City Map — TRUE LECTURE GEOGRAPHY (River runs N-S on the East side!) ===
+\begin{scope}[shift={(0.45,0.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0.25,7.08) {\bi{俯瞰全城 600 笔订单 · 东侧南北向河流}{A river east of the kitchen}};
+
+  % Subtle downtown street grid around central kitchen (3.85, 3.65)
+  \begin{scope}[draw=rule,line width=.42pt]
+    \draw (2.65,3.05) -- (5.05,3.05);
+    \draw (2.55,3.65) -- (5.15,3.65);
+    \draw (2.75,4.25) -- (4.95,4.25);
+    \draw (3.25,2.55) -- (3.25,4.75);
+    \draw (3.85,2.45) -- (3.85,4.85);
+    \draw (4.45,2.65) -- (4.45,4.65);
+  \end{scope}
+
+  % North-to-South river running down the east side (x ~ 5.65..6.05, corresponding to east ~ 2 km)
+  \draw[draw=smoke,line width=.9pt] plot[smooth] coordinates {(5.58,6.65) (5.70,5.10) (5.62,3.55) (5.74,1.95) (5.65,0.35)};
+  \draw[draw=smoke,line width=.9pt] plot[smooth] coordinates {(6.02,6.65) (6.14,5.10) (6.06,3.55) (6.18,1.95) (6.09,0.35)};
+  \foreach \ry in {0.95, 2.25, 3.35, 4.75, 5.95} {
+    \draw[draw=rule,line width=.45pt] (5.82,\ry) -- (5.86,{\ry+0.42});
+  }
+  \node[tinylabel,rotate=-90] at (5.38,5.75) {\itshape\bi{河（南北向）}{River (N--S)}};
+
+  % East-West bridge near downtown
+  \draw[draw=ink,line width=1.05pt] (5.46,3.82) -- (6.22,3.82);
+  \draw[draw=ink,line width=1.05pt] (5.46,3.60) -- (6.22,3.60);
+
+  % 1. Downtown & Central Kitchen square at (3.85, 3.65)
+  \draw[draw=smoke,dashed,line width=.65pt] (3.85,3.65) ellipse (1.32cm and 1.05cm);
+  \foreach \x/\y in {3.20/3.95, 3.48/3.22, 4.25/4.08, 4.38/3.30, 3.62/4.25, 4.05/2.98, 3.05/3.52, 4.55/3.75} {
+    \fill[ink] (\x,\y) circle (1.35pt);
+  }
+  \fill[ink] (3.73,3.53) rectangle (3.97,3.77);
+  \node[tinylabel,lt,fill=paper,inner sep=1pt] at (4.06,3.28) {\textbf{\bi{厨房}{Kitchen}}};
+
+  % 2. Southwest Suburbs (bottom-left, west of river)
+  \draw[draw=smoke,dashed,line width=.65pt] (1.65,1.45) ellipse (1.12cm and 0.72cm);
+  \foreach \x/\y in {1.15/1.55, 1.52/1.18, 1.95/1.68, 1.78/1.05, 2.25/1.42, 1.28/1.15} {
+    \fill[muted] (\x,\y) circle (1.35pt);
+  }
+  \node[tinylabel] at (1.65,2.40) {\itshape\bi{西南郊区}{Suburbs}};
+
+  % 3. Northeast University (top-right, across the river)
+  \draw[draw=smoke,dashed,line width=.65pt] (7.45,5.68) ellipse (1.05cm and 0.65cm);
+  \foreach \x/\y in {6.95/5.78, 7.28/5.42, 7.68/5.92, 7.98/5.58, 7.45/5.72, 7.12/5.95} {
+    \fill[muted] (\x,\y) circle (1.35pt);
+  }
+  \node[tinylabel] at (7.45,6.55) {\itshape\bi{东北大学城}{University}};
+
+  % 4. Thin North-South Riverside Flats strip (just east across the river!)
+  \draw[draw=smoke,dashed,line width=.65pt] (6.62,2.85) ellipse (0.36cm and 1.78cm);
+  \foreach \y in {1.35, 1.82, 2.28, 2.75, 3.22, 3.68, 4.15, 4.48} {
+    \fill[muted] (6.62,\y) circle (1.35pt);
+  }
+  \node[tinylabel,lt,align=left] at (7.10,2.78) {\itshape\bi{河岸狭长公寓\\（难停车）}{Riverside\\flats}};
+
+  % Lonely outer houses sitting far out on their own
+  \foreach \lx/\ly in {0.82/5.85, 0.72/3.45, 3.45/0.58, 8.35/0.78} {
+    \draw[draw=muted,fill=paper,line width=.75pt] (\lx,\ly) circle (1.7pt);
+  }
+  \node[tinylabel,lt] at (0.92,6.01) {\itshape\bi{远郊孤立房}{Lonely houses}};
+
+  % TASK 1: Regression (Ben's scooter route across bridge)
+  \draw[draw=ink,line width=1.05pt,densely dashed,-{Stealth[length=3.6pt]}]
+    plot[smooth] coordinates {(3.85,3.65) (4.85,3.72) (5.85,3.72) (6.62,3.15)};
+  \node[tinylabel,lt] at (0.32,6.48) {\textbf{\bi{1 回归}{1 Regression}} \itshape\bi{预测分钟数}{minutes}};
+
+  % TASK 2: THE ONE TERRACOTTA FOCAL POINT — 40-min ring (east edge hugging the N-S river!)
+  \draw[draw=clay,line width=1.45pt] (3.62,3.65) circle (1.88cm);
+  \draw[draw=clay,line width=.65pt] (2.25,4.95) -- (1.75,5.32);
+  \node[tinylabel,text=clay,rt] at (\bi{2.82}{2.53},5.47) {\textbf{\bi{2 分类}{2 Late?}} \itshape\bi{40 分钟边界}{40 min}};
+
+  % TASK 3: Clustering label pointing to neighborhood ovals
+  \node[tinylabel,lt] at (0.32,0.28) {\textbf{\bi{3 聚类}{3 Clusters}} \itshape\bi{无标签找片区}{areas}};
 \end{scope}
 
-% Diagonal winding river (two banks + delicate parallel water ripples)
-\draw[draw=smoke,line width=.85pt] plot[smooth] coordinates {(1.4,0.6) (4.2,2.1) (7.4,3.6) (10.5,5.2) (13.6,7.3)};
-\draw[draw=smoke,line width=.85pt] plot[smooth] coordinates {(2.3,0.4) (5.0,1.8) (8.1,3.2) (11.2,4.8) (14.4,6.9)};
-\foreach \t in {0.15,0.35,0.62,0.82} {
-  \draw[draw=rule,line width=.45pt] ({1.8+11.5*\t},{0.5+6.1*\t}) -- ++(0.65,0.34);
-}
-\node[tinylabel,rotate=28] at (12.4,6.08) {\itshape\bi{河}{River}};
+% Vertical divider
+\draw[draw=rule,line width=.55pt] (9.38,0.55) -- (9.38,7.65);
 
-% Bridge over the river
-\draw[draw=ink,line width=1.05pt] (7.25,3.85) -- (8.15,3.15);
-\draw[draw=ink,line width=1.05pt] (7.48,4.02) -- (8.38,3.32);
-\draw[draw=muted,line width=.55pt] (7.52,3.26) -- (6.65,2.45) -- (6.45,2.45);
-\node[tinylabel,rt] at (6.38,2.45) {\itshape\bi{桥}{Bridge}};
+% === RIGHT: Normal Programming vs. Machine Learning + Past Order Table ===
+\begin{scope}[shift={(9.75,0.65)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.98) {\bi{从手写规则到从样本学参数}{Learning the rule from past orders}};
 
-% Rain streaks over southwest suburbs
-\begin{scope}[draw=muted,line width=.45pt,opacity=.65]
-  \foreach \x/\y in {1.0/4.9, 1.4/5.1, 1.8/4.8, 2.2/5.2, 2.6/4.9, 1.2/4.2, 1.7/4.4, 2.3/4.3} {
-    \draw (\x,\y) -- ++(-0.16,-0.40);
-  }
-\end{scope}
+  % Normal programming vs ML flow (box-free clean hairlines)
+  \node[tinylabel,lt] at (0,6.32) {\textbf{\bi{传统编程}{By hand}}\hspace{0.25cm}\bi{输入 $\mathbf x$ 与规则 $5d+10$ 得到预测}{Apply a rule to $\mathbf{x}$}};
+  \node[tinylabel,text=clay,lt] at (0,5.76) {\textbf{\bi{机器学习}{Learning}}\hspace{0.22cm}\bi{用历史输入和答案学参数 $\theta$}{Fit $\theta$ to $(\mathbf{x},y)$}};
 
-% Four neighborhood clusters (subtle dashed outlines + dots)
-% 1. Downtown
-\draw[draw=smoke,dashed,line width=.65pt] (5.75,4.45) ellipse (1.55cm and 1.05cm);
-\foreach \x/\y in {5.1/4.7, 5.4/4.0, 6.2/4.8, 6.4/4.1, 5.6/4.9, 6.0/3.9} {\fill[ink] (\x,\y) circle (1.4pt);}
-\fill[ink] (5.75,4.42) circle (2.8pt);
-\node[tinylabel,lt] at (5.92,4.62) {\bi{厨房}{Kitchen}};
+  \draw[draw=rule,line width=.5pt] (0,5.32) -- (5.75,5.32);
 
-% 2. Southwest suburbs
-\draw[draw=smoke,dashed,line width=.65pt] (2.45,2.45) ellipse (1.25cm and 0.85cm);
-\foreach \x/\y in {1.9/2.6, 2.3/2.2, 2.8/2.7, 2.5/2.0, 3.1/2.4, 2.0/2.1} {\fill[muted] (\x,\y) circle (1.4pt);}
-\node[tinylabel] at (2.45,3.58) {\itshape\bi{西南郊区}{SW suburbs}};
+  % Past orders feature/label table preview (00_features_labels.png)
+  \node[font=\scriptsize\bfseries,lt] at (0,4.90) {\bi{下单前已知 = 特征 $\mathbf{x}_i$}{Inputs $\mathbf{x}_i$ at order time}};
+  \node[font=\scriptsize\bfseries,text=clay,rt] at (5.75,4.90) {\bi{送达后结果 = 标签 $y_i$}{Label $y_i$}};
+  \draw[draw=ink,line width=.65pt] (0,4.62) -- (5.75,4.62);
 
-% 3. Northeast university town
-\draw[draw=smoke,dashed,line width=.65pt] (9.15,6.40) ellipse (1.35cm and 0.78cm);
-\foreach \x/\y in {8.5/6.5, 8.9/6.1, 9.4/6.6, 9.8/6.3, 9.1/6.7, 8.7/6.3} {\fill[muted] (\x,\y) circle (1.4pt);}
-\node[tinylabel] at (9.15,7.42) {\itshape\bi{东北大学城}{University town}};
+  \node[font=\scriptsize,text=muted,lt] at (0,4.30) {\bi{距离}{Dist}};
+  \node[font=\scriptsize,text=muted,lt] at (0.98,4.30) {\bi{时刻}{Hour}};
+  \node[font=\scriptsize,text=muted,lt] at (2.02,4.30) {\bi{下雨}{Rain}};
+  \node[font=\scriptsize,text=muted,lt] at (2.88,4.30) {\bi{高峰}{Rush}};
+  \draw[draw=rule,dashed,line width=.55pt] (3.76,3.02) -- (3.76,4.58);
+  \node[font=\scriptsize,text=clay,lt] at (3.94,4.30) {\bi{分钟}{Min}};
+  \node[font=\scriptsize,text=clay,lt] at (4.86,4.30) {\bi{超时}{Late}};
+  \draw[draw=rule,line width=.45pt] (0,4.08) -- (5.75,4.08);
 
-% 4. Riverside strip
-\draw[draw=smoke,dashed,line width=.65pt,rotate around={27:(9.25,2.95)}] (9.25,2.95) ellipse (2.65cm and 0.48cm);
-\foreach \x/\y in {7.3/2.0, 8.0/2.3, 8.7/2.65, 9.4/3.0, 10.1/3.35, 10.8/3.7, 11.4/4.0} {\fill[muted] (\x,\y) circle (1.4pt);}
-\node[tinylabel,rotate=27] at (9.55,2.28) {\itshape\bi{河岸住宅带}{Riverside strip}};
+  % Highlighted example row from lecture (8 km, 10:45, rain, off-peak -> 51 min, late)
+  \node[font=\scriptsize\bfseries,lt] at (0,3.76) {8.0 km};
+  \node[font=\scriptsize\bfseries,lt] at (0.98,3.76) {10:45};
+  \node[font=\scriptsize\bfseries,lt] at (2.02,3.76) {\bi{是}{Yes}};
+  \node[font=\scriptsize\bfseries,lt] at (2.88,3.76) {\bi{否}{No}};
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (3.94,3.76) {51};
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (4.86,3.76) {\bi{超时}{Late}};
 
-% --- TASK 1: Regression (Ben's delivery route) ---
-\draw[draw=ink,line width=1.05pt,densely dashed,-{Stealth[length=4pt]}]
-  plot[smooth] coordinates {(5.75,4.42) (6.95,4.15) (7.80,3.55) (9.20,3.20) (10.35,3.55)};
-\draw[draw=muted,line width=.6pt] (10.45,3.62) -- (12.15,4.62) -- (12.45,4.62);
-\node[tinylabel,lt,align=left] at (12.52,4.62) {\textbf{\bi{回归}{Regression}}\\\itshape\bi{还要几分钟？}{how many minutes?}};
+  \node[font=\scriptsize,text=muted,lt] at (0,3.32) {0.5 km};
+  \node[font=\scriptsize,text=muted,lt] at (0.98,3.32) {13:20};
+  \node[font=\scriptsize,text=muted,lt] at (2.02,3.32) {\bi{否}{No}};
+  \node[font=\scriptsize,text=muted,lt] at (2.88,3.32) {\bi{否}{No}};
+  \node[font=\scriptsize,text=muted,lt] at (3.94,3.32) {8};
+  \node[font=\scriptsize,text=muted,lt] at (4.86,3.32) {\bi{准时}{On time}};
+  \draw[draw=ink,line width=.65pt] (0,3.02) -- (5.75,3.02);
 
-% --- TASK 2: Classification (THE ONE TERRACOTTA FOCAL POINT: 40-min isochrone) ---
-\draw[draw=clay,line width=1.45pt] (5.75,4.45) ellipse (2.45cm and 1.65cm);
-\draw[draw=clay,line width=.7pt] (4.35,5.92) -- (3.65,6.55) -- (2.90,6.55);
-\node[tinylabel,rt,text=clay,align=right] at (2.82,6.55) {\textbf{\bi{分类}{Classification}}\\\itshape\bi{40 分钟等时圈}{40-min isochrone}};
+  % Train once, predict one new order at a time + Task 4 shadow
+  \node[tinylabel,lt,align=left] at (0,2.32) {\textbf{\bi{铁律}{Inputs}}\hspace{0.18cm}\itshape\bi{用已完成的订单训练。\\预测时只用下单当时已知的列。}{Use only facts known\\when the order arrives.}};
 
-% --- TASK 3: Clustering callout ---
-\draw[draw=muted,line width=.6pt] (7.85,6.65) -- (6.95,7.05) -- (6.45,7.05);
-\node[tinylabel,rt,align=right] at (6.38,7.05) {\textbf{\bi{聚类}{Clustering}}\\\itshape\bi{四个自然片区}{four natural zones}};
-
-% --- TASK 4: Dimensionality reduction (card casting a shadow in lower-right corner) ---
-\begin{scope}[shift={(13.55,1.72)}]
-  % Tilted 20-col profile card
-  \draw[draw=ink,fill=paper,line width=.75pt] (-0.95,0.45) -- (0.75,0.95) -- (1.15,0.15) -- (-0.55,-0.35) -- cycle;
-  \foreach \k in {-0.55,-0.25,0.05,0.35} {
-    \draw[draw=smoke,line width=.45pt] (\k,0.32+0.25*\k) -- ++(0.32,-0.64);
-  }
-  % Projection rays down to shadow strip
-  \draw[draw=rule,dashed,line width=.5pt] (-0.55,-0.35) -- (-0.75,-0.95);
-  \draw[draw=rule,dashed,line width=.5pt] (1.15,0.15) -- (0.95,-0.95);
-  % Shadow line
-  \draw[draw=ink,line width=1.6pt,line cap=round] (-0.75,-0.95) -- (0.95,-0.95);
-  \node[tinylabel,rt,align=right] at (-1.10,-0.48) {\textbf{\bi{降维}{Reduction}}\\\itshape\bi{20 列压成一道影子}{20 cols to a shadow}};
+  % Task 4 miniature dimensionality reduction card casting 2D shadow
+  \draw[draw=rule,line width=.5pt] (0,1.48) -- (5.75,1.48);
+  \node[tinylabel,lt,align=left] at (0,0.72) {\textbf{\bi{4 降维（PCA）}{4 PCA}}\\\itshape\bi{把 400 位老客的 20 列画像\\压成一张二维平面影子}{20 columns on one plane}};
+  \begin{scope}[shift={(4.65,0.88)}]
+    \draw[draw=ink,fill=paper,line width=.7pt] (-0.72,0.22) -- (0.45,0.52) -- (0.75,-0.02) -- (-0.42,-0.32) -- cycle;
+    \draw[draw=rule,dashed,line width=.45pt] (-0.42,-0.32) -- (-0.55,-0.68);
+    \draw[draw=rule,dashed,line width=.45pt] (0.75,-0.02) -- (0.62,-0.68);
+    \draw[draw=ink,line width=1.45pt,line cap=round] (-0.55,-0.68) -- (0.62,-0.68);
+  \end{scope}
 \end{scope}
 
 \end{tikzpicture}

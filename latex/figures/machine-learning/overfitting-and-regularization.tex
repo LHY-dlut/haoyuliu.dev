@@ -1,0 +1,127 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+
+% === LEFT TOP: Degree-15 Giant Alternating Weights (+-2,000,000) vs Ridge Shrinkage (max ~15) ===
+\begin{scope}[shift={(0.75,5.15)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.10) {\bi{15 次多项式的权重柱 · 近 200 万的正负抵消}{Degree-15 weights · Giant $\pm 2\text{M}$ cancellation vs. Ridge}};
+
+  % Zero axis for lambda=0 huge weights
+  \draw[draw=muted,line width=.65pt] (0,1.65) -- (6.85,1.65);
+  \node[tinylabel,lt] at (0,2.63) {\itshape$\lambda=0$\bi{：近 200 万}{: peak near 2M}};
+  \foreach \i/\h in {0/0.12, 1/-0.25, 2/0.48, 3/-0.75, 4/0.95, 5/-0.98, 6/0.92, 7/-0.82, 8/0.68, 9/-0.52, 10/0.36, 11/-0.22} {
+    \pgfmathsetmacro{\bx}{0.32 + \i*0.54}
+    \fill[smoke] (\bx,1.65) rectangle ({\bx+0.30},{1.65+\h});
+  }
+
+  % Zero axis for Ridge lambda=1 (shrunk to ~15!)
+  \draw[draw=muted,line width=.65pt] (0,0.28) -- (6.85,0.28);
+  \node[tinylabel,text=clay,lt] at (3.65,0.55) {\textbf{$\lambda=1$}\itshape\bi{：最大仅 $\approx 15$}{: peak near 15}};
+  \foreach \i/\h in {0/0.16, 1/-0.08, 2/0.06, 3/-0.05, 4/0.04, 5/-0.03} {
+    \pgfmathsetmacro{\bx}{0.32 + \i*0.54}
+    \fill[clay] (\bx,0.28) rectangle ({\bx+0.30},{0.28+\h});
+  }
+\end{scope}
+
+% === LEFT BOTTOM: Tufte 3-panel small-multiples strip — lambda = 0 vs 1 vs 1000 ===
+\begin{scope}[shift={(0.75,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.82) {\bi{惩罚强度 $\lambda$ 三档对照（固定 15 次多项式）}{Tuning penalty $\lambda$ on the degree-15 curve}};
+
+  % Mini panel 1: lambda = 0
+  \begin{scope}[shift={(0,0.55)}]
+    \draw[draw=rule,line width=.55pt] (0,0) -- (2.05,0);
+    \draw[draw=rule,line width=.55pt] (0,0) -- (0,2.35);
+    \foreach \x/\y in {0.2/0.35, 0.55/0.72, 0.95/1.05, 1.35/1.45, 1.80/1.75} {\fill[muted] (\x,\y) circle (1.2pt);}
+    \draw[draw=ink,line width=.85pt] plot[smooth] coordinates {(0.2,0.35) (0.55,0.72) (0.78,2.22) (0.95,1.05) (1.15,0.18) (1.35,1.45) (1.80,1.75)};
+    \node[tinylabel] at (1.02,2.62) {\textbf{$\lambda=0$}};
+    \node[font=\scriptsize,text=muted] at (1.02,-0.34) {\bi{剧烈摇摆}{wild wiggles}};
+  \end{scope}
+
+  % Mini panel 2: lambda = 1 (TERRACOTTA SWEET SPOT)
+  \begin{scope}[shift={(2.42,0.55)}]
+    \draw[draw=rule,line width=.55pt] (0,0) -- (2.05,0);
+    \draw[draw=rule,line width=.55pt] (0,0) -- (0,2.35);
+    \foreach \x/\y in {0.2/0.35, 0.55/0.72, 0.95/1.05, 1.35/1.45, 1.80/1.75} {\fill[ink] (\x,\y) circle (1.2pt);}
+    \draw[draw=clay,line width=1.4pt] plot[smooth] coordinates {(0.15,0.28) (0.65,0.82) (1.25,1.34) (1.88,1.78)};
+    \node[tinylabel,text=clay] at (1.02,2.62) {\textbf{$\lambda=1$}};
+    \node[font=\scriptsize\bfseries,text=clay] at (1.02,-0.34) {\bi{平顺贴合}{calm curve}};
+  \end{scope}
+
+  % Mini panel 3: lambda = 1000
+  \begin{scope}[shift={(4.84,0.55)}]
+    \draw[draw=rule,line width=.55pt] (0,0) -- (2.05,0);
+    \draw[draw=rule,line width=.55pt] (0,0) -- (0,2.35);
+    \foreach \x/\y in {0.2/0.35, 0.55/0.72, 0.95/1.05, 1.35/1.45, 1.80/1.75} {\fill[muted] (\x,\y) circle (1.2pt);}
+    \draw[draw=muted,line width=1.05pt] (0.12,1.12) -- (1.92,1.18);
+    \node[tinylabel] at (1.02,2.62) {\textbf{$\lambda=1000$}};
+    \node[font=\scriptsize,text=muted] at (1.02,-0.34) {\bi{压平欠拟合}{squashed flat}};
+  \end{scope}
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (8.10,0.60) -- (8.10,8.25);
+
+% === RIGHT TOP: 3-Row Comparison (Plain vs Ridge vs Lasso) on 3 real + 6 silly columns ===
+\begin{scope}[shift={(8.50,3.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.70) {\bi{塞入 6 列荒唐特征 · 普通回归 vs. Ridge vs. Lasso}{3 real + 6 silly columns across Plain, Ridge, and Lasso}};
+
+  % Divider between 3 real features and 6 silly features
+  \draw[draw=rule,dashed,line width=.6pt] (2.42,0.55) -- (2.42,4.18);
+  \node[font=\scriptsize\bfseries,lt] at (0.15,4.25) {\bi{真实有效列}{Real columns}};
+  \node[font=\scriptsize,text=muted,lt] at (2.62,4.25) {\itshape\bi{6 列无关噪声（鞋码、月相等）}{6 junk columns (shoe, moon, \dots)}};
+
+  % Row 1: Plain regression (y = 3.45)
+  \node[font=\scriptsize,rt] at (6.85,3.78) {\itshape\bi{无惩罚}{Plain}};
+  \draw[draw=rule,line width=.5pt] (0,3.38) -- (6.85,3.38);
+  \foreach \i/\h in {0/0.55, 1/0.42, 2/0.25, 3/0.24, 4/-0.20, 5/0.22, 6/-0.25, 7/0.18, 8/-0.21} {
+    \pgfmathsetmacro{\xx}{0.22 + \i*0.72 + (\i>2 ? 0.22 : 0)}
+    \fill[muted] (\xx,3.38) rectangle ({\xx+0.34},{3.38+\h});
+  }
+
+  % Row 2: Ridge (y = 2.22) — shrinks junk but never exact zero
+  \node[font=\scriptsize,rt] at (6.85,2.62) {\itshape Ridge (L2)};
+  \draw[draw=rule,line width=.5pt] (0,2.22) -- (6.85,2.22);
+  \foreach \i/\h in {0/0.48, 1/0.36, 2/0.20, 3/0.10, 4/-0.08, 5/0.09, 6/-0.11, 7/0.07, 8/-0.09} {
+    \pgfmathsetmacro{\xx}{0.22 + \i*0.72 + (\i>2 ? 0.22 : 0)}
+    \fill[smoke] (\xx,2.22) rectangle ({\xx+0.34},{2.22+\h});
+  }
+
+  % Row 3: Lasso (y = 1.05) — keeps 3 real columns, zeroes all 6 junk columns!
+  \node[font=\scriptsize\bfseries,text=clay,rt] at (6.85,1.48) {Lasso (L1)};
+  \draw[draw=rule,line width=.5pt] (0,1.05) -- (6.85,1.05);
+  \foreach \i/\h in {0/0.46, 1/0.35, 2/0.18} {
+    \pgfmathsetmacro{\xx}{0.22 + \i*0.72}
+    \fill[ink] (\xx,1.05) rectangle ({\xx+0.34},{1.05+\h});
+  }
+  \foreach \i in {3,4,5,6,7,8} {
+    \pgfmathsetmacro{\xx}{0.39 + \i*0.72 + 0.22}
+    \fill[clay] (\xx,1.05) circle (2.1pt);
+  }
+
+  % Bottom column labels
+  \foreach \i/\lbl in {
+    0/{\bi{距离}{Dist}}, 1/{\bi{雨}{Rain}}, 2/{\bi{高峰}{Rush}},
+    3/{\bi{鞋码}{Shoe}}, 4/{\bi{月相}{Moon}}, 5/{\bi{幸运}{Luck}},
+    6/{\bi{鸽子}{Bird}}, 7/{\bi{表情}{Icon}}, 8/{\bi{尾号}{Digit}}
+  } {
+    \pgfmathsetmacro{\xx}{0.39 + \i*0.72 + (\i>2 ? 0.22 : 0)}
+    \node[font=\scriptsize,text=muted] at (\xx,0.38) {\lbl};
+  }
+\end{scope}
+
+% === RIGHT BOTTOM: Why exact zero? Price of w = 0.1 -> 0 ===
+\begin{scope}[shift={(8.50,0.65)}]
+  \draw[draw=rule,line width=.5pt] (0,2.58) -- (6.85,2.58);
+  \node[font=\footnotesize\bfseries,lt] at (0,2.16) {\bi{为什么恰好归零？小权重 $w=0.1$ 的惩罚账单}{Why exact zero? Penalty bill on a small weight $w=0.1$}};
+
+  \node[font=\scriptsize,rt] at (1.52,1.42) {Ridge (L2)};
+  \fill[muted] (1.68,1.24) rectangle (2.12,1.60);
+  \node[tinylabel,lt] at (2.25,1.42) {\itshape$0.1^2\lambda = 0.01\lambda$ \bi{（惩罚较轻）}{(nearly free)}};
+
+  \node[font=\scriptsize\bfseries,text=clay,rt] at (1.52,0.58) {Lasso (L1)};
+  \fill[clay] (1.68,0.40) rectangle (6.08,0.76);
+  \node[font=\scriptsize\bfseries,text=paper] at (3.88,0.58) {$|0.1|\lambda = 0.10\lambda$ \bi{（十倍）}{(10$\times$ full rate)}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

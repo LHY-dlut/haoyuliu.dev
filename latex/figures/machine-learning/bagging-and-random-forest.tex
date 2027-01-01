@@ -1,0 +1,114 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.8);
+
+% === LEFT: Bootstrap resampling with replacement + 200-tree jump cancellation ===
+\begin{scope}[shift={(0.75,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.32) {\bi{Bagging · 有放回自助抽样，200 棵深树跳阶相消}{Bagging with 200 trees}};
+
+  % Original sample strip (6 illustrative order dots out of 20)
+  \node[font=\scriptsize,text=muted,lt] at (0,5.68) {\bi{样本节选}{Sample}};
+  \foreach \i in {1,...,6} {
+    \draw[draw=ink,fill=card,line width=.65pt] ({1.25+\i*0.68},5.68) circle (0.20cm);
+    \node[font=\scriptsize] at ({1.25+\i*0.68},5.68) {\i};
+  }
+
+  % 3 Bootstrap resamples (some show up twice x2, some not at all)
+  \node[font=\scriptsize,text=muted,lt] at (0,4.88) {\bi{重采样 1}{Draw 1}};
+  \foreach \i/\v in {1/1, 2/2, 3/2, 4/4, 5/6, 6/6} {
+    \draw[draw=muted,fill=paper,line width=.6pt] ({1.25+\i*0.68},4.88) circle (0.19cm);
+    \node[font=\scriptsize,text=ink] at ({1.25+\i*0.68},4.88) {\v};
+  }
+  \node[font=\scriptsize,text=muted,lt] at (5.55,4.88) {\itshape\bi{漏了 3、5}{No 3 or 5}};
+
+  \node[font=\scriptsize,text=muted,lt] at (0,4.22) {\bi{重采样 2}{Draw 2}};
+  \foreach \i/\v in {1/1, 2/3, 3/3, 4/5, 5/5, 6/6} {
+    \draw[draw=muted,fill=paper,line width=.6pt] ({1.25+\i*0.68},4.22) circle (0.19cm);
+    \node[font=\scriptsize,text=ink] at ({1.25+\i*0.68},4.22) {\v};
+  }
+  \node[font=\scriptsize,text=muted,lt] at (5.55,4.22) {\itshape$\cdots \times 200$ \bi{棵}{trees}};
+
+  % Bottom-left plot: 5 faint wild stairs (17 min jumps) averaging into 1 smooth curve (5.5 min max step)
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0.35) -- (6.65,0.35);
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0.35) -- (0,3.45);
+  \node[tinylabel,lt] at (0.14,3.38) {\itshape\bi{分钟}{Minutes}};
+
+  \draw[draw=smoke,line width=.55pt] (0.15,0.75) -| (1.35,1.65) -| (2.85,2.45) -| (4.55,2.10) -| (6.45,3.05);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.58) -| (1.02,1.95) -| (2.50,1.78) -| (4.10,2.75) -| (6.45,2.68);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.98) -| (1.78,1.35) -| (3.35,2.58) -| (5.00,2.38) -| (6.45,3.18);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.68) -| (1.22,1.75) -| (3.05,2.08) -| (4.75,2.88) -| (6.45,2.82);
+
+  \draw[draw=ink,line width=1.5pt] plot[smooth] coordinates {(0.15,0.74) (1.35,1.58) (2.85,2.22) (4.55,2.62) (6.45,2.92)};
+  \node[tinylabel,lt] at (0.35,3.02) {\itshape\bi{单树最大跳阶 $\approx 17$ 分}{One tree, 17 min}};
+  \node[tinylabel,lt] at (2.85,0.82) {\textbf{\bi{200 棵平均：最大落差缩至 $\approx 5.5$ 分}{Average, 5.5 min}}};
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (8.10,0.60) -- (8.10,7.25);
+
+% === RIGHT: Why Bagging still correlates on 5 columns vs Random Forest (max_features) ===
+\begin{scope}[shift={(8.55,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.32) {\bi{五列特征的陷阱 · 纯 Bagging 千树一面 vs. 随机森林}{200 orders and five features}};
+
+  % Top-right: Plain Bagging — all 200 trees grab Distance > 3 km first!
+  \node[tinylabel,lt] at (0,5.68) {\textbf{\bi{纯 Bagging（每步看全 5 列）}{Bagging}}\hspace{0.18cm}\itshape\bi{200 棵树都先问距离}{200 distance splits}};
+
+  \foreach \k in {0,1,2} {
+    \begin{scope}[shift={({0.95+\k*2.25},4.15)}]
+      \fill[muted] (0,0.85) circle (2.3pt);
+      \node[font=\scriptsize,text=muted,above] at (0,0.90) {\bi{距离 $>3$?}{Dist $>3$?}};
+      \draw[draw=muted,line width=.75pt] (0,0.85) -- (-0.55,0.18);
+      \draw[draw=muted,line width=.75pt] (0,0.85) -- (0.55,0.18);
+      \fill[smoke] (-0.55,0.18) circle (1.8pt);
+      \fill[smoke] (0.55,0.18) circle (1.8pt);
+      \draw[draw=smoke,line width=.6pt] (-0.55,0.18) -- (-0.80,-0.32);
+      \draw[draw=smoke,line width=.6pt] (-0.55,0.18) -- (-0.30,-0.32);
+      \draw[draw=smoke,line width=.6pt] (0.55,0.18) -- (0.30,-0.32);
+      \draw[draw=smoke,line width=.6pt] (0.55,0.18) -- (0.80,-0.32);
+    \end{scope}
+  }
+  \node[tinylabel,text=muted,lt] at (0,3.38) {\itshape\bi{树间相关性 $\rho$ 高，相似的误差难靠平均抵消。}{Shared errors survive averaging.}};
+
+  \draw[draw=rule,line width=.5pt] (0,2.98) -- (6.75,2.98);
+
+  % Bottom-right: Random Forest — random candidate columns (max_features) at EVERY question!
+  \node[tinylabel,text=clay,lt] at (0,2.52) {\textbf{\bi{随机森林（每次提问只抽少数列 \texttt{max\_features}）}{Random forest with fewer features per split}}};
+
+  % Tree A: starts with Distance
+  \begin{scope}[shift={(0.95,0.95)}]
+    \fill[ink] (0,0.85) circle (2.4pt);
+    \node[font=\scriptsize\bfseries,above] at (0,0.90) {\bi{距离 $>3$?}{Dist $>3$?}};
+    \draw[draw=ink,line width=.85pt] (0,0.85) -- (-0.55,0.18);
+    \draw[draw=ink,line width=.85pt] (0,0.85) -- (0.55,0.18);
+    \fill[clay] (-0.55,0.18) circle (2.0pt);
+    \fill[ink] (0.55,0.18) circle (2.0pt);
+    \node[font=\scriptsize,text=clay,below] at (-0.55,0.10) {\bi{下雨?}{Rain?}};
+  \end{scope}
+
+  % Tree B: Distance wasn't in candidate pool -> opens with Clock Hour! (TERRACOTTA)
+  \begin{scope}[shift={(3.20,0.95)}]
+    \fill[clay] (0,0.85) circle (2.6pt);
+    \node[font=\scriptsize\bfseries,text=clay,above] at (0,0.90) {\bi{时段 $\mathrm{up}<0$?}{Time of day?}};
+    \draw[draw=clay,line width=1.05pt] (0,0.85) -- (-0.55,0.18);
+    \draw[draw=clay,line width=1.05pt] (0,0.85) -- (0.55,0.18);
+    \fill[ink] (-0.55,0.18) circle (2.0pt);
+    \fill[ink] (0.55,0.18) circle (2.0pt);
+    \node[font=\scriptsize,below] at (-0.55,0.10) {\bi{距离?}{Dist?}};
+  \end{scope}
+
+  % Tree C: opens with Rush/Rain!
+  \begin{scope}[shift={(5.45,0.95)}]
+    \fill[clay] (0,0.85) circle (2.6pt);
+    \node[font=\scriptsize\bfseries,text=clay,above] at (0,0.90) {\bi{下雨 $=1$?}{Raining?}};
+    \draw[draw=clay,line width=1.05pt] (0,0.85) -- (-0.55,0.18);
+    \draw[draw=clay,line width=1.05pt] (0,0.85) -- (0.55,0.18);
+    \fill[ink] (-0.55,0.18) circle (2.0pt);
+    \fill[clay] (0.55,0.18) circle (2.0pt);
+    \node[font=\scriptsize,text=clay,below] at (0.55,0.10) {\bi{时段?}{Hour?}};
+  \end{scope}
+
+  \node[tinylabel,lt] at (0,0.12) {\itshape\bi{约一半先问距离，其余先问时段或天气。}{About half split on distance first.}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

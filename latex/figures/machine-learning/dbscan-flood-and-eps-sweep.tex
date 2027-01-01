@@ -1,0 +1,108 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+
+% === TOP LEFT: Core, Border & Noise definitions (eps = 600 m, min_samples = 4) ===
+\begin{scope}[shift={(0.80,4.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.30) {\bi{DBSCAN · 半径 600 m，至少四点}{Core, border and noise}};
+
+  % Core circle (holds 5 orders >= 4, counting itself!)
+  \draw[draw=clay,fill=soft,fill opacity=.45,line width=1.0pt] (1.35,1.55) circle (0.92cm);
+  \fill[clay] (1.35,1.55) circle (2.5pt);
+  \foreach \x/\y in {1.05/1.88, 1.68/1.75, 0.85/1.12, 1.98/1.38} {
+    \fill[ink] (\x,\y) circle (1.8pt);
+  }
+  \draw[draw=ink,line width=.6pt,-{Stealth[length=2.4pt]}] (1.35,1.55) -- (0.58,2.08);
+  \node[font=\scriptsize,lt] at (0.35,2.62) {\textbf{\bi{核心点}{Core}} \itshape($\ge 4$ \bi{单}{pts})};
+
+  % Border circle centered on (1.98, 1.38) (holds only 2 orders < 4, yet inside core circle)
+  \draw[draw=muted,dashed,line width=.75pt] (1.98,1.38) circle (0.92cm);
+  \node[font=\scriptsize,text=muted,lt] at (2.15,2.45) {\textbf{\bi{边界点}{Border}} \itshape($<4$, \bi{入群止步}{stops})};
+
+  % Isolated lonely house = Noise circle (holds only 1 < 4)
+  \draw[draw=rule,dotted,line width=.8pt] (5.25,1.55) circle (0.92cm);
+  \draw[draw=ink,fill=paper,line width=.95pt] (5.25,1.55) circle (2.3pt);
+  \node[font=\scriptsize,lt] at (4.55,2.62) {\textbf{\bi{噪声点}{Noise}} \itshape(\bi{孤立远郊房}{lonely house})};
+
+  \node[tinylabel,lt] at (0,0.12) {\itshape\bi{按密度连接，不必预先指定簇数。}{Density sets the number of groups.}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (7.65,4.55) -- (7.65,8.10);
+
+% === TOP RIGHT: Flooding outward along the bank "like a rumor passing down a street" ===
+\begin{scope}[shift={(8.10,4.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.30) {\bi{沿着核心点向外扩展}{Growing a cluster along the river}};
+
+  % Overlapping 600m circles chaining smoothly along the N-S riverside strip (drawn horizontally for space)
+  \foreach \i/\cx/\cy in {0/0.95/1.45, 1/1.65/1.58, 2/2.35/1.50, 3/3.05/1.62, 4/3.75/1.48, 5/4.45/1.55} {
+    \draw[draw=clay,fill=soft,fill opacity=.35,line width=.75pt] (\cx,\cy) circle (0.74cm);
+    \fill[clay] (\cx,\cy) circle (2.0pt);
+    \fill[ink] ({\cx+0.18},{\cy-0.22}) circle (1.35pt);
+    \fill[ink] ({\cx-0.15},{\cy+0.24}) circle (1.35pt);
+  }
+  \draw[draw=clay,line width=1.15pt,-{Stealth[length=3.4pt]}] (0.95,2.38) -- (4.55,2.38);
+  \node[font=\scriptsize\bfseries,text=clay,above] at (2.75,2.40) {\bi{相邻核心点间距不超过 $\varepsilon$}{Core points within $\varepsilon$}};
+
+  % Empty gap + stopped expansion before lonely noise dot at x = 6.25
+  \draw[draw=ink,fill=paper,line width=.9pt] (6.25,1.52) circle (2.1pt);
+  \node[font=\scriptsize,text=muted,above] at (6.15,1.72) {\bi{断流即停}{stops}};
+  \node[tinylabel,lt] at (0,0.12) {\itshape\bi{跑完整条河岸带后周围不再拥挤，扩张自动停下}{Growth stops where the crowd thins.}};
+\end{scope}
+
+\draw[draw=rule,line width=.5pt] (0.75,4.28) -- (15.25,4.28);
+
+% === BOTTOM: Tufte 3-panel small-multiples strip — eps = 0.3 km vs 0.6 km vs 1.0 km on TRUE N-S RIVER MAP ===
+\node[font=\footnotesize\bfseries,lt] at (0.75,3.82) {\bi{圆圈尺寸 \texttt{eps} 的敏感性 · 减半碎成满地噪声，放大则跨河粘成一团}{Changing the radius with \texttt{min\_samples} fixed at four}};
+
+% 1. eps = 0.3 km (15 fragments + 141 noise)
+\begin{scope}[shift={(0.75,0.75)}]
+  \node[tinylabel] at (2.18,2.62) {\textbf{\texttt{eps} $= 0.3$ km}};
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (4.35,2.35);
+  \draw[draw=smoke,line width=.6pt] (2.82,0.06) -- (2.82,2.29);
+  \draw[draw=smoke,line width=.6pt] (2.94,0.06) -- (2.94,2.29);
+  % Tiny fragmented islands + lots of open noise dots!
+  \foreach \cx/\cy in {1.55/1.35, 2.05/1.15, 0.65/0.55, 3.22/0.85, 3.22/1.55, 3.68/1.98} {
+    \draw[draw=ink,line width=.75pt] (\cx,\cy) circle (0.18cm);
+    \fill[ink] (\cx,\cy) circle (1.2pt);
+  }
+  \foreach \nx/\ny in {1.25/1.05, 1.85/1.62, 2.35/1.35, 0.92/0.48, 0.48/0.78, 3.22/0.48, 3.22/1.20, 3.50/1.85, 3.95/2.05, 0.35/2.05, 4.05/0.32} {
+    \draw[draw=muted,fill=paper,line width=.65pt] (\nx,\ny) circle (1.4pt);
+  }
+  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{碎成 15 个小群 $+$ 141 个噪声点}{15 groups, 141 noise points}};
+\end{scope}
+
+% 2. eps = 0.6 km (TERRACOTTA SWEET SPOT: 4 groups + 51 noise)
+\begin{scope}[shift={(5.82,0.75)}]
+  \node[tinylabel,text=clay] at (2.18,2.62) {\textbf{\texttt{eps} $= 0.6$ km, \texttt{min\_samples} $= 4$}};
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (4.35,2.35);
+  \draw[draw=smoke,line width=.6pt] (2.82,0.06) -- (2.82,2.29);
+  \draw[draw=smoke,line width=.6pt] (2.94,0.06) -- (2.94,2.29);
+  % 4 clean natural clusters
+  \draw[draw=clay,fill=soft,fill opacity=.45,line width=1.1pt] (1.85,1.28) ellipse (0.62cm and 0.48cm);
+  \draw[draw=clay,fill=soft,fill opacity=.45,line width=1.1pt] (0.68,0.56) ellipse (0.42cm and 0.30cm);
+  \draw[draw=clay,fill=soft,fill opacity=.45,line width=1.1pt] (3.68,1.96) ellipse (0.42cm and 0.25cm);
+  \draw[draw=clay,fill=soft,fill opacity=.45,line width=1.2pt] (3.22,1.15) ellipse (0.20cm and 0.78cm);
+  % Lonely houses cleanly left out as open noise circles
+  \foreach \nx/\ny in {0.35/2.02, 1.85/0.25, 4.05/0.32, 2.55/2.10} {
+    \draw[draw=ink,fill=paper,line width=.8pt] (\nx,\ny) circle (1.6pt);
+  }
+  \node[font=\scriptsize\bfseries,text=clay] at (2.18,-0.32) {\bi{4 个群，51 个噪声点}{4 groups, 51 noise points}};
+\end{scope}
+
+% 3. eps = 1.0 km (Downtown + University + Strip merge into ONE giant blob!)
+\begin{scope}[shift={(10.90,0.75)}]
+  \node[tinylabel] at (2.18,2.62) {\textbf{\texttt{eps} $= 1.0$ km}};
+  \draw[draw=rule,line width=.5pt] (0,0) rectangle (4.35,2.35);
+  \draw[draw=smoke,line width=.6pt] (2.82,0.06) -- (2.82,2.29);
+  \draw[draw=smoke,line width=.6pt] (2.94,0.06) -- (2.94,2.29);
+  % Fused mega-blob spanning across the river!
+  \draw[draw=ink,fill=card,fill opacity=.65,line width=1.0pt] plot[smooth cycle,tension=0.75] coordinates {
+    (1.18,1.18) (1.65,1.82) (3.35,2.20) (4.05,1.95) (3.50,0.42) (2.95,0.45) (2.35,0.85)
+  };
+  \draw[draw=ink,fill=card,fill opacity=.65,line width=.9pt] (0.68,0.56) ellipse (0.48cm and 0.34cm);
+  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{3 个群，部分区域已连通}{3 groups}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}
