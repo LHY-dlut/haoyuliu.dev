@@ -1,0 +1,64 @@
+\input{latex/study-diagrams.tex}
+\begin{document}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
+
+% === SPOTLIGHT CONE over high-score right end ===
+% Lamp housing at (12.0, 6.75)
+\fill[card,opacity=.85] (11.72,6.45) -- (9.35,1.72) -- (15.05,1.72) -- (12.28,6.45) -- cycle;
+\draw[draw=ink,fill=paper,line width=.95pt] (11.65,6.45) -- (11.88,6.88) -- (12.12,6.88) -- (12.35,6.45) -- cycle;
+\draw[draw=ink,line width=.8pt] (12.00,6.88) -- (12.00,7.25);
+
+% Right edge of cone (muted)
+\draw[draw=smoke,line width=.7pt] (12.28,6.45) -- (15.05,1.72);
+
+% THE ONE TERRACOTTA FOCAL POINT: left edge of spotlight = decision threshold
+\draw[draw=clay,line width=1.55pt] (11.72,6.45) -- (9.35,1.72);
+\draw[draw=clay,dashed,line width=.9pt] (9.35,1.72) -- (9.35,1.18);
+\node[tinylabel,text=clay,align=center] at (9.35,0.82) {\textbf{\bi{阈值（光圈边缘）}{Threshold (beam edge)}}};
+
+% === 5,000 REFUND CLAIMS AS A ROW OF VERTICAL STROKES ===
+\draw[draw=rule,line width=.65pt] (0.95,1.72) -- (15.10,1.72);
+
+% Legitimate thin ticks across full row
+\foreach \i in {0,1,...,88} {
+  \pgfmathsetmacro{\xx}{1.05 + \i*0.158}
+  \draw[draw=smoke,line width=.48pt] (\xx,1.72) -- (\xx,2.32);
+}
+
+% 43 fraudulent bold dark strokes (mostly concentrated at high score right end, plus a few missed ones to the left)
+\foreach \xx in {5.65, 7.10, 8.42, 9.68, 10.18, 10.65, 11.12, 11.58, 11.92, 12.25, 12.60, 12.92, 13.22, 13.52, 13.84, 14.12, 14.42, 14.70, 14.92} {
+  \draw[draw=ink,line width=1.55pt] (\xx,1.72) -- (\xx,2.92);
+}
+
+% Callouts for FN / TP / FP
+\draw[draw=muted,line width=.6pt] (7.10,3.02) -- (6.75,3.72) -- (6.20,3.72);
+\node[tinylabel,rt,align=right] at (6.12,3.72) {\textbf{FN} \itshape\bi{光圈外的欺诈（漏报）}{missed fraud}};
+
+\draw[draw=muted,line width=.6pt] (13.22,3.02) -- (13.45,4.15) -- (13.85,4.15);
+\node[tinylabel,lt,align=left] at (13.92,4.15) {\textbf{TP}\\\itshape\bi{拦下欺诈}{caught}};
+
+\draw[draw=muted,line width=.6pt] (10.42,2.38) -- (10.85,3.55);
+\node[tinylabel,lt] at (10.92,3.62) {\textbf{FP} \itshape\bi{误伤正常单}{false alarm}};
+
+\node[tinylabel,lt] at (1.05,2.72) {\itshape\bi{TN · 放行的正常申请}{TN · legitimate passed}};
+
+% Score direction arrow
+\draw[draw=muted,line width=.7pt,-{Stealth[length=3.5pt]}] (1.05,1.18) -- (7.45,1.18);
+\node[tinylabel,lt] at (1.05,0.82) {\itshape\bi{模型预测欺诈分数由低到高}{Model fraud score (low to high)}};
+\node[tinylabel,rt] at (15.05,0.82) {\itshape\bi{光圈内即报警}{Lit = flagged}};
+
+% === TOP-LEFT CORNER INSET: Minimalist ROC curve ===
+\begin{scope}[shift={(1.15,4.78)}]
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (3.15,0) node[right,font=\scriptsize,text=muted] {FPR};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,2.25) node[above right,font=\scriptsize,text=muted] {TPR};
+  \draw[draw=rule,dashed,line width=.55pt] (0,0) -- (2.75,1.95);
+  \draw[draw=smoke,line width=.85pt] plot[smooth] coordinates {(0,0) (0.28,1.08) (0.82,1.58) (1.65,1.84) (2.75,1.95)};
+  \draw[draw=ink,line width=1.15pt] plot[smooth] coordinates {(0,0) (0.08,1.35) (0.28,1.84) (0.88,1.93) (2.75,1.95)};
+  \fill[clay] (0.22,1.76) circle (2.2pt);
+  \node[font=\scriptsize,text=ink,lt] at (0.72,2.14) {\itshape AUC 0.99};
+  \node[font=\scriptsize,text=muted,lt] at (0.98,1.32) {\itshape 0.92};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

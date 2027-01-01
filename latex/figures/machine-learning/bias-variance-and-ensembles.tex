@@ -1,52 +1,79 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{9.10}{\bi{复杂度权衡与两类树集成}{Complexity trade-off \& two tree ensembles}}{\bi{偏差、方差与残差修补}{Bias, variance \& residuals}}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.0);
 
-% Left panel: Bias-Variance U-curve
-\node[lt,strong] at (.55,7.62) {\bi{一、模型复杂度与泛化误差}{A. Model complexity vs. error}};
-\draw[pathline] (1.15,2.92) -- (7.45,2.92);
-\node[below left,tinylabel] at (7.45,2.84) {\bi{复杂度（次数 / 树深）}{Complexity}};
-\draw[pathline] (1.15,2.92) -- (1.15,7.02);
-\node[right,tinylabel] at (1.24,6.96) {\bi{预测误差}{Error}};
+% === LEFT: Frameless Bias-Variance U-curve ===
+\draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (1.05,1.45) -- (7.35,1.45);
+\node[tinylabel,rt] at (7.35,1.12) {\itshape\bi{复杂度}{Complexity}};
+\draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (1.05,1.45) -- (1.05,6.85);
+\node[tinylabel,lt] at (1.20,6.78) {\itshape\bi{预测误差}{Error}};
 
-% Underfit / sweet spot / overfit bands
-\draw[hline,dashed] (3.95,2.92) -- (3.95,6.55);
-\node[tinylabel,align=center] at (2.42,6.38) {\bi{欠拟合\\高偏差}{Underfit\\high bias}};
-\node[tinylabel,text=clay,align=center] at (3.95,6.82) {\bi{最优点}{Sweet spot}};
-\node[tinylabel,align=center] at (5.38,6.52) {\bi{过拟合\\高方差}{Overfit\\high variance}};
+% Dashed train error curve
+\draw[draw=smoke,dashed,line width=.95pt] plot[smooth] coordinates {(1.35,5.35) (2.35,3.85) (3.65,2.85) (5.15,2.30) (6.95,1.95)};
+\node[tinylabel,lt] at (5.85,1.76) {\itshape\bi{训练}{Train}};
 
-% Train error curve (gray)
-\draw[draw=muted,line width=1.1pt] plot[smooth] coordinates {(1.40,5.65) (2.35,4.55) (3.55,3.82) (4.90,3.42) (6.95,3.12)};
-\node[tinylabel,lt] at (5.75,3.40) {\bi{训练误差}{Train}};
+% Solid test error U-curve
+\draw[draw=ink,line width=1.35pt] plot[smooth] coordinates {(1.35,5.65) (2.35,4.18) (3.35,3.30) (4.00,3.18) (4.85,3.55) (5.85,4.65) (6.80,6.25)};
+\node[tinylabel,lt] at (5.92,4.38) {\itshape\bi{测试}{Test}};
 
-% Test error curve (clay)
-\draw[draw=clay,line width=1.35pt] plot[smooth] coordinates {(1.40,5.88) (2.35,4.82) (3.40,4.18) (4.05,4.08) (4.95,4.45) (5.95,5.28) (6.85,6.35)};
-\node[tinylabel,text=clay,lt] at (6.05,5.05) {\bi{测试误差}{Test}};
-\fill[clay] (3.95,4.08) circle (2.3pt);
+% Valley dot (sweet spot)
+\draw[draw=rule,dashed,line width=.6pt] (4.00,1.45) -- (4.00,3.18);
+\fill[ink] (4.00,3.18) circle (2.6pt);
+\node[tinylabel,align=center] at (4.00,3.72) {\itshape\bi{最适点}{Sweet spot}};
+\node[tinylabel] at (2.15,6.15) {\itshape\bi{高偏差 · 欠拟合}{High bias}};
+\node[tinylabel] at (5.65,6.45) {\itshape\bi{高方差 · 过拟合}{High variance}};
 
-% Regularization note box under left chart
-\node[box,text width=6.15cm,minimum height=0.82cm,align=left,inner sep=4.5pt] at (4.30,1.72) {%
-  \footnotesize\bi{\textbf{正则化拉回左侧}：L2（$\lambda\|\mathbf{w}\|_2^2$）压缩大权重；L1（$\lambda\|\mathbf{w}\|_1$）将无关列归零。}{\textbf{Regularization}: L2 ($\lambda\|\mathbf{w}\|_2^2$) shrinks weights; L1 ($\lambda\|\mathbf{w}\|_1$) zeros noise features.}%
-};
+% === TOP RIGHT: Random Forest (5 tiny trees -> jagged steps averaged to smooth line) ===
+\begin{scope}[shift={(8.45,4.65)}]
+  % 5 tiny tree silhouettes along the left
+  \foreach \k in {0,1,2,3,4} {
+    \begin{scope}[shift={(0.22+0.34*\k,2.42)}]
+      \draw[draw=muted,line width=.65pt] (0,0) -- (0,-0.22);
+      \draw[draw=muted,line width=.65pt] (-0.12,0) -- (0,0.24) -- (0.12,0) -- cycle;
+    \end{scope}
+  }
+  \node[tinylabel,lt] at (2.05,2.42) {\textbf{\bi{随机森林}{Random forest}} \itshape\bi{五棵树平均压方差}{average cuts variance}};
 
-% Vertical divider
-\draw[hline] (7.85,1.30) -- (7.85,7.82);
+  % Axes
+  \draw[draw=rule,line width=.6pt] (0.10,0.15) -- (6.85,0.15);
+  \draw[draw=rule,line width=.6pt] (0.10,0.15) -- (0.10,2.05);
 
-% Right panel: RF vs GBDT
-\node[lt,strong] at (8.25,7.62) {\bi{二、随机森林 vs. 梯度提升}{B. Random forest vs. gradient boosting}};
+  % 5 jagged faint step curves
+  \draw[draw=smoke,line width=.55pt] (0.15,0.45) -| (1.45,0.95) -| (2.95,1.55) -| (4.65,1.30) -| (6.65,1.88);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.35) -| (1.10,1.20) -| (2.60,1.10) -| (4.20,1.72) -| (6.65,1.65);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.62) -| (1.85,0.82) -| (3.45,1.62) -| (5.10,1.48) -| (6.65,1.95);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.40) -| (1.30,1.08) -| (3.15,1.28) -| (4.85,1.80) -| (6.65,1.75);
+  \draw[draw=smoke,line width=.55pt] (0.15,0.52) -| (1.65,0.75) -| (2.80,1.45) -| (4.40,1.58) -| (6.65,1.82);
 
-% Random forest block
-\node[box,text width=7.10cm,minimum height=2.35cm,align=left,inner sep=6pt] (rf) at (11.88,5.92) {%
-  {\bfseries\bi{随机森林（并行降方差）}{Random Forest (parallel, cuts variance)}}\\[3pt]
-  \footnotesize\bi{有放回抽样 + 节点随机选列 $\Rightarrow$ 多棵较深树独立拟合\\$\widehat y=\frac{1}{B}\sum_{k=1}^{B} T_k(x)$，方差随相关性 $\rho$ 与树数 $B$ 下降。}{Bootstrap rows + random columns $\Rightarrow$ independent trees\\$\widehat y=\frac{1}{B}\sum_{k=1}^{B} T_k(x)$; variance falls as $\rho$ drops \& $B$ grows.}%
-};
+  % Smooth average curve in crisp ink
+  \draw[draw=ink,line width=1.45pt] plot[smooth] coordinates {(0.15,0.47) (1.45,0.96) (2.95,1.38) (4.65,1.62) (6.65,1.82)};
+  \node[tinylabel,rt] at (6.72,1.18) {\itshape\bi{均值平滑}{Smooth mean}};
+\end{scope}
 
-% GBDT block
-\node[redbox,text width=7.10cm,minimum height=2.55cm,align=left,inner sep=6pt] (gb) at (11.88,2.98) {%
-  {\bfseries\bi{梯度提升（串行降偏差）}{Gradient Boosting (sequential, cuts bias)}}\\[3pt]
-  \footnotesize\bi{第 $k$ 棵浅树拟合当前负梯度（平方损失即残差 $r_{ik}$）：\\$r_{ik}=y_i-F_{k-1}(x_i),\quad F_k(x)=F_{k-1}(x)+\eta h_k(x)$\\学习率 $\eta$ 越小越稳，但需要更多树并用交叉验证早停。}{Tree $k$ fits the negative gradient (residuals $r_{ik}$ for MSE):\\$r_{ik}=y_i-F_{k-1}(x_i),\quad F_k(x)=F_{k-1}(x)+\eta h_k(x)$\\Smaller $\eta$ needs more trees; tune jointly via CV.}%
-};
+% === BOTTOM RIGHT: Gradient Boosting staircase approaching 40 min target ===
+\begin{scope}[shift={(8.45,0.85)}]
+  \node[tinylabel,lt] at (0.10,3.18) {\textbf{\bi{梯度提升}{Gradient boosting}} \itshape\bi{3.72 km 订单逐轮修残差}{3.72 km order steps}};
 
-\footline{\bi{平方期望误差可分解为 $\mathrm{Bias}^2 + \mathrm{Variance} + \mathrm{Noise}$；噪声不可消除，树集成分别对症压低方差与偏差。}{Expected MSE splits into $\mathrm{Bias}^2 + \mathrm{Variance} + \mathrm{Noise}$; ensembles target variance (RF) and bias (GBDT).}}
-\end{studyfig}
+  % THE ONE TERRACOTTA FOCAL POINT: 40-min true target line
+  \draw[draw=clay,line width=1.35pt] (0.10,0.62) -- (6.85,0.62);
+  \node[tinylabel,rt,text=clay] at (6.85,0.32) {\itshape\bi{实际 40.0 分钟}{True 40.0 min}};
+
+  % Descending residual staircase: 45.50 -> 43.93 -> 42.36 -> ... -> 39.9
+  \draw[draw=ink,line width=1.2pt]
+    (0.25,2.45) -- (1.45,2.45) -- (1.45,1.92) -- (2.75,1.92) -- (2.75,1.39) -- (4.05,1.39) -- (4.05,0.96) -- (5.15,0.96);
+  \draw[draw=ink,dashed,line width=1.05pt] (5.15,0.96) -- (5.15,0.60) -- (6.45,0.60);
+
+  \node[font=\scriptsize,above] at (0.85,2.48) {45.50};
+  \node[font=\scriptsize,above] at (2.10,1.95) {43.93};
+  \node[font=\scriptsize,above] at (3.40,1.42) {42.36};
+  \node[font=\scriptsize,above] at (5.80,0.68) {$\approx 39.9$};
+
+  % Residual annotations cleanly to the LEFT of each vertical drop
+  \node[font=\scriptsize,text=muted,left] at (1.40,2.14) {$-1.57$};
+  \node[font=\scriptsize,text=muted,left] at (2.70,1.62) {$-1.57$};
+  \node[tinylabel,lt] at (0.25,0.32) {\itshape\bi{树 1 $\to$ 树 2 $\to$ 树 3 $\to \cdots$}{Tree 1 $\to$ 2 $\to$ 3 $\to \cdots$}};
+\end{scope}
+
+\end{tikzpicture}
 \end{document}

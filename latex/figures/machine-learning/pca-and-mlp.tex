@@ -1,75 +1,108 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.95}{\bi{主成分分析（PCA）与神经网络表示学习}{PCA projection \& neural representation learning}}{\bi{从线性压缩到分层变换}{Linear projection to deep features}}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.2);
 
-% Left panel: PCA
-\node[lt,strong] at (.55,7.48) {\bi{一、PCA：沿最大方差方向投影}{A. PCA: max-variance projection}};
+% === LEFT: PCA as shadows cast by an overhead lamp ===
+\begin{scope}
+  \node[tinylabel,lt] at (0.68,7.45) {\textbf{\bi{23. 主成分分析（PCA）}{23. PCA}} \itshape\bi{灯光投下的影子}{shadows from a lamp}};
 
-% Tilted point cloud & axes
-\begin{scope}[shift={(3.95,5.12)}]
-  \draw[draw=rule,line width=.7pt] (-2.85,0) -- (2.85,0);
-  \draw[draw=rule,line width=.7pt] (0,-1.55) -- (0,1.55);
-  % Principal axis w1 (clay)
-  \draw[hot,line width=1.25pt] (-2.35,-1.18) -- (2.45,1.22) node[above left,tinylabel,text=clay] {$\mathbf{w}_1$ (PC1)};
-  % Orthogonal axis w2 (muted)
-  \draw[pathline] (0.58,-1.15) -- (-0.62,1.25) node[right,tinylabel] {$\mathbf{w}_2$ (PC2)};
-  % Sample cloud
-  \foreach \x/\y in {-1.8/-0.72, -1.4/-0.88, -1.1/-0.35, -0.8/-0.55, -0.5/-0.12, -0.2/-0.28, 0.1/0.25, 0.4/0.08, 0.7/0.52, 1.0/0.30, 1.3/0.80, 1.6/0.62, 1.9/1.05, -0.9/-0.68, 0.5/0.38} {
-    \fill[ink] (\x,\y) circle (1.8pt);
+  % Minimal hanging lamp tilted perpendicular to PC1 (axis angle ~26.5 deg -> normal angle ~116.5 deg)
+  \draw[draw=ink,fill=paper,line width=.9pt] (2.25,6.42) -- (2.68,6.70) -- (2.92,6.56) -- (2.85,6.10) -- cycle;
+  \draw[draw=muted,line width=.65pt] (2.80,6.63) -- (2.80,7.05);
+  % Faint light rays from lamp
+  \draw[draw=rule,line width=.55pt] (2.35,6.12) -- (1.85,5.25);
+  \draw[draw=rule,line width=.55pt] (2.78,5.98) -- (3.15,5.15);
+
+  % PC1 axis (shadow line)
+  \draw[draw=ink,line width=1.25pt,-{Stealth[length=4pt]}] (1.05,2.45) -- (6.85,4.95);
+  \node[tinylabel,lt] at (6.20,4.42) {\itshape PC1};
+
+  % Floating 2D customer dots & perpendicular shadow projections onto PC1
+  % Line: (1.05,2.45) + t*(5.8,2.5), unit u=(0.918,0.396), normal n=(-0.396,0.918)
+  \foreach \t/\h in {0.14/1.15, 0.22/1.62, 0.30/1.30, 0.38/1.88, 0.45/1.05, 0.52/1.72, 0.60/1.38, 0.68/1.92, 0.76/1.22, 0.84/1.60, 0.26/0.92, 0.56/0.88} {
+    \pgfmathsetmacro{\px}{1.05 + 5.8*\t}
+    \pgfmathsetmacro{\py}{2.45 + 2.5*\t}
+    \pgfmathsetmacro{\dx}{\px - 0.396*\h}
+    \pgfmathsetmacro{\dy}{\py + 0.918*\h}
+    \draw[draw=rule,dashed,line width=.5pt] (\dx,\dy) -- (\px,\py);
+    \fill[muted] (\dx,\dy) circle (1.7pt);
+    \fill[ink] (\px,\py) circle (2.0pt);
   }
+  \node[tinylabel,lt] at (4.55,6.82) {\itshape\bi{客户点云}{Customer cloud}};
+  \node[tinylabel,lt] at (3.65,3.15) {\itshape\bi{投影影子}{Shadows}};
+
+  % Thin graduated ruler for explained variance
+  \draw[draw=rule,line width=.7pt] (0.95,1.35) -- (6.95,1.35);
+  \draw[draw=ink,line width=2.2pt] (0.95,1.35) -- (3.23,1.35);
+  \draw[draw=muted,line width=2.2pt] (3.28,1.35) -- (4.96,1.35);
+  \foreach \x in {0.95,3.25,4.96,6.95} {\draw[draw=ink,line width=.6pt] (\x,1.22) -- (\x,1.48);}
+  \node[font=\scriptsize,text=ink] at (2.10,0.95) {PC1 38\%};
+  \node[font=\scriptsize,text=muted] at (4.12,0.95) {PC2 28\%};
+  \node[font=\scriptsize,text=muted] at (5.95,0.95) {\itshape 3--20};
 \end{scope}
 
-% Explained variance mini bar
-\node[lt,tinylabel] at (.85,2.62) {\bi{20 维客群前两主成分累计解释 66\% 方差：}{Top 2 PCs keep 66\% of 20D variance:}};
-\fill[clay] (.85,1.88) rectangle (3.55,2.24);
-\fill[smoke] (3.62,1.88) rectangle (5.60,2.24);
-\fill[card,draw=rule] (5.67,1.88) rectangle (7.05,2.24);
-\node[font=\scriptsize\bfseries,text=paper] at (2.20,2.06) {PC1 38\%};
-\node[font=\scriptsize\bfseries,text=paper] at (4.61,2.06) {PC2 28\%};
-\node[font=\scriptsize,text=muted] at (6.36,2.06) {3--20};
+% Subtle vertical hairline
+\draw[draw=rule,line width=.5pt] (7.65,0.55) -- (7.65,7.65);
 
-% Vertical divider
-\draw[hline] (7.55,1.35) -- (7.55,7.68);
+% === RIGHT: MLP as three successively folded sheets of grid paper ===
+\begin{scope}[shift={(8.15,0)}]
+  \node[tinylabel,lt] at (0.10,7.45) {\textbf{\bi{24. 多层感知机（MLP）}{24. MLP}} \itshape\bi{把地图折成线性可分}{folding the map}};
 
-% Right panel: MLP
-\node[lt,strong] at (7.95,7.48) {\bi{二、MLP：隐藏层自动学习新表示}{B. MLP: hidden layers learn features}};
+  % --- Sheet 1: Flat input city (encircled downtown) ---
+  \begin{scope}[shift={(0.20,4.55)}]
+    \draw[draw=ink,fill=paper,line width=.8pt] (0,0) -- (2.55,0) -- (3.15,1.55) -- (0.60,1.55) -- cycle;
+    \foreach \k in {0.5,1.0,1.5,2.0} {\draw[draw=rule,line width=.4pt] (\k,0) -- ({\k+0.60},1.55);}
+    \foreach \k in {0.38,0.77,1.16} {\draw[draw=rule,line width=.4pt] ({0.39*\k},\k) -- ({2.55+0.39*\k},\k);}
+    % Encircled downtown (dark) + outer late (open)
+    \foreach \x/\y in {1.45/0.78, 1.65/0.86, 1.55/0.66, 1.78/0.74} {\fill[ink] (\x,\y) circle (1.5pt);}
+    \foreach \x/\y in {0.95/0.45, 1.15/1.15, 2.25/1.12, 2.35/0.48, 1.62/1.28, 1.58/0.32} {\draw[ink,fill=paper,line width=.75pt] (\x,\y) circle (1.6pt);}
+    \node[tinylabel] at (1.55,-0.38) {\itshape\bi{输入平面}{Input sheet}};
+  \end{scope}
 
-% Layers coordinates (raised cleanly above labels)
-\foreach \i/\y in {1/5.95, 2/4.55} {
-  \node[circle,draw=smoke,fill=card,minimum size=0.58cm,inner sep=0pt,font=\scriptsize] (x\i) at (8.35,\y) {$x_{\i}$};
-}
-\foreach \i/\y in {1/6.52, 2/5.68, 3/4.82, 4/3.98} {
-  \node[circle,draw=smoke,fill=card,minimum size=0.50cm,inner sep=0pt,font=\scriptsize] (h1\i) at (10.35,\y) {};
-}
-\foreach \i/\y in {1/6.12, 2/5.25, 3/4.38} {
-  \node[circle,draw=clay,fill=soft,minimum size=0.50cm,inner sep=0pt,font=\scriptsize] (h2\i) at (12.50,\y) {};
-}
-\node[circle,draw=clay,fill=soft,text=clay,minimum size=0.64cm,inner sep=0pt,font=\scriptsize\bfseries] (out) at (14.65,5.25) {$p$};
+  % Arrow 1 -> 2
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (3.45,5.32) -- (4.15,5.32);
 
-% Connections
-\foreach \i in {1,2} {
-  \foreach \j in {1,2,3,4} {
-    \draw[draw=rule,line width=.55pt] (x\i.east) -- (h1\j.west);
-  }
-}
-\foreach \i in {1,2,3,4} {
-  \foreach \j in {1,2,3} {
-    \draw[draw=rule,line width=.55pt] (h1\i.east) -- (h2\j.west);
-  }
-}
-\foreach \i in {1,2,3} {
-  \draw[draw=clay,line width=.75pt] (h2\i.east) -- (out.west);
-}
+  % --- Sheet 2: Curved folded sheet (Hidden layer 1) ---
+  \begin{scope}[shift={(4.25,4.45)}]
+    \draw[draw=ink,fill=paper,line width=.8pt]
+      (0,0.15) .. controls (1.05,0.95) and (1.65,0.95) .. (2.65,0.15)
+      -- (3.15,1.65) .. controls (2.15,2.45) and (1.55,2.45) .. (0.50,1.65) -- cycle;
+    \foreach \k in {0.5,1.1,1.7,2.2} {
+      \draw[draw=rule,line width=.4pt] (\k,{0.15+0.55*sin(\k*68)}) -- ({\k+0.50},{1.65+0.55*sin(\k*68)});
+    }
+    % Center lifting upward
+    \foreach \x/\y in {1.45/1.48, 1.65/1.55, 1.55/1.36, 1.78/1.44} {\fill[ink] (\x,\y) circle (1.5pt);}
+    \foreach \x/\y in {0.68/0.62, 0.92/1.15, 2.35/0.68, 2.55/1.22} {\draw[ink,fill=paper,line width=.75pt] (\x,\y) circle (1.6pt);}
+    \node[tinylabel] at (1.62,-0.28) {\itshape\bi{隐藏层 1（弯折）}{Hidden 1 (bent)}};
+  \end{scope}
 
-\node[tinylabel,align=center] at (8.35,3.08) {\bi{输入层\\$\mathbf{x}$}{Input\\$\mathbf{x}$}};
-\node[tinylabel,align=center] at (10.35,3.08) {\bi{隐藏层 1\\$\mathbf{h}_1$}{Hidden 1\\$\mathbf{h}_1$}};
-\node[tinylabel,align=center,text=clay] at (12.50,3.08) {\bi{隐藏层 2\\$\mathbf{h}_2$}{Hidden 2\\$\mathbf{h}_2$}};
-\node[tinylabel,align=center,text=clay] at (14.65,3.08) {\bi{输出层\\$p$}{Output\\$p$}};
+  % Curved arrow 2 -> 3
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (5.65,3.88) .. controls (5.45,3.42) and (4.75,3.25) .. (4.20,3.25);
 
-\node[box,text width=7.25cm,minimum height=0.80cm,align=left,inner sep=4.5pt] at (11.72,1.86) {%
-  \footnotesize\bi{非线性激活把弯曲的城市坐标折叠成末层\textbf{线性可分}空间；反向传播沿链式法则联合更新权重。}{Nonlinear activations warp curved inputs until the last layer separates classes with a straight line.}%
-};
+  % --- Sheet 3: Flattened warped sheet with ONE TERRACOTTA STRAIGHT CUT ---
+  \begin{scope}[shift={(0.65,1.08)}]
+    \draw[draw=ink,fill=paper,line width=.9pt] (0,0) -- (3.85,0) -- (4.55,2.05) -- (0.70,2.05) -- cycle;
+    % Warped grid curves pinching toward top-left corner
+    \draw[draw=rule,line width=.45pt] (0.52,1.52) .. controls (1.95,1.25) .. (4.38,1.52);
+    \draw[draw=rule,line width=.45pt] (0.35,1.02) .. controls (1.85,0.68) .. (4.20,1.02);
+    \draw[draw=rule,line width=.45pt] (0.18,0.50) .. controls (1.80,0.28) .. (4.02,0.50);
+    \draw[draw=rule,line width=.45pt] (1.15,0) .. controls (1.55,0.95) .. (1.68,2.05);
+    \draw[draw=rule,line width=.45pt] (2.25,0) .. controls (2.55,1.02) .. (2.82,2.05);
+    \draw[draw=rule,line width=.45pt] (3.15,0) .. controls (3.45,1.02) .. (3.72,2.05);
 
-\footline{\bi{PCA 做无监督线性投影；神经网络靠反向传播联合学习非线性特征表示，换末层损失即支持回归。}{PCA finds linear max-variance axes without labels; neural networks learn nonlinear features end-to-end.}}
-\end{studyfig}
+    % Downtown dark dots pushed neatly into top-left corner
+    \foreach \x/\y in {1.02/1.62, 1.32/1.76, 1.22/1.38, 1.56/1.56} {\fill[ink] (\x,\y) circle (1.7pt);}
+    % Outer late open dots pushed to bottom-right
+    \foreach \x/\y in {2.55/0.55, 3.05/0.82, 3.45/0.45, 3.65/1.12, 2.85/1.38, 2.15/0.35} {\draw[ink,fill=paper,line width=.8pt] (\x,\y) circle (1.7pt);}
+
+    % THE ONE TERRACOTTA FOCAL POINT: single straight cut separating the folded map
+    \draw[draw=clay,line width=1.55pt] (0.85,0.18) -- (2.92,1.98);
+    \draw[draw=clay,line width=.65pt] (2.55,1.66) -- (4.72,1.66);
+    \node[tinylabel,lt,text=clay] at (4.80,1.66) {\itshape\bi{一刀直线}{one straight line}};
+    \node[tinylabel] at (2.28,-0.40) {\itshape\bi{隐藏层 2（市中心被推到一角）}{Hidden 2 (downtown in one corner)}};
+  \end{scope}
+\end{scope}
+
+\end{tikzpicture}
 \end{document}
