@@ -1,25 +1,31 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.78}{\bi{从训练到上线，在哪一步引入了误差？}{Where does a merge change the answer?}}{\bi{固定同一输入}{One fixed input}}
-\foreach \y/\txt in {5.89/{\bi{独立挂载}{Attached}},4.25/{\bi{高精度合并}{Merged}},2.61/{\bi{再次量化}{Requantized}}}{
- \node[lt,strong] at (.55,\y){\txt};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Three clean open evaluation tracks (no 9-box grid!)
+\foreach \y/\ttl/\expr/\out in {
+  4.65/{\bi{1 · 独立挂载}{1 · Attached}}/{$\widehat W_0 x \;+\; sBAx$}/{$y_{\rm attached}$},
+  3.05/{\bi{2 · 合并回原始底座}{2 · Merged into $W_0$}}/{$(W_0 + sBA)\,x \;=\; W_* x$}/{$y_{\rm merged}$},
+  1.45/{\bi{3 · 合并后再量化}{3 · Requantized}}/{$D(Q(W_*))\,x \;=\; \widehat W_* x$}/{$y_{\rm requant}$}
+} {
+  \node[font=\footnotesize\bfseries,lt] at (0.75,\y) {\ttl};
+  \draw[draw=ink,line width=.85pt,-{Stealth[length=3.2pt]}] (4.25,\y) -- (5.05,\y);
+  \node[font=\footnotesize,lt] at (5.20,\y) {\expr};
+  \draw[draw=muted,dashed,line width=.7pt] (9.55,\y) -- (10.55,\y);
+  \fill[ink] (10.75,\y) circle (2.4pt);
+  \node[font=\footnotesize,lt] at (10.95,\y) {\out};
 }
-\node[box,minimum width=2.70cm] (a) at (4.93,5.89){$\widehat W_0$};
-\node[redbox,minimum width=2.7cm] (b) at (8.72,5.89){$sBA$};
-\node[box,minimum width=3.72cm] (c) at (13.45,5.89){$\widehat W_0 x+sBAx$};
-\draw[draw=muted](a)--(b) node[midway,fill=paper,inner sep=1pt] {$+$};
-\draw[hot](b)--(c);
-\node[box,minimum width=2.70cm] (d) at (4.93,4.25){$W_0$};
-\node[redbox,minimum width=2.70cm] (e) at (8.72,4.25){$W_*=W_0+sBA$};
-\node[box,minimum width=3.72cm] (f) at (13.45,4.25){$W_* x$};
-\draw[hot](d)--(e);\draw[pathline](e)--(f);
-\node[box,minimum width=2.70cm] (g) at (4.93,2.61){$W_*$};
-\node[redbox,minimum width=2.70cm] (h) at (8.72,2.61){$D(Q(W_*))$};
-\node[box,minimum width=3.72cm] (i) at (13.45,2.61){$\widehat W_* x$};
-\draw[pathline](g)--(h);\draw[hot](h)--(i);
-\draw[draw=clay,line width=.7pt,densely dashed] (13.45,5.41)--(13.45,4.73);
-\draw[draw=clay,line width=.7pt,densely dashed] (13.45,3.78)--(13.45,3.08);
-\node[lt,hint] at (.55,1.54){\bi{$Q$ 表示量化，$D$ 表示反量化，$\widehat W=D(Q(W))$。虚线两端逐项对照 logits。}{$Q$ quantizes and $D$ dequantizes. With $\widehat W=D(Q(W))$, compare logits along each dashed line.}};
-\footline{\bi{这里故意把适配器合入原始底座。第一次比较底座差异，第二次比较合并后再次量化带来的差异。}{Merging into the original base changes the starting weights. The second comparison isolates requantization.}}
-\end{studyfig}
+
+% THE ONE TERRACOTTA FOCAL POINT: base mismatch delta between Row 1 and Row 2
+\draw[draw=clay,line width=1.25pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (12.55,4.55) -- (12.55,3.15);
+\node[font=\scriptsize\bfseries,text=clay,lt,align=left] at (12.78,3.85) {\bi{底座本身不同}{Base swap}\\[4pt]$(W_0-\widehat W_0)x$};
+
+% Quiet secondary bracket between Row 2 and Row 3
+\draw[draw=muted,dashed,line width=.9pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (12.55,2.95) -- (12.55,1.55);
+\node[tinylabel,lt,align=left] at (12.78,2.25) {\itshape\bi{二次量化误差}{Requantization}\\[-1pt]\bi{逐项比对 logits}{Compare logits}};
+
+\node[tinylabel,lt] at (0.75,0.52) {\itshape\bi{每次只变一个环节：先隔离底座差异，再单独验收合并后的重量化版本}{Change one step at a time: isolate base mismatch first, then verify requantization}};
+
+\end{tikzpicture}
 \end{document}

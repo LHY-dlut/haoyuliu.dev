@@ -14,15 +14,15 @@ Adding a reminder to the prompt might make it go back in this session. The harde
 
 ## What survives a conversation?
 
-At bottom, a language model assigns probabilities to whatever comes next. A tool call is just another sequence of tokens, so in this context `buy_now` and `prev_page` are simply two competing continuations.
+To the model, a tool call is just another sequence of tokens. Standing on this product page, `buy_now` and `prev_page` are two competing continuations, each carrying a probability.
 
 If we pair this page with a demonstrated `prev_page` action and train the model to put more probability mass on that continuation, we are doing **supervised fine-tuning** (SFT).
 
 The word *full*, on the other hand, has nothing to do with the data format—it only specifies which parameters are allowed to move.
 
-![On the left all connections can be trained. On the right the backbone is frozen and a narrow branch can change.](/images/notes/full-fine-tuning/en/neural-synapse-update.svg)
+![On the left, the full weight matrix updates; on the right, the base matrix stays frozen beside a narrow low-rank bottleneck branch.](/images/notes/full-fine-tuning/en/neural-synapse-update.svg)
 
-*Fig. 1 Red marks trainable connections: full fine-tuning opens the entire network, whereas LoRA opens only a small side branch.*
+*Fig. 1 Full fine-tuning opens the entire weight matrix $W_0+\Delta W$; LoRA freezes $W_0$ and updates only through the narrow terracotta bottleneck $r$.*
 
 Write the initial weights as $W_0$ and the trained weights as $W$, so their difference is the parameter update $\Delta W$:
 
@@ -41,7 +41,7 @@ My shopping project actually used **LoRA SFT**. Below, we will borrow one of its
 
 ### When all you have is ten thousand product manuals
 
-When I first started reading about fine-tuning, "feed the model more domain data" sounded like a complete plan. Once you sit down to write the training script, though, you immediately have to answer a sharper question: **given a prefix, what exactly should the model predict next?**
+When I first started reading about fine-tuning, "feed the model more domain data" sounded like a complete plan. Once you sit down to write the training script, a sharper question appears right away: **given a prefix, what should the model predict next?**
 
 Take a silicone mold manual and hide the temperature rating at the end of a sentence. Predicting the continuation teaches domain vocabulary and product specifications, using the same next-token objective as pre-training.
 
@@ -358,15 +358,15 @@ A 2B-parameter model stored in 2-byte BF16 occupies roughly 4 GB on disk. During
 
 ### What gets cut in half in half precision?
 
-A floating-point number works like binary scientific notation: exponent bits control the dynamic range, while mantissa (fraction) bits control the resolution between neighboring values.
+Try writing 1.0001 back into a BF16 weight. The next representable value above 1 is $1+2^{-7}=1.0078125$, so round-to-nearest wipes out that small update.
 
-- **FP32** uses 1 sign bit, 8 exponent bits, and 23 fraction bits.
-- **FP16** shrinks the exponent to 5 bits and keeps 10 fraction bits, capping its largest finite value at 65,504.
-- **BF16** keeps all 8 exponent bits of FP32 but leaves only 7 fraction bits—wide range, coarser spacing.
+The cause lies in how floating-point bits split between exponent (dynamic range) and mantissa (spacing between neighboring values):
 
-Consider writing 1.0001 back into a BF16 weight. The next representable value above 1 is $1+2^{-7}=1.0078125$, so round-to-nearest wipes out that small update completely.
+- **FP32**: 1 sign bit, 8 exponent bits, 23 fraction bits.
+- **FP16**: 5 exponent bits and 10 fraction bits, capping the largest finite value at 65,504.
+- **BF16**: keeps FP32's 8 exponent bits but leaves only 7 fraction bits—wide range, coarser steps.
 
-That is why many mixed-precision implementations maintain an FP32 master copy of the weights: small updates accumulate cleanly at high precision, while the lower-precision copy accelerates the forward pass.
+That is why many mixed-precision implementations keep an FP32 master copy of the weights: small updates accumulate at high precision while the lower-precision copy accelerates the forward pass.
 
 > **Interview 12** Both formats use two bytes. Why is loss scaling more common with FP16?
 >
@@ -386,11 +386,13 @@ $$
 
 Those last two terms are the easiest to overlook, yet they are what let AdamW separate a steady gradient direction from an occasional spike.
 
-At 16 bytes per parameter (in decimal GB), persistent model state alone comes to about **32 GB for 2B, 112 GB for 7B, and 144 GB for 9B**. Dropping the master copy, changing gradient precision, or sharding states will shift those numbers accordingly.
+At 16 bytes per parameter (decimal GB), persistent model state alone comes to about **32 GB for 2B**, **112 GB for 7B**, and **144 GB for 9B**.
 
-![Two stages of LoRA shopping training and a comparison of static model state at two model sizes.](/images/notes/full-fine-tuning/en/full-ft-vs-lora-shopping.svg)
+Those figures reflect one standard layout; dropping the master copy, changing gradient precision, or sharding states shifts them accordingly.
 
-*Fig. 6 The bars on the right count static model state only; the left side outlines the two-stage LoRA pipeline used in the shopping project.*
+![Horizontal bar chart comparing static mixed-precision AdamW memory for 2B and 9B full fine-tuning versus LoRA against a 96 GB single-GPU ceiling.](/images/notes/full-fine-tuning/en/full-ft-vs-lora-shopping.svg)
+
+*Fig. 6 Static model state only (excluding activations). 9B full fine-tuning crosses the 96 GB ceiling; 2B LoRA takes 4.2 GB at rest yet peaked at 89 GiB on long trajectories.*
 
 ### Can four 24 GB GPUs train a 7B model together?
 
@@ -487,19 +489,15 @@ It is the exact same max-subtraction trick used for stable Softmax earlier, exce
 
 ## When is full fine-tuning worth it?
 
-Before opening all the weights, I start with a small controlled check: can LoRA cleanly overfit a few dozen verified demonstrations? If not, the bottleneck is almost certainly in the chat template, label masking, or gradient flow—multiplying trainable parameters by a hundred will not recover targets that were masked out.
+Before opening all the weights, I start with a small controlled check: can LoRA overfit a few dozen verified demonstrations? If not, the bottleneck is almost certainly in the chat template, label masking, or gradient flow—multiplying trainable parameters by a hundred will not recover targets that were masked out.
 
 If the model fits the small set easily yet still picks the wrong item on unseen pages, break down the errors by case. Did the training demonstrations ever show two unaffordable options? Did the same pair of products appear under different budgets with different correct actions?
 
-Only once the data genuinely covers those branches—and expanding LoRA's rank and target layers still hits a capacity ceiling—does full fine-tuning earn a head-to-head comparison, tracked alongside compute cost and regression checks on general skills.
-
-Getting the agent to prefer *Back* over *Buy* may well require many weights to move together. **The real question is how many independent directions of change those weights actually need.**
-
-That is what [LoRA and QLoRA](/en/notes/lora/) works out next. If you want to jump straight to evaluating buying, switching, and walking away, head to the [shopping agent study](/en/notes/shopping-rl/).
+Only once the data covers those branches—and expanding LoRA's rank and target layers still hits a capacity ceiling—does full fine-tuning earn a head-to-head comparison, tracked alongside compute cost and regression checks on general skills.
 
 ### Why fine-tuning can break familiar skills
 
-Suppose an agent improves from 6/10 to 9/10 on ten new orders, while slipping from 9/10 to 6/10 on ten older ones. The combined score stays flat at 75%, hiding both shifts completely.
+Suppose an agent improves from 6/10 to 9/10 on ten new orders, while slipping from 9/10 to 6/10 on ten older ones. The combined score stays flat at 75%, hiding both shifts.
 
 Repeated gradient updates on a narrow task can erode prior capabilities, a failure mode known as **catastrophic forgetting**. To catch it early, split old skills into clear slices—general QA, tool syntax, routine purchases, and tight-budget cases—and replay the exact same inputs before and after training.
 
@@ -515,7 +513,7 @@ Repeated gradient updates on a narrow task can erode prior capabilities, a failu
 >
 > Freeze the inputs, decoding settings, and model checkpoint, then decode the full sequence around role boundaries and stop tokens. If stop tokens were left unsupervised, the model may simply not know when to finish; conversely, if the training demonstrations were full of repeated searches, it may have learned that habit faithfully.
 >
-> Next, swap the tool output in the history for a clear success page. If the loop still persists, verify that tool results actually enter the context and that stopping actions are supervised. Only after ruling out data and formatting do I vary sampling settings alone to separate decoding artifacts from model behavior.
+> Next, swap the tool output in the history for a clear success page. If the loop still persists, verify that tool results enter the context and that stopping actions are supervised. Only after ruling out data and formatting do I vary sampling settings alone to separate decoding artifacts from model behavior.
 >
 > [Adapted from interview reports · Meituan](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1773)
 
@@ -526,6 +524,10 @@ Repeated gradient updates on a narrow task can erode prior capabilities, a failu
 > Pick checkpoints using pre-defined validation metrics and hard guardrails (such as an upper bound on overspending), and keep an independent blind set strictly for final reporting rather than iterating on it to pick winners.
 >
 > [Adapted from interview reports · DiDi](https://github.com/ninetyhe-90/ai-engineering-interview-questions-company-wise-zh-cn/blob/54e9baa6d7ae2f8ea2ca72fd75cef7d876da3374/README.md#L1627)
+
+Back to the 19-yuan baking mold: teaching the agent to click *Back* instead of *Buy* may well move many weights together. **The real question is how many independent directions of change those weights need.**
+
+That is what [LoRA and QLoRA](/en/notes/lora/) works out next. If you want to jump straight to evaluating buying, switching, and walking away, head to the [shopping agent study](/en/notes/shopping-rl/).
 
 ## Write it from memory
 

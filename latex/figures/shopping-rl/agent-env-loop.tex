@@ -1,101 +1,64 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
-\setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  box/.style={rectangle, rounded corners=3.5pt, draw=ink!70, fill=card, line width=0.75pt, align=center, inner sep=6pt},
-  claybox/.style={rectangle, rounded corners=3.5pt, draw=clay, fill=claypale, line width=0.85pt, align=center, inner sep=6pt},
-  guardbox/.style={rectangle, rounded corners=3.5pt, draw=clay!85, fill=paper, line width=0.8pt, dashed, align=center, inner sep=5.5pt},
-  tokm/.style={rectangle, rounded corners=2pt, draw=muted!65, fill=card, line width=0.6pt, minimum height=22pt, align=center, font=\scriptsize, text=muted},
-  toka/.style={rectangle, rounded corners=2pt, draw=clay, fill=claysoft, line width=0.8pt, minimum height=22pt, align=center, font=\scriptsize\bfseries, text=clay},
-]
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.4);
 
-% Background plate (extra height for crisp vertical clearance)
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.4, 9.1);
+% === TOP: Minimal 3-station interactive loop (no heavy cards) ===
+\node[font=\footnotesize\bfseries,text height=1.5ex,text depth=.35ex] (pol) at (2.45,4.95) {\bi{策略 $\pi_\theta$}{Policy $\pi_\theta$}};
+\node[tinylabel] at (2.45,4.52) {\itshape\texttt{Qwen3.5-2B} + LoRA};
 
-% Title
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 8.55) {多步购物闭环 $\cdot$ 工具护栏与双阶段 Token 掩码};
-\node[anchor=east, font=\scriptsize, text=muted] at (16.85, 8.55) {单条轨迹最长 $35$ 步 $\cdot$ 上下文 $12\mathrm{K}\text{--}24\mathrm{K}$ tokens};
+\node[font=\footnotesize\bfseries,text height=1.5ex,text depth=.35ex] (grd) at (7.95,4.95) {\bi{Action Guard 护栏}{Action Guard}};
+\node[tinylabel] at (7.95,4.52) {\itshape\bi{校验参数与可点按钮}{Schema \& visible ASIN}};
 
-% ===================== TOP: INTERACTIVE LOOP =====================
-\node[claybox, minimum width=4.0cm, minimum height=1.85cm] (policy) at (2.85, 6.65) {
-  {\bfseries\color{clay}策略模型 $\pi_\theta$}\\[2pt]
-  \texttt{Qwen3.5-2B} + LoRA\\[2pt]
-  {\scriptsize\color{muted}仅输出单步结构化工具调用}
-};
+\node[font=\footnotesize\bfseries,text height=1.5ex,text depth=.35ex] (env) at (13.45,4.95) {ShopSimulator v2.1};
+\node[tinylabel] at (13.45,4.52) {\itshape\bi{23,421 商品 · 终局计分}{23,421 items · terminal score}};
 
-\node[guardbox, minimum width=4.0cm, minimum height=1.85cm] (guard) at (8.70, 6.65) {
-  {\bfseries\color{clay}Action Guard 护栏}\\[2pt]
-  {\scriptsize 校验参数 Schema 与当前可点按钮}\\[1pt]
-  {\scriptsize 拒绝对非当前页 ASIN 盲点}\\[1pt]
-  {\scriptsize\color{muted}连续拦截 $3$ 次 $\Rightarrow$ 提前判负}
-};
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (3.85,4.95) -- (6.35,4.95);
+\node[tinylabel,above] at (5.10,5.02) {\itshape\bi{13 种工具}{13 tools}};
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (9.55,4.95) -- (11.75,4.95);
+\node[tinylabel,above] at (10.65,5.02) {\itshape\bi{合法动作}{Valid}};
 
-\node[box, minimum width=4.1cm, minimum height=1.85cm] (env) at (14.65, 6.65) {
-  {\bfseries\color{ink}ShopSimulator v2.1}\\[2pt]
-  {\scriptsize $23{,}421$ 商品 $\cdot$ 多字段 BM25}\\[1pt]
-  {\scriptsize 渲染 Observation v2 (JSON)}\\[1pt]
-  {\scriptsize\color{muted}终止时结算 Reward v3 / Recovery}
-};
+% Guard reject feedback (dashed)
+\draw[draw=muted,dashed,line width=.8pt,-{Stealth[length=3pt]}] (7.95,4.28) -- (7.95,3.82) -- (3.05,3.82) -- (3.05,4.28);
+\node[tinylabel,fill=paper,inner xsep=3pt] at (5.50,3.82) {\itshape\bi{非法调用退回提示（连错 3 次判负）}{Invalid call rejected (3 strikes = fail)}};
 
-% Forward arrows
-\draw[->, clay, line width=0.95pt] (policy.east) -- node[above, font=\scriptsize, text=clay] {$13$ 种工具之一} (guard.west);
-\draw[->, ink!80, line width=0.9pt] (guard.east) -- node[above, font=\scriptsize, text=ink] {合法动作} (env.west);
+% Observation return loop
+\draw[draw=muted,line width=.85pt,-{Stealth[length=3.2pt]}] (13.45,4.28) -- (13.45,3.22) -- (1.85,3.22) -- (1.85,4.28);
+\node[tinylabel,fill=paper,inner xsep=4pt] at (8.00,3.22) {\itshape\bi{回传 JSON 页面与 \texttt{selected\_price}（屏蔽答案字段）}{Returns page JSON \& \texttt{selected\_price} (no answer leak)}};
 
-% Guard rejection loop back
-\draw[->, clay!80, dashed, line width=0.75pt]
-  (guard.south) -- ++(0, -0.52) -| node[pos=0.25, below, font=\scriptsize, text=clay] {非法调用：退回错误提示（不改环境状态）} ([xshift=0.6cm]policy.south);
+% === BOTTOM: Dual-stage action-only token ribbon ===
+\draw[draw=rule,line width=.55pt] (0.85,2.55) -- (15.15,2.55);
 
-% Environment observation return loop (ends ~4.60, label ~4.30 -> >0.55cm above divider at 3.75)
-\draw[->, ink!75, line width=0.85pt]
-  (env.south) -- ++(0, -1.08) -| node[pos=0.25, below, font=\scriptsize, text=muted] {回传商品列表 / 详情页与 \texttt{selected\_price}（禁泄答案字段）} ([xshift=-0.6cm]policy.south);
-
-% Horizontal divider
-\draw[rule, dashed, line width=0.7pt] (0.55, 3.72) -- (16.85, 3.72);
-
-% ===================== BOTTOM: TOKEN RIBBON & DUAL MASKING =====================
-\node[anchor=west, font=\bfseries\small, text=ink] at (0.55, 3.30) {同一条轨迹进入训练时的「红灰掩码」：看得见环境，只为自己的动作负责};
-
-\node[tokm, minimum width=2.25cm] (t1) at (1.78, 2.40) {系统 + 用户指令\\[-1pt]\texttt{预算 <= 15.5 元}};
-\node[toka, minimum width=2.15cm] (t2) at (4.10, 2.40) {动作 1\\[-1pt]\texttt{search\_products}};
-\node[tokm, minimum width=2.55cm] (t3) at (6.58, 2.40) {环境观测 JSON\\[-1pt]\texttt{20 条商品列表}};
-\node[toka, minimum width=2.20cm] (t4) at (9.08, 2.40) {动作 2 / 3\\[-1pt]\texttt{open + select}};
-\node[tokm, minimum width=2.55cm] (t5) at (11.58, 2.40) {详情页观测 JSON\\[-1pt]\texttt{selected\_price}};
-\node[toka, minimum width=2.25cm] (t6) at (14.12, 2.40) {终局动作\\[-1pt]下单或弃购};
-\node[rectangle, rounded corners=2pt, draw=ink!60, fill=paper, line width=0.7pt, minimum height=22pt, minimum width=1.25cm, align=center, font=\scriptsize\bfseries, text=ink] (t7) at (16.05, 2.40) {终局\\[-1pt]Reward};
-
-\foreach \nd in {t1, t3, t5} {
-  \node[font=\scriptsize, text=muted, align=center] at (\nd.south) [yshift=-0.44cm]
-    {SFT: \texttt{-100}\\[-1pt]GRPO: \texttt{mask=0}};
+% Alternating hatched context segments (mask=0) and terracotta action bars (mask=1)
+\foreach \x/\w/\lbl in {
+  0.95/2.05/{\bi{指令·15.5 元}{Prompt}},
+  5.15/2.15/{\bi{列表 JSON}{List JSON}},
+  9.55/2.15/{\bi{详情 JSON}{Item JSON}}
+} {
+  \draw[draw=muted,fill=paper,line width=.6pt] (\x,1.58) rectangle (\x+\w,2.06);
+  \foreach \k in {0.22,0.52,0.82,1.12,1.42,1.72} {
+    \draw[draw=rule,line width=.45pt] (\x+\k,1.58) -- (\x+\k+0.18,2.06);
+  }
+  \node[fill=paper,inner xsep=2pt,font=\scriptsize,text=muted] at (\x+0.5*\w,1.82) {\lbl};
+  \node[tinylabel,text=muted] at (\x+0.5*\w,1.22) {\itshape\texttt{mask=0}};
 }
-\foreach \nd in {t2, t4, t6} {
-  \node[font=\scriptsize\bfseries, text=clay, align=center] at (\nd.south) [yshift=-0.44cm]
-    {SFT: 算 CE Loss\\[-1pt]GRPO: \texttt{mask=1}};
-}
-\node[font=\scriptsize, text=ink, align=center] at (t7.south) [yshift=-0.44cm]
-  {仅终局结算\\[-1pt]无中间打分};
 
-% Auto-fitting centered takeaway bar
-\node[rectangle, rounded corners=2.5pt, draw=rule, fill=card, line width=0.55pt, text=ink, font=\scriptsize, align=center, minimum width=16.3cm, inner xsep=6pt, inner ysep=5pt] at (8.70, 0.72)
-  {灰色片段告诉模型用户要求什么、商城展示了什么。\\
-  红色片段才是助手做的选择。SFT 在这里计算交叉熵，GRPO 在这里计算策略损失。};
+% THE ONE TERRACOTTA FOCAL POINT: trained assistant action spans
+\foreach \x/\w/\lbl in {
+  3.15/1.85/{\bi{动作 1}{Act 1}},
+  7.45/1.95/{\bi{动作 2/3}{Act 2/3}},
+  11.85/1.95/{\bi{下单/弃购}{Buy/Exit}}
+} {
+  \fill[clay] (\x,1.60) rectangle (\x+\w,2.04);
+  \node[font=\scriptsize\bfseries,text=paper] at (\x+0.5*\w,1.82) {\lbl};
+  \node[tinylabel,text=clay] at (\x+0.5*\w,1.22) {\itshape\texttt{mask=1}};
+}
+
+\fill[ink] (14.48,1.82) circle (2.8pt);
+\node[font=\scriptsize\bfseries,above] at (14.48,2.02) {$R$};
+\node[tinylabel] at (14.48,1.22) {\itshape\bi{终局分}{End}};
+
+\node[tinylabel,lt] at (0.85,0.52) {\itshape\bi{灰斜线只作上下文（SFT \texttt{-100} / GRPO \texttt{mask=0}）；朱砂段才计损失（最长 35 步）}{Hatched spans condition context only; terracotta action spans take SFT loss and GRPO gradients}};
 
 \end{tikzpicture}
 \end{document}

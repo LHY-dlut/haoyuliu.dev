@@ -1,20 +1,61 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.55}{\bi{强到弱蒸馏：把大模型的解法空间迁给小模型}{Strong-to-weak distillation in Qwen3}}{\bi{离线扩边界，在线稳分布}{Expand then align}}
-\node[redbox,minimum width=3.12cm,minimum height=2.45cm] (teacher) at (2.12,4.15) {\textbf{\bi{旗舰教师模型}{Flagship teacher}}\\[4pt]\footnotesize\bi{Qwen3-235B / 32B\\已完成四阶段后训练\\兼具思考与快答模式}{Qwen3-235B / 32B\\four-stage post-trained\\think \& fast modes}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.0);
 
-\node[box,minimum width=6.15cm,minimum height=1.28cm] (off) at (8.00,5.25) {\textbf{\bi{1. 离线蒸馏（Off-policy / 拒绝采样）}{1. Off-policy distillation (rejection sampling)}}\\[2pt]\footnotesize\bi{教师筛出 \texttt{/think} 与 \texttt{/no\_think} 优质轨迹\\学生做 SFT，直接引入原本搜不到的解法}{Filter teacher \texttt{/think} \& \texttt{/no\_think} traces;\\student SFT imports solutions beyond its reach}};
+% === LEFT: Off-policy distillation expands reachable horizon (contour terrain) ===
+\begin{scope}[shift={(0.75,0.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0.10,5.68) {\bi{离线蒸馏 · 借教师扩开视野}{Off-policy · Wider horizon}};
+  \node[tinylabel,lt] at (0.10,5.20) {\itshape\bi{先靠拒绝采样把正确解法装进权重}{Rejection-sampled SFT seeds paths}};
 
-\node[redbox,minimum width=6.15cm,minimum height=1.28cm] (on) at (8.00,3.05) {\textbf{\bi{2. 在线蒸馏（On-policy Logit 对齐）}{2. On-policy logit distillation}}\\[2pt]\footnotesize\bi{学生自行生成轨迹，教师实时给出概率分布\\最小化 KL 散度，减少暴露偏差与复读退化}{Student rolls out its own traces; match teacher\\logits via KL to curb drift and repetition}};
+  % Concentric solution-summit contours (Gaussian-style fine parallel rings, clear of subtitle)
+  \coordinate (peak) at (5.05,3.22);
+  \foreach \r in {0.38,0.74,1.12,1.52,1.94} {
+    \draw[draw=smoke,line width=.55pt] (peak) ellipse ({\r*1.02} and {\r*0.68});
+  }
+  \fill[ink] (peak) circle (2.6pt);
+  \node[tinylabel,rt,fill=paper,inner xsep=2.5pt,inner ysep=1pt] at (6.75,3.92) {\itshape\bi{难题解区}{Solution peak}};
 
-\node[box,minimum width=3.12cm,minimum height=2.45cm] (student) at (13.88,4.15) {\textbf{\bi{轻量学生模型}{Lightweight student}}\\[4pt]\footnotesize\bi{0.6B–14B 稠密模型\\或 30B-A3B MoE\\低算力继承推理能力}{0.6B–14B dense\\or 30B-A3B MoE\\reasoning at low cost}};
+  % Student small dashed search circle (falls short of peak)
+  \coordinate (start) at (1.55,1.88);
+  \fill[ink] (start) circle (2.4pt);
+  \draw[draw=muted,dashed,line width=.9pt] (start) circle (1.22);
+  \node[tinylabel,lt] at (0.25,0.28) {\itshape\bi{小模型独自采样：100 次未及山顶}{Student alone: 0/100 reach peak}};
 
-\draw[pathline,rounded corners=4pt] (teacher.east) -- (4.30,4.15) |- (off.west);
-\draw[hot,rounded corners=4pt] (teacher.east) -- (4.30,4.15) |- (on.west);
-\draw[pathline,rounded corners=4pt] (off.east) -| (11.70,4.15) -- (student.west);
-\draw[hot,rounded corners=4pt] (on.east) -| (11.70,4.15) -- (student.west);
-\draw[pathline,dashed] (off.south) -- (on.north) node[midway,right,tinylabel]{\bi{先打底，再在线对齐}{warm start, then align}};
+  % Teacher wide ink arc reaching across the peak
+  \draw[draw=ink,line width=1.15pt,-{Stealth[length=3.5pt]}] (start) .. controls (2.45,3.82) and (3.80,4.02) .. (4.92,3.28);
+  \draw[draw=ink,line width=.85pt,-{Stealth[length=3pt]}] (start) .. controls (2.95,1.68) and (4.20,2.15) .. (4.96,3.10);
+  \node[tinylabel,lt,fill=paper,inner xsep=2.5pt,inner ysep=1pt] at (1.45,4.18) {\itshape\bi{教师探出的正确轨迹}{Teacher solutions}};
+\end{scope}
 
-\footline{\bi{强化学习只能强化学生已经探索到的解法；先蒸馏扩充搜索空间、再对齐分布，是小模型提效的关键。}{RL can only reinforce solutions a student already discovers; distillation first expands the space, then aligns rollouts.}}
-\end{studyfig}
+% === RIGHT: On-policy distillation pulls drifting student path back step by step ===
+\begin{scope}[shift={(8.55,0.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0.10,5.68) {\bi{在线蒸馏 · 边走边纠偏}{On-policy · Stepwise pull}};
+  \node[tinylabel,lt] at (0.10,5.20) {\itshape\bi{学生自己生成，教师逐词给 KL 牵引}{Student rolls out, teacher guides each step}};
+
+  % Teacher ideal ribbon (top subtle reference)
+  \draw[draw=ink,line width=1.05pt] plot[smooth] coordinates {(0.40,3.82) (1.75,3.95) (3.20,4.05) (4.70,3.98) (6.25,4.06)};
+  \node[tinylabel,rt] at (6.45,4.42) {\itshape\bi{教师分布 $\pi_{\rm teacher}$}{Teacher $\pi_{\rm teacher}$}};
+
+  % Uncorrected student drift (ends cleanly above tick axis y=1.35)
+  \draw[draw=smoke,dashed,line width=.9pt,-{Stealth[length=3.5pt]}] plot[smooth] coordinates {(0.40,3.82) (1.75,3.35) (3.20,2.62) (4.70,2.02) (6.25,1.68)};
+  \node[tinylabel,rt,text=smoke] at (6.45,0.28) {\itshape\bi{仅离线 SFT：一步偏后滚雪球}{Offline only: drifts off}};
+
+  % THE ONE TERRACOTTA FOCAL POINT: corrected on-policy student path + vertical KL pull arrows
+  \draw[draw=clay,line width=1.35pt,-{Stealth[length=4pt]}] plot[smooth] coordinates {(0.40,3.82) (1.75,3.50) (3.20,3.68) (4.70,3.70) (6.25,3.82)};
+  \foreach \x/\ya/\yb in {1.75/3.53/3.91, 3.20/3.71/4.01, 4.70/3.73/3.95, 6.25/3.85/4.03} {
+    \draw[draw=clay,line width=.8pt,-{Stealth[length=2.8pt]}] (\x,\ya) -- (\x,\yb);
+    \fill[clay] (\x,\ya) circle (2pt);
+  }
+  \node[tinylabel,lt,text=clay,fill=paper,inner xsep=2.5pt,inner ysep=1pt] at (2.85,3.12) {\itshape\bi{每步 KL 拉回学生轨迹}{Per-step KL pulls student back}};
+
+  % Token ticks cleanly separated below drift curve
+  \draw[draw=rule,line width=.6pt] (0.40,1.22) -- (6.25,1.22);
+  \foreach \x/\lbl in {0.40/$t_1$, 1.75/$t_2$, 3.20/$t_3$, 4.70/$t_4$, 6.25/$t_5$} {
+    \draw[draw=muted,line width=.6pt] (\x,1.14) -- (\x,1.30);
+    \node[font=\scriptsize,text=muted,below] at (\x,1.08) {\lbl};
+  }
+\end{scope}
+
+\end{tikzpicture}
 \end{document}

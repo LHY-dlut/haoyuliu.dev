@@ -1,22 +1,39 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.56}{\bi{同一个 0.3，怎么被舍成了零？}{How does 0.3 become zero?}}{\bi{对称均匀量化，整数取 $-7$ 到 $7$}{Symmetric grid from $-7$ to $7$}}
-\foreach \y/\lab/\scale/\q/\position/\newpos/\num in {4.82/{\bi{共享大尺度}{Shared scale}}/1/0/4.94/4.49/0,2.34/{\bi{分块后}{Local scale}}/0.1/3/8.99/8.99/0.3}{
- \node[lt,strong] at (.55,{\y+.49}){\lab};
- \node[lt,hint] at (.55,{\y-.21}) {$s=\scale,\quad q=\q$};
- \draw[draw=smoke,line width=.7pt] (4.49,\y)--(14.99,\y);
- \foreach \i in {0,...,7}{
-  \pgfmathsetmacro{\xx}{4.49+1.5*\i}
-  \draw[draw=muted] (\xx,{\y-.10})--(\xx,{\y+.10});
-  \pgfmathsetmacro{\actual}{\scale*\i}
-  \node[hint] at (\xx,{\y-.42}) {\pgfmathprintnumber[fixed,precision=1]{\actual}};
- }
- \fill[clay] (\newpos,\y) circle (.084);
- \node[font=\small,text=clay] at (\position,{\y+1.02}){$w=0.3$};
- \draw[hot] (\position,{\y+.75})--(\newpos,{\y+.13});
- \node[rt,text=clay] at (15.03,{\y+.88}){$\hat w=\num$};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Row 1: Shared large scale (s = 1) — THE ONE TERRACOTTA FOCAL POINT: 0.3 collapses to 0
+\node[font=\footnotesize\bfseries,lt] at (0.75,4.55) {\bi{共享大尺度（同组含 7）}{Shared scale (max 7)}};
+\node[tinylabel,lt] at (0.75,4.05) {\itshape$s=1,\; q=0$};
+\draw[draw=ink,line width=.8pt] (4.55,4.15) -- (14.70,4.15);
+\foreach \i in {0,...,7} {
+  \pgfmathsetmacro{\xx}{4.55+1.45*\i}
+  \draw[draw=muted,line width=.7pt] (\xx,4.03) -- (\xx,4.27);
+  \node[font=\scriptsize,text=muted] at (\xx,3.72) {\pgfmathprintnumber[fixed,precision=1]{\i}};
 }
-\draw[hline,densely dashed] (.54,3.86)--(15.45,3.86);
-\footline{\bi{只画非负半边。上面同组有 7，下面这一组最大值是 0.7。两行都用 4 bit 存编号，刻度间距却差十倍。}{Positive half shown. The block maximum falls from 7 to 0.7. Both use 4-bit codes, with a tenfold change in spacing.}}
-\end{studyfig}
+% w = 0.3 snapped to 0 (terracotta)
+\draw[draw=clay,line width=1.25pt,-{Stealth[length=3.5pt]}] (4.985,4.88) -- (4.58,4.26);
+\fill[clay] (4.55,4.15) circle (3pt);
+\node[font=\footnotesize\bfseries,text=clay,above] at (5.05,4.90) {$w=0.3 \to \hat w = 0$};
+
+\draw[draw=rule,dashed,line width=.55pt] (0.75,3.15) -- (15.15,3.15);
+
+% Row 2: Local block scale (s = 0.1) — 0.3 lands accurately on tick 3 (crisp ink)
+\node[font=\footnotesize\bfseries,lt] at (0.75,2.25) {\bi{分块小尺度（组内最大 0.7）}{Local scale (max 0.7)}};
+\node[tinylabel,lt] at (0.75,1.75) {\itshape$s=0.1,\; q=3$};
+\draw[draw=ink,line width=.8pt] (4.55,1.85) -- (14.70,1.85);
+\foreach \i in {0,...,7} {
+  \pgfmathsetmacro{\xx}{4.55+1.45*\i}
+  \pgfmathsetmacro{\val}{0.1*\i}
+  \draw[draw=muted,line width=.7pt] (\xx,1.73) -- (\xx,1.97);
+  \node[font=\scriptsize,text=muted] at (\xx,1.42) {\pgfmathprintnumber[fixed,precision=1]{\val}};
+}
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (8.90,2.58) -- (8.90,1.96);
+\fill[ink] (8.90,1.85) circle (2.8pt);
+\node[font=\footnotesize\bfseries,above] at (8.90,2.60) {$w=0.3 \to \hat w = 0.3$};
+
+\node[tinylabel,lt] at (0.75,0.58) {\itshape\bi{同为 4-bit 对称量化（仅画非负半轴）；一个离群值会把整把尺子撑宽十倍}{Both use 4-bit symmetric codes (positive half shown); one outlier stretches the grid tenfold}};
+
+\end{tikzpicture}
 \end{document}

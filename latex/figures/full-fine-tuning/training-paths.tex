@@ -1,19 +1,55 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.55}{\bi{同一座商城，四种学习信号}{Four ways to learn from a store}}{\bi{先看训练数据长什么样}{Start with the data}}
-\node[box,minimum width=3.65cm] (base) at (2.45,5.41) {\textbf{\bi{预训练}{Pretraining}}\\\small \bi{大量通用文本}{General text}};
-\node[box,dashed,minimum width=3.65cm] (cpt) at (2.45,3.34) {\textbf{\bi{继续预训练}{Continued pretraining}}\\\small \bi{商品手册与领域语料}{Catalogs and manuals}};
-\draw[pathline,dashed] (base)--(cpt) node[midway,right,hint]{\bi{可选}{optional}};
-\node[redbox,minimum width=3.72cm] (sft) at (7.63,5.41) {\textbf{\bi{指令微调}{Instruction tuning}}\\\small \bi{模仿核价与换购}{Imitate a verified switch}};
-\draw[hot] (base)--(sft);
-\draw[pathline,dashed,rounded corners=4pt] (cpt.east)-|(sft.south);
-\node[box,minimum width=4.25cm] (pref) at (13.29,5.41) {\textbf{\bi{偏好对}{Preference pairs}}\\\small \bi{换购比超支更好}{Switch beats overspending}};
-\node[redbox,minimum width=4.25cm] (rl) at (13.29,3.34) {\textbf{\bi{在线强化学习}{Online RL}}\\\small \bi{亲自尝试，再由商城打分}{Try actions and get a score}};
-\draw[pathline] (sft)--(pref);
-\draw[hot,rounded corners=5pt] (sft.east)--(10.45,5.41)|-(rl.west);
-\draw[hline] (.52,2.30)--(15.48,2.30);
-\node[lt,strong] at (.55,1.70) {\bi{选完学习信号，还要选哪些参数能动}{Which parameters can change?}};
-\node[rt] at (15.44,1.70) {\bi{全参数微调 \quad 或 \quad 低秩适配}{Full fine-tuning \quad or \quad LoRA}};
-\footline{\bi{红线是购物项目的在线路线。虚线表示可选步骤，偏好学习也可以单独做对照。}{Red follows the online shopping run. Dashed steps are optional. Preference pairs support a separate comparison.}}
-\end{studyfig}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.0);
+
+% === Open branching timeline (no boxes) ===
+\coordinate (pre) at (1.45,3.80);
+\coordinate (cpt) at (4.30,2.40);
+\coordinate (sft) at (7.15,3.80);
+\coordinate (pref) at (11.95,4.78);
+\coordinate (rl) at (11.95,2.80);
+
+% Main ink rail: Pretrain -> SFT
+\draw[draw=ink,line width=1.1pt,-{Stealth[length=3.8pt]}] (1.72,3.80) -- (6.85,3.80);
+
+% Optional dashed detour: CPT
+\draw[draw=muted,dashed,line width=.85pt,-{Stealth[length=3.2pt]}] (1.62,3.61) .. controls (2.45,2.63) and (3.25,2.43) .. (4.03,2.40);
+\draw[draw=muted,dashed,line width=.85pt,-{Stealth[length=3.2pt]}] (4.57,2.40) .. controls (5.48,2.43) and (6.28,2.78) .. (6.98,3.60);
+\node[tinylabel,align=center] at (4.30,1.82) {\itshape\bi{继续预训练（可选）\\商品说明书语料}{Continued pretraining (opt.)\\product manuals}};
+
+% Upper branch from SFT: Preference pairs (muted ink)
+\draw[draw=muted,line width=.95pt,-{Stealth[length=3.5pt]}] (7.44,3.86) .. controls (9.05,4.02) and (10.25,4.72) .. (11.65,4.78);
+\node[font=\footnotesize\bfseries,lt] at (12.22,4.94) {\bi{偏好对}{Preferences}};
+\node[tinylabel,lt] at (12.22,4.48) {\itshape\bi{DPO / RM 对照}{DPO or RM}};
+
+% THE ONE TERRACOTTA FOCAL POINT: Shopping project's online RL branch
+\draw[draw=clay,line width=1.4pt,-{Stealth[length=4pt]}] (7.44,3.72) .. controls (9.00,3.15) and (10.35,2.80) .. (11.65,2.80);
+\fill[clay] (11.95,2.80) circle (3.3pt);
+\node[font=\footnotesize\bfseries,text=clay,lt] at (12.22,2.96) {\bi{在线 RL}{Online RL}};
+\node[tinylabel,text=clay,lt] at (12.22,2.50) {\itshape\bi{商城规则打分（GRPO）}{Store reward (GRPO)}};
+
+% Station dots & labels
+\foreach \p in {pre,sft} {
+  \fill[ink] (\p) circle (3.1pt);
+}
+\fill[paper] (cpt) circle (2.8pt);
+\draw[draw=muted,line width=.9pt] (cpt) circle (2.8pt);
+\fill[paper] (pref) circle (2.8pt);
+\draw[draw=muted,line width=.9pt] (pref) circle (2.8pt);
+
+\node[font=\footnotesize\bfseries,align=center] at (1.45,4.62) {\bi{预训练底座}{Pretrained}};
+\node[tinylabel,align=center] at (1.45,4.20) {\itshape\bi{通用文本}{General text}};
+
+\node[font=\footnotesize\bfseries,align=center] at (7.15,4.92) {\bi{指令微调（SFT）}{Instruction SFT}};
+\node[tinylabel,align=center] at (7.15,4.50) {\itshape\bi{模仿核价与换购}{Imitate verified switch}};
+
+\node[tinylabel,text=clay] at (9.65,2.35) {\itshape\bi{购物项目实际路线}{Shopping run path}};
+
+% Bottom orthogonal axis hairline
+\draw[draw=rule,line width=.6pt] (0.95,1.18) -- (15.05,1.18);
+\node[tinylabel,lt] at (0.95,0.68) {\textbf{\bi{另一条正交轴 · 哪些参数能动}{Orthogonal axis · Which weights move}}};
+\node[tinylabel,rt] at (15.05,0.68) {\itshape\bi{每一阶段都可选全参数微调，或冻结底座挂 LoRA}{Any stage pairs with full fine-tuning or LoRA}};
+
+\end{tikzpicture}
 \end{document}

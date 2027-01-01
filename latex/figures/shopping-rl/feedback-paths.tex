@@ -1,20 +1,39 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.92}{\bi{四种办法，教它返回列表}{Four ways to teach a return to the list}}{\bi{沿着输入读到更新}{Data to update}}
-\foreach \x/\t in {4.7/{\bi{先收集什么}{Collect}},9.08/{\bi{拿什么比较}{Compare}},13.52/{\bi{学习信号}{Learn from}}}{\node[strong] at (\x,7.28){\t};}
-\foreach \y/\alg/\a/\b/\c in {
- 6.16/SFT/{\bi{一条示范}{Demonstration}}/{\bi{老师选了返回}{Teacher chose Back}}/{\bi{目标词的概率}{Target likelihood}},
- 4.88/DPO/{\bi{同题两种回答}{A pair of answers}}/{\bi{换购胜过超支}{Switch beats excess}}/{\bi{相对偏好的变化}{Relative log odds}},
- 3.60/PPO/{\bi{策略试一遍}{Policy rollout}}/{\bi{回报与价值预估}{Return and value}}/{\bi{估计的优势}{Estimated advantage}},
- 2.32/GRPO/{\bi{同题试四遍}{Four rollouts}}/{\bi{回报与同组均值}{Return and group}}/{\bi{组内优势}{Group advantage}}}{
- \node[lt,strong] at (.56,\y){\alg};
- \node[box,minimum width=3.90cm] (src) at (4.70,\y){\a};
- \node[box,minimum width=3.90cm] (comp) at (9.08,\y){\b};
- \node[redbox,minimum width=3.77cm] (grad) at (13.52,\y){\c};
- \draw[pathline](src)--(comp);
- \draw[hot](comp)--(grad);
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Open typographic columns (zero 12-card table!)
+\node[tinylabel,lt] at (2.85,5.08) {\itshape\bi{先收集什么}{Collect}};
+\node[tinylabel,lt] at (7.35,5.08) {\itshape\bi{拿什么比较}{Compare}};
+\node[tinylabel,lt] at (11.95,5.08) {\itshape\bi{学习信号}{Update signal}};
+\draw[draw=rule,line width=.55pt] (0.85,4.78) -- (15.15,4.78);
+
+\foreach \y/\alg/\a/\b/\c/\isred in {
+  4.12/{SFT}/{\bi{一条示范}{Demonstration}}/{\bi{老师选了返回}{Teacher chose Back}}/{\bi{目标词概率}{Target likelihood}}/0,
+  3.16/{DPO}/{\bi{同题两种回答}{Pair of answers}}/{\bi{换购胜过超支}{Switch beats excess}}/{\bi{相对对数几率}{Relative log odds}}/0,
+  2.20/{PPO}/{\bi{策略试一遍}{Policy rollout}}/{\bi{回报与价值预估}{Return vs. value}}/{\bi{估计的优势}{Estimated advantage}}/0,
+  1.24/{GRPO}/{\bi{同题试四遍}{Four rollouts}}/{\bi{回报与同组均值}{Return vs. group mean}}/{\bi{组内相对优势}{Group advantage}}/1
+} {
+  \ifnum\isred=1
+    % THE ONE TERRACOTTA FOCAL POINT: GRPO row used in this project
+    \node[font=\footnotesize\bfseries,text=clay,lt] at (0.85,\y) {\alg};
+    \node[font=\footnotesize,text=clay,lt] at (2.85,\y) {\a};
+    \draw[draw=clay,line width=.9pt,-{Stealth[length=3pt]}] (6.35,\y) -- (7.15,\y);
+    \node[font=\footnotesize,text=clay,lt] at (7.35,\y) {\b};
+    \draw[draw=clay,line width=.9pt,-{Stealth[length=3pt]}] (10.95,\y) -- (11.75,\y);
+    \node[font=\footnotesize\bfseries,text=clay,lt] at (11.95,\y) {\c};
+  \else
+    \node[font=\footnotesize\bfseries,lt] at (0.85,\y) {\alg};
+    \node[font=\footnotesize,lt] at (2.85,\y) {\a};
+    \draw[draw=muted,line width=.75pt,-{Stealth[length=2.8pt]}] (6.35,\y) -- (7.15,\y);
+    \node[font=\footnotesize,lt] at (7.35,\y) {\b};
+    \draw[draw=muted,line width=.75pt,-{Stealth[length=2.8pt]}] (10.95,\y) -- (11.75,\y);
+    \node[font=\footnotesize,lt] at (11.95,\y) {\c};
+  \fi
 }
-\node[lt,tinylabel] at (.55,1.43){\bi{图里采用典型做法。四次是购物项目的采样设置，PPO 和 GRPO 也可以使用规则或模型打分。}{Typical designs. Four is the shopping group size. Both PPO and GRPO can use rules or learned rewards.}};
-\footline{\bi{先问数据怎么来，再问与谁比。奖励模型给一条轨迹打分，价值模型预测从当前位置出发的回报。}{A reward model scores behavior. A value model predicts future return from the current position.}}
-\end{studyfig}
+
+\node[tinylabel,lt] at (0.85,0.48) {\itshape\bi{先问数据怎么来，再问与谁比；奖励模型给轨迹打分，价值模型预估从当前状态出发的回报}{Ask how data arrives and what it compares against; reward models score behavior, value models forecast return}};
+
+\end{tikzpicture}
 \end{document}

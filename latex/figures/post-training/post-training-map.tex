@@ -1,23 +1,66 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.45}{\bi{后训练全景：以 Qwen3 四阶段为例}{The post-training pipeline in Qwen3}}{\bi{从续写到推理与交互}{From text to agent}}
-\node[box,minimum width=3.35cm,minimum height=2.25cm] (base) at (2.25,4.90) {\textbf{\bi{预训练底座}{Pretrained base}}\\[4pt]\footnotesize\bi{36T 词元续写训练\\具备语言与知识能力}{36T tokens next-token\\language \& knowledge}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.8);
 
-\node[box,minimum width=4.45cm,minimum height=1.25cm] (s1) at (6.95,5.98) {\textbf{\bi{阶段 1：长 CoT 冷启动}{Stage 1: Long-CoT SFT}}\\[2pt]\footnotesize\bi{精选推理示范，建立格式与停顿}{Curated traces set format \& stops}};
-\node[redbox,minimum width=4.75cm,minimum height=1.25cm] (s2) at (12.90,5.98) {\textbf{\bi{阶段 2：推理 RL（GRPO）}{Stage 2: Reasoning RL (GRPO)}}\\[2pt]\footnotesize\bi{数学与代码可验证奖励（RLVR）}{Verifiable math \& code checks}};
+% === Main horizontal evolution rail (y=3.45) ===
+\draw[draw=ink,line width=1.15pt,-{Stealth[length=4pt]}] (1.05,3.45) -- (14.85,3.45);
 
-\node[box,minimum width=4.45cm,minimum height=1.25cm] (s3) at (6.95,3.82) {\textbf{\bi{阶段 3：思考模式融合}{Stage 3: Mode Fusion SFT}}\\[2pt]\footnotesize\bi{混合 \texttt{/think} 与 \texttt{/no\_think} 示范}{Mix \texttt{/think} \& \texttt{/no\_think} data}};
-\node[redbox,minimum width=4.75cm,minimum height=1.25cm] (s4) at (12.90,3.82) {\textbf{\bi{阶段 4：通用 RL 与智能体}{Stage 4: General RL \& Agents}}\\[2pt]\footnotesize\bi{人类偏好、规则校验与工具调用}{Preferences, rules \& tool loops}};
+% Five milestone ticks along the rail
+\foreach \x in {1.55,4.45,7.65,11.05,14.20} {
+  \fill[paper] (\x,3.45) circle (3.2pt);
+  \draw[draw=ink,line width=1.05pt] (\x,3.45) circle (3.2pt);
+}
 
-\draw[pathline,rounded corners=4pt] (base.east) -- (4.30,4.90) |- (s1.west);
-\draw[hot] (s1.east) -- (s2.west);
-\draw[pathline,rounded corners=4pt] (s2.south) -- (12.90,4.90) -- (6.95,4.90) -- (s3.north);
-\draw[hot] (s3.east) -- (s4.west);
+% Stage labels below the rail (open typography, no boxes)
+\node[font=\footnotesize\bfseries,align=center] at (1.55,2.78) {\bi{预训练底座}{Pretrained base}};
+\node[tinylabel,align=center] at (1.55,2.32) {\itshape\bi{36T token 续写}{36T next-token}};
 
-\draw[hline] (.52,2.45) -- (15.48,2.45);
-\node[lt,strong] at (.55,1.82) {\bi{两条区分主轴}{Two core axes}};
-\node[rt,hint] at (15.44,1.82) {\bi{谁生成（示范 / 策略采样）\quad$\times$\quad 谁评判（人工 / 偏好模型 / 程序）}{Who generates (teacher / policy) \quad$\times$\quad Who judges (human / RM / verifier)}};
+\node[font=\footnotesize\bfseries,align=center] at (4.45,2.78) {\bi{阶段 1 · 冷启动 SFT}{Stage 1 · Cold SFT}};
+\node[tinylabel,align=center] at (4.45,2.32) {\itshape\bi{立对话与长思考格式}{Dialogue \& CoT format}};
 
-\footline{\bi{灰色框以监督模仿为主，红色框以强化学习探索为主；轻量级 Qwen3 另通过强到弱蒸馏继承上述能力。}{Gray: supervised imitation; red: RL exploration. Smaller Qwen3 models inherit these skills via distillation.}}
-\end{studyfig}
+\node[font=\footnotesize\bfseries,align=center] at (7.65,2.78) {\bi{阶段 2 · 推理 RL}{Stage 2 · Reason RL}};
+\node[tinylabel,align=center] at (7.65,2.32) {\itshape\bi{GRPO + 客观校验}{GRPO + verifier}};
+
+\node[font=\footnotesize\bfseries,align=center] at (11.05,2.78) {\bi{阶段 3 · 模式融合}{Stage 3 · Mode SFT}};
+\node[tinylabel,align=center] at (11.05,2.32) {\itshape\bi{双模式合入同权重}{Fuse two modes}};
+
+\node[font=\footnotesize\bfseries,align=center] at (14.20,2.78) {\bi{阶段 4 · 通用 RL}{Stage 4 · General RL}};
+\node[tinylabel,align=center] at (14.20,2.32) {\itshape\bi{偏好 + 20+ 工具域}{Prefs + 20+ tools}};
+
+% === Above the rail: concrete output glimpses showing what actually changes ===
+% Base: drifting worksheet continuation (ample clearance from Stage 1)
+\draw[draw=smoke,dashed,line width=.8pt,-{Stealth[length=3pt]}] (1.55,3.82) .. controls (1.82,4.42) and (2.25,4.78) .. (2.78,4.95);
+\node[tinylabel,lt] at (0.52,5.88) {\itshape\bi{「2. 解释相对论…」}{``2. Explain relativity...''}};
+\node[tinylabel,lt,text=smoke] at (0.52,5.38) {\itshape\bi{不停笔，顺着续写}{Keeps completing}};
+
+% Stage 1: clean stop bar
+\draw[draw=ink,line width=.9pt] (4.45,3.85) -- (4.45,4.85);
+\draw[draw=ink,line width=1.15pt] (4.22,4.85) -- (4.68,4.85);
+\node[tinylabel,align=center] at (4.45,5.42) {\itshape\bi{答完停笔}{Stops at period}\\[-1pt]\texttt{<think>...</think>}};
+
+% Stage 2: THE ONE TERRACOTTA FOCAL POINT — lengthening self-check reasoning loop
+\draw[draw=clay,line width=1.3pt] (7.65,3.85) .. controls (6.75,4.35) and (6.80,5.55) .. (7.65,5.58)
+  .. controls (8.50,5.55) and (8.55,4.35) .. (7.65,3.85);
+\fill[clay] (7.65,3.45) circle (3.4pt);
+\node[tinylabel,text=clay,align=center] at (7.65,6.05) {\itshape\bi{拉长推演 · 自我验算}{Longer chain · self-check}};
+
+% Stage 3: twin fork (/think vs /no_think)
+\draw[draw=ink,line width=.9pt,-{Stealth[length=3pt]}] (11.05,3.85) -- (11.05,4.45) -- (10.35,5.08);
+\draw[draw=muted,line width=.9pt,-{Stealth[length=3pt]}] (11.05,4.45) -- (11.75,5.08);
+\node[font=\scriptsize,above] at (10.30,5.12) {\texttt{/think}};
+\node[font=\scriptsize,text=muted,above] at (11.82,5.12) {\texttt{/no\_think}};
+
+% Stage 4: small tool-observation loop
+\draw[draw=ink,line width=.9pt,-{Stealth[length=3pt]}] (13.60,4.55) arc[start angle=195,end angle=345,x radius=0.60,y radius=0.40];
+\draw[draw=muted,dashed,line width=.85pt,-{Stealth[length=3pt]}] (14.80,4.78) arc[start angle=15,end angle=165,x radius=0.60,y radius=0.40];
+\node[tinylabel,align=center] at (14.20,5.52) {\itshape\bi{工具 $\leftrightarrow$ 观测}{Tool $\leftrightarrow$ obs}};
+
+% === Below the rail: Strong-to-Weak Distillation branch ===
+\draw[draw=muted,dashed,line width=.9pt,-{Stealth[length=3.5pt]}] (14.20,1.98) .. controls (14.20,1.08) and (12.80,1.08) .. (10.85,1.08);
+\node[tinylabel,rt] at (13.35,1.62) {\itshape\bi{旗舰教师 235B / 32B}{Teachers 235B / 32B}};
+\node[font=\footnotesize\bfseries,rt] at (10.65,1.08) {\bi{强到弱蒸馏}{Strong-to-weak distillation}};
+\node[tinylabel,lt] at (1.05,1.08) {\itshape\bi{离线 SFT + 在线 KL $\longrightarrow$ 0.6B–14B 稠密 / 30B-A3B MoE}{Off-policy SFT + on-policy KL $\longrightarrow$ 0.6B–14B / 30B-A3B}};
+
+\end{tikzpicture}
 \end{document}

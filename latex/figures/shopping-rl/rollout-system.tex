@@ -1,22 +1,46 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.50}{\bi{一次更新，要等哪些订单？}{What has to finish before an update?}}{\bi{同一版策略}{One policy version}}
-\node[box,minimum width=2.54cm,minimum height=1.18cm] (run) at (1.86,5.55){\bi{采样服务}{Sampling}\\vLLM};
-\foreach \i/\y in {1/6.68,2/5.92,3/5.16,4/4.40}{
-  \node[box,minimum width=3.35cm,minimum height=.57cm,inner ysep=1pt,font=\small] (row\i) at (6.10,\y){\bi{商城会话}{Store session} \i};
-  \draw[pathline,rounded corners=2pt] (run.east)--(3.65,5.55)|-(row\i.west);
-  \draw[pathline,rounded corners=2pt] (row\i.east)--(8.50,\y)|-(9.02,5.55);
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.0);
+
+% Open minimalist pipeline stations (no 9 heavy cards!)
+% Top forward row (y = 4.35)
+\fill[ink] (1.65,4.35) circle (3pt);
+\node[font=\footnotesize\bfseries,above] at (1.65,4.55) {\bi{vLLM 采样}{vLLM rollouts}};
+\node[tinylabel,below] at (1.65,4.12) {\itshape$\pi_k$};
+
+% Four parallel thin store-session lines
+\foreach \i/\dy in {1/0.68, 2/0.24, 3/-0.20, 4/-0.64} {
+  \draw[draw=muted,line width=.75pt] (1.85,4.35) .. controls (2.85,4.35) and (3.25,{4.35+\dy}) .. (4.05,{4.35+\dy}) -- (6.55,{4.35+\dy}) .. controls (7.35,{4.35+\dy}) and (7.75,4.35) .. (8.65,4.35);
 }
-\node[redbox,minimum width=2.45cm,minimum height=1.18cm] (sieve) at (10.29,5.55){\bi{同题成组}{Group by task}\\\bi{验真、看分差}{Check spread}};
-\node[box,minimum width=2.75cm,minimum height=1.18cm] (queue) at (14.04,5.55){\bi{等第二组}{Wait for a pair}\\\bi{优先平衡}{Prefer balance}};
-\draw[hot](sieve)--(queue);
-\node[redbox,minimum width=2.75cm,minimum height=1.1cm] (update) at (14.04,2.50){\bi{更新策略}{Update policy}\\$\pi_k\to\pi_{k+1}$};
-\draw[hot](queue)--(update) node[midway,left=3pt,hint]{\bi{两组合格}{Two ready groups}};
-\node[box,minimum width=3.71cm,minimum height=1.1cm] (sync) at (6.12,2.50){\bi{同步新权重}{Sync weights}\\\bi{清理旧队列}{Retire old queue}};
-\draw[hot](update)--(sync) node[midway,above,hint]{\bi{只在更新后切版本}{Switch after update}};
-\draw[hot,rounded corners=2pt](sync.west)--(1.86,2.50)--(run.south);
-\draw[pathline,dashed,rounded corners=2pt] (sieve.south)--(10.29,3.65)--(3.28,3.65)--(3.28,4.52)--(2.37,4.52)--(2.37,4.94);
-\node[fill=paper,inner sep=1pt,hint] at (6.10,3.65){\bi{同分或无效，按上限补采}{Retry filtered groups within budget}};
-\footline{\bi{上面只展开一道题的四次尝试。V9 每步需要两组，等待时能保留的，是同一版策略产生的合格组。}{Four sessions illustrate one task. V9 needs two groups per update and retains pending groups only within a version.}}
-\end{studyfig}
+\node[tinylabel,above] at (5.30,5.12) {\itshape\bi{4 条并行商城会话}{4 parallel store sessions}};
+
+% Group sieve
+\fill[ink] (8.85,4.35) circle (3pt);
+\node[font=\footnotesize\bfseries,above] at (8.85,4.62) {\bi{同题成组筛分}{Group \& check spread}};
+\node[tinylabel,below] at (8.85,4.12) {\itshape\bi{滤掉全同分}{Drop zero-spread}};
+
+% Wait for pair
+\draw[draw=ink,line width=1.0pt,-{Stealth[length=3.5pt]}] (9.10,4.35) -- (11.65,4.35);
+\fill[ink] (11.85,4.35) circle (3pt);
+\node[font=\footnotesize\bfseries,above] at (11.85,4.62) {\bi{凑满两组}{Wait for pair}};
+\node[tinylabel,below] at (11.85,4.12) {\itshape\bi{同版本保留}{Same version}};
+
+% Update station on right-bottom (cleanly below Same version label)
+\draw[draw=ink,line width=1.0pt,-{Stealth[length=3.5pt]}] (11.85,3.62) -- (11.85,2.25);
+\fill[ink] (11.85,2.05) circle (3.2pt);
+\node[font=\footnotesize\bfseries,right] at (12.10,2.20) {\bi{策略更新}{Policy update}};
+\node[tinylabel,right] at (12.10,1.78) {\itshape$\pi_k \to \pi_{k+1}$};
+
+% Dashed retry arc for filtered groups (cleanly below Drop zero-spread label)
+\draw[draw=smoke,dashed,line width=.8pt,-{Stealth[length=3pt]}] (8.85,3.60) -- (8.85,3.05) -- (2.35,3.05) -- (2.35,3.95);
+\node[tinylabel,fill=paper,inner xsep=3pt] at (5.60,3.05) {\itshape\bi{同分或无效组在配额内补采}{Retry zero-spread groups within cap}};
+
+% THE ONE TERRACOTTA FOCAL POINT: version-boundary sync & retiring old queue
+\draw[draw=clay,line width=1.4pt,-{Stealth[length=4pt]}] (11.60,2.05) -- (1.65,2.05) -- (1.65,3.78);
+\node[font=\footnotesize\bfseries,text=clay,fill=paper,inner xsep=5pt] at (6.65,2.05) {\bi{同步新权重 · 清理旧版本队列}{Sync weights \& retire stale queue}};
+
+\node[tinylabel,lt] at (0.85,0.68) {\itshape\bi{V9 每步更新需要两组合格轨迹；只在权重更新后切版本，旧版本待命组一律清零}{V9 updates on two valid groups; versions switch only after an update, retiring older pending groups}};
+
+\end{tikzpicture}
 \end{document}

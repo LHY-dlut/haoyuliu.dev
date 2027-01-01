@@ -1,23 +1,55 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.35}{\bi{读到哪儿，预测哪儿？}{Read here, predict one step ahead}}{\bi{示意序列，每格代表一个 token}{One token per cell}}
-\foreach \x/\letter in {4.35/{U},6.34/{P},8.33/{H},10.32/{B},12.31/{E},14.30/{PAD}} {
- \node[box,minimum width=1.72cm,minimum height=.76cm] at (\x,5.51){\letter};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.1);
+
+% Row labels on the left
+\node[font=\footnotesize\bfseries,lt] at (0.85,4.90) {\bi{输入序列}{Input}};
+\node[font=\footnotesize\bfseries,lt] at (0.85,3.45) {\bi{原始标签}{Labels}};
+\node[font=\footnotesize\bfseries,lt] at (0.85,1.90) {\bi{预测目标}{Targets}};
+
+% Six column centers
+\foreach \x/\inp/\lab/\tgt/\actL/\actT in {
+  4.10/{U}/{$-100$}/{$-$}/0/0,
+  6.05/{P}/{$-100$}/{$-$}/0/0,
+  8.00/{H}/{$-100$}/{B}/0/1,
+  9.95/{B}/{B}/{E}/1/1,
+  11.90/{E}/{E}/{$-$}/1/0,
+  13.85/{PAD}/{$-100$}/{$-$}/0/0
+} {
+  % Row 1: Input (clean open ink ruler cells)
+  \draw[draw=rule,line width=.65pt] (\x-0.82,4.58) rectangle (\x+0.82,5.22);
+  \node[font=\footnotesize] at (\x,4.90) {\inp};
+
+  % Row 2: Labels
+  \ifnum\actL=1
+    \draw[draw=ink,line width=.9pt] (\x-0.82,3.13) rectangle (\x+0.82,3.77);
+    \node[font=\footnotesize\bfseries] at (\x,3.45) {\lab};
+  \else
+    \draw[draw=rule,line width=.55pt] (\x-0.82,3.13) rectangle (\x+0.82,3.77);
+    \node[font=\scriptsize,text=smoke] at (\x,3.45) {\lab};
+  \fi
+
+  % Row 3: Targets aligned to logits
+  \ifnum\actT=1
+    \draw[draw=clay,line width=1.05pt] (\x-0.82,1.58) rectangle (\x+0.82,2.22);
+    \node[font=\footnotesize\bfseries,text=clay] at (\x,1.90) {\tgt};
+  \else
+    \draw[draw=rule,line width=.55pt] (\x-0.82,1.58) rectangle (\x+0.82,2.22);
+    \node[font=\scriptsize,text=smoke] at (\x,1.90) {\tgt};
+  \fi
 }
-\node[lt,strong] at (.56,5.51) {\bi{输入序列}{Input}};
-\node[lt,strong] at (.56,3.98) {\bi{原始标签}{Labels}};
-\node[lt,strong] at (.56,2.37) {\bi{预测目标}{Targets}};
-\foreach \x/\lab/\tone in {4.35/{$-100$}/box,6.34/{$-100$}/box,8.33/{$-100$}/box,10.32/{B}/redbox,12.31/{E}/redbox,14.30/{$-100$}/box}{
- \node[\tone,minimum width=1.72cm,minimum height=.76cm] at (\x,3.98){\lab};
-}
-\foreach \x/\lab/\tone in {4.35/{$-$}/box,6.34/{$-$}/box,8.33/{B}/redbox,10.32/{E}/redbox,12.31/{$-$}/box,14.30/{$-$}/box}{
- \node[\tone,minimum width=1.72cm,minimum height=.76cm] at (\x,2.37){\lab};
-}
-\foreach \x in {8.33,10.32}{
- \draw[hot] ({\x+1.99},5.09)--({\x+1.99},4.44);
- \draw[hot] ({\x+1.99},3.55)--(\x,2.82);
-}
-\node[lt,hint] at (.56,1.51) {\bi{U 指令 \quad P 报价 \quad H 助手起始符 \quad B 返回动作 \quad E 回合结束符 \quad PAD 补齐}{U request \quad P price \quad H assistant header \quad B back \quad E end of turn \quad PAD padding}};
-\footline{\bi{读到 H 预测 B，读到 B 预测 E。下排按 logits 的位置对齐，短横线表示跳过计分。}{The logit at H predicts B. The logit at B predicts E. Dashes are ignored targets.}}
-\end{studyfig}
+
+% THE ONE TERRACOTTA FOCAL POINT: the two left-shifted prediction diagonals (B -> H's logit, E -> B's logit)
+\draw[draw=clay,line width=1.25pt,-{Stealth[length=3.8pt]}] (9.95,3.08) -- (8.10,2.28);
+\draw[draw=clay,line width=1.25pt,-{Stealth[length=3.8pt]}] (11.90,3.08) -- (10.05,2.28);
+
+% Quiet vertical guides from Input H, B down to Labels
+\draw[draw=muted,dashed,line width=.65pt] (9.95,4.54) -- (9.95,3.82);
+\draw[draw=muted,dashed,line width=.65pt] (11.90,4.54) -- (11.90,3.82);
+
+\node[tinylabel,text=clay,lt] at (0.85,0.86) {\itshape\bi{读到 H 预测 B，读到 B 预测 E（左移一位对齐）}{Logit at H predicts B; logit at B predicts E}};
+\node[tinylabel,rt] at (14.67,0.86) {\itshape\bi{U 指令 · P 报价 · H 助手头 · B 返回 · E 结束}{U req · P price · H hdr · B back · E end}};
+
+\end{tikzpicture}
 \end{document}

@@ -1,142 +1,78 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
-\setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-\definecolor{sand}{HTML}{D6CEBE}
-\definecolor{taupe}{HTML}{A99F91}
-
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  fwd/.style={->, line width=0.8pt, draw=ink!75},
-  bwd/.style={->, line width=1.05pt, draw=clay},
-  trainlayer/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.85pt, minimum width=3.12cm, minimum height=0.60cm, align=center, text=ink, font=\scriptsize},
-  frozenlayer/.style={rectangle, rounded corners=2.5pt, draw=muted!75, fill=card, line width=0.75pt, minimum width=3.12cm, minimum height=0.60cm, align=center, text=ink, font=\scriptsize},
-]
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.6);
 
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.65);
+% === LEFT: Frameless 7B static VRAM comparison (x = 2.05 .. 9.55, 120 GB -> 7.2 cm) ===
+\def\xz{2.15}
+\def\sc{0.06}
 
-% Panel titles
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.10) {7B 模型静态显存拆解（不含激活值）};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.55, 7.10) {冻结层的反向传播路径};
+\node[font=\footnotesize\bfseries,lt] at (0.75,5.92) {\bi{7B 静态显存拆解（GB，不含激活）}{7B static VRAM (GB, excl. activations)}};
 
-% Divider
-\draw[rule, dashed, line width=0.7pt] (10.05, 0.45) -- (10.05, 7.22);
-
-% ===================== LEFT PANEL: MEMORY BARS =====================
-% Scale: 120 GB -> 7.6 cm (1 GB = 0.06333 cm), origin at x = 1.95
-\def\xzero{1.95}
-\def\gbscale{0.06333}
-
-% Grid lines & axis ticks
-\foreach \gb in {0, 20, 40, 60, 80, 100, 120} {
-  \pgfmathsetmacro{\xpos}{\xzero + \gb * \gbscale}
-  \draw[rule!75, line width=0.45pt] (\xpos, 2.75) -- (\xpos, 6.45);
-  \node[text=muted, font=\scriptsize] at (\xpos, 2.50) {\gb};
+\foreach \gb in {0, 30, 60, 90, 120} {
+  \pgfmathsetmacro{\xp}{\xz + \gb*\sc}
+  \draw[draw=rule,line width=.45pt] (\xp,1.85) -- (\xp,5.32);
+  \node[font=\scriptsize,text=muted] at (\xp,1.58) {\gb};
 }
-\node[anchor=east, text=muted, font=\scriptsize] at (9.62, 2.20) {单位：GB（混合精度 AdamW 估算口径）};
 
-% --- Row 1: Full Fine-Tuning (112 GB) ---
-\def\yfull{5.64}
-\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \yfull+0.32) {全参数微调};
+% Row 1: Full FT (14 + 14 + 28 + 56 = 112 GB)
+\node[font=\footnotesize\bfseries,rt] at (1.98,4.78) {\bi{全参微调}{Full FT}};
+\fill[card] (\xz,4.54) rectangle ({\xz+14*\sc},5.02);
+\draw[draw=ink,line width=.55pt] (\xz,4.54) rectangle ({\xz+14*\sc},5.02);
+\fill[smoke!45] ({\xz+14*\sc},4.54) rectangle ({\xz+28*\sc},5.02);
+\draw[draw=ink,line width=.55pt] ({\xz+14*\sc},4.54) rectangle ({\xz+28*\sc},5.02);
+\fill[muted!65] ({\xz+28*\sc},4.54) rectangle ({\xz+56*\sc},5.02);
+\draw[draw=ink,line width=.55pt] ({\xz+28*\sc},4.54) rectangle ({\xz+56*\sc},5.02);
+\fill[ink] ({\xz+56*\sc},4.54) rectangle ({\xz+112*\sc},5.02);
+\node[font=\scriptsize,text=paper] at ({\xz+84*\sc},4.78) {\bi{Adam 动量 56}{Adam 56}};
+\node[font=\scriptsize\bfseries,lt,fill=paper,inner xsep=2pt,inner ysep=1pt] at ({\xz+112*\sc+0.12},4.78) {112};
 
-\filldraw[fill=card, draw=ink!45, line width=0.5pt] (\xzero, \yfull) rectangle ({\xzero + 14*\gbscale}, \yfull+0.64);
-\filldraw[fill=sand, draw=ink!45, line width=0.5pt] ({\xzero + 14*\gbscale}, \yfull) rectangle ({\xzero + 28*\gbscale}, \yfull+0.64);
-\filldraw[fill=taupe, draw=ink!45, line width=0.5pt] ({\xzero + 28*\gbscale}, \yfull) rectangle ({\xzero + 56*\gbscale}, \yfull+0.64);
-\filldraw[fill=clay!85, draw=clay, line width=0.5pt] ({\xzero + 56*\gbscale}, \yfull) rectangle ({\xzero + 112*\gbscale}, \yfull+0.64);
+% Row 2: LoRA (14 + 0.16 = 14.16 GB)
+\node[font=\footnotesize\bfseries,rt] at (1.98,3.62) {LoRA};
+\fill[card] (\xz,3.38) rectangle ({\xz+14*\sc},3.86);
+\draw[draw=ink,line width=.55pt] (\xz,3.38) rectangle ({\xz+14*\sc},3.86);
+\fill[ink] ({\xz+14*\sc},3.38) rectangle ({\xz+14*\sc+0.08},3.86);
+\node[tinylabel,lt,fill=paper,inner xsep=2.5pt,inner ysep=1pt] at ({\xz+14*\sc+0.18},3.62) {\textbf{14.16 GB} \itshape\bi{（底座 14 + 旁路 0.16）}{(base 14 + LoRA 0.16)}};
 
-\node[text=ink, font=\scriptsize] at ({\xzero + 7*\gbscale}, \yfull+0.32) {14};
-\node[text=ink, font=\scriptsize] at ({\xzero + 21*\gbscale}, \yfull+0.32) {14};
-\node[text=paper, font=\scriptsize] at ({\xzero + 42*\gbscale}, \yfull+0.32) {28};
-\node[text=paper, font=\scriptsize\bfseries] at ({\xzero + 84*\gbscale}, \yfull+0.32) {Adam 一/二阶动量 56 GB};
-\node[anchor=west, text=ink, font=\scriptsize\bfseries] at ({\xzero + 112*\gbscale + 0.12}, \yfull+0.32) {112};
+% Row 3: QLoRA (~4 GB)
+\node[font=\footnotesize\bfseries,rt] at (1.98,2.46) {QLoRA};
+\fill[card] (\xz,2.22) rectangle ({\xz+3.8*\sc},2.70);
+\draw[draw=ink,line width=.55pt] (\xz,2.22) rectangle ({\xz+3.8*\sc},2.70);
+\fill[ink] ({\xz+3.8*\sc},2.22) rectangle ({\xz+3.8*\sc+0.06},2.70);
+\node[tinylabel,lt,fill=paper,inner xsep=2.5pt,inner ysep=1pt] at ({\xz+3.8*\sc+0.18},2.46) {\textbf{$\approx 4$ GB} \itshape\bi{（NF4 3.5 + 元数据 + 旁路）}{(NF4 3.5 + meta + LoRA)}};
 
-% --- Row 2: LoRA (14.16 GB) ---
-\def\ylora{4.44}
-\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \ylora+0.32) {LoRA};
+% Bottom inline legend
+\node[tinylabel,lt] at (0.75,0.78) {\itshape\bi{左到右：BF16 权重 14 · 梯度 14 · 主副本 28 · Adam 56；长序列激活另算}{Left to right: weights 14 · grads 14 · master 28 · Adam 56; activations separate}};
 
-\filldraw[fill=card, draw=ink!45, line width=0.5pt] (\xzero, \ylora) rectangle ({\xzero + 14*\gbscale}, \ylora+0.64);
-\filldraw[fill=clay, draw=clay, line width=0.5pt] ({\xzero + 14*\gbscale}, \ylora) rectangle ({\xzero + 14*\gbscale + 0.06}, \ylora+0.64);
-\node[text=ink, font=\scriptsize] at ({\xzero + 7*\gbscale}, \ylora+0.32) {14};
-\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=3pt, inner ysep=1.5pt]
-  at ({\xzero + 14*\gbscale + 0.20}, \ylora+0.32)
-  {14.16 GB{\color{clay}（底座 14 + LoRA 训练状态 0.16）}};
+% === RIGHT: Open vertical backprop wire through frozen layers ===
+\begin{scope}[shift={(10.65,0)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.92) {\bi{冻结层仍需回传输入梯度}{Grads still cross frozen layers}};
 
-% --- Row 3: QLoRA (~4 GB) ---
-\def\yqlora{3.24}
-\node[anchor=east, text=ink, font=\footnotesize\bfseries] at (1.82, \yqlora+0.32) {QLoRA};
+  % Four thin open horizontal bars representing Layers 1..4
+  \foreach \y/\lbl/\frz in {
+    4.95/{\bi{层 1 · LoRA}{Layer 1 · LoRA}}/0,
+    3.92/{\bi{层 2 · 冻结 $W_0$}{Layer 2 · frozen}}/1,
+    2.89/{\bi{层 3 · 冻结 $W_0$}{Layer 3 · frozen}}/1,
+    1.86/{\bi{层 4 · LoRA}{Layer 4 · LoRA}}/0
+  } {
+    \ifnum\frz=1
+      \draw[draw=smoke,dashed,line width=.8pt] (0.55,\y) -- (2.95,\y);
+      \node[tinylabel,lt] at (3.10,\y) {\itshape\lbl};
+    \else
+      \draw[draw=ink,line width=1.15pt] (0.55,\y) -- (2.95,\y);
+      \node[font=\scriptsize\bfseries,lt] at (3.10,\y) {\lbl};
+    \fi
+  }
 
-\filldraw[fill=claypale, draw=clay!75, line width=0.5pt] (\xzero, \yqlora) rectangle ({\xzero + 3.8*\gbscale}, \yqlora+0.64);
-\filldraw[fill=clay, draw=clay, line width=0.5pt] ({\xzero + 3.8*\gbscale}, \yqlora) rectangle ({\xzero + 3.8*\gbscale + 0.05}, \yqlora+0.64);
-\node[anchor=west, text=ink, font=\scriptsize, fill=paper, inner xsep=3pt, inner ysep=1.5pt]
-  at ({\xzero + 3.8*\gbscale + 0.18}, \yqlora+0.32)
-  {约 4 GB 级{\color{muted}（NF4 底座约 3.5 + 量化元数据 + LoRA 0.16）}};
+  % Forward downward wire on left (ink)
+  \draw[draw=muted,line width=.85pt,-{Stealth[length=3.2pt]}] (1.15,5.25) -- (1.15,1.25);
+  \node[tinylabel,left] at (1.05,3.40) {\itshape\bi{前向}{Fwd}};
 
-% Legend for stacked bars
-\filldraw[fill=card, draw=ink!45, line width=0.45pt] (0.55, 1.58) rectangle (0.83, 1.80);
-\node[anchor=west, text=muted, font=\scriptsize] at (0.90, 1.69) {BF16 权重};
-
-\filldraw[fill=sand, draw=ink!45, line width=0.45pt] (2.55, 1.58) rectangle (2.83, 1.80);
-\node[anchor=west, text=muted, font=\scriptsize] at (2.90, 1.69) {BF16 梯度};
-
-\filldraw[fill=taupe, draw=ink!45, line width=0.45pt] (4.55, 1.58) rectangle (4.83, 1.80);
-\node[anchor=west, text=muted, font=\scriptsize] at (4.90, 1.69) {FP32 主权重};
-
-\filldraw[fill=clay!85, draw=clay, line width=0.45pt] (6.80, 1.58) rectangle (7.08, 1.80);
-\node[anchor=west, text=muted, font=\scriptsize] at (7.15, 1.69) {Adam 动量 / LoRA 状态};
-
-% Activations note box (centered with symmetric padding)
-\draw[rule, dashed, fill=card!45, rounded corners=3pt, line width=0.6pt] (0.55, 0.40) rectangle (9.62, 1.28);
-\node[anchor=center, text=ink, font=\scriptsize, align=left, text width=8.45cm] at (5.085, 0.84)
-  {\textbf{切勿忽略中间激活值：}以上仅为静态显存；实际训练还要叠加随批量、序列长度和注意力实现变化的激活显存与框架缓冲，长序列下 LoRA 同样可能 OOM。};
-
-% ===================== RIGHT PANEL: BACKPROP =====================
-\node[trainlayer]  (L1) at (12.68, 6.00) {第 1 层 LoRA（可训练）};
-\node[frozenlayer] (L2) at (12.68, 4.78) {第 2 层底座 $W_0$（冻结）};
-\node[frozenlayer] (L3) at (12.68, 3.56) {第 3 层底座 $W_0$（冻结）};
-\node[trainlayer]  (L4) at (12.68, 2.34) {第 4 层 LoRA（可训练）};
-\node[rectangle, rounded corners=9pt, draw=ink!80, fill=card, line width=0.8pt, minimum width=1.65cm, minimum height=0.52cm, text=ink] (loss) at (12.68, 1.22) {Loss $\mathcal{L}$};
-
-% Forward arrows (left column)
-\draw[fwd] ($(L1.south)+(-0.68,0)$) -- ($(L2.north)+(-0.68,0)$);
-\draw[fwd] ($(L2.south)+(-0.68,0)$) -- ($(L3.north)+(-0.68,0)$);
-\draw[fwd] ($(L3.south)+(-0.68,0)$) -- ($(L4.north)+(-0.68,0)$);
-\draw[fwd] ($(L4.south)+(-0.44,0)$) -- ($(loss.north)+(-0.44,0)$);
-\node[anchor=center, text=muted, font=\scriptsize, rotate=90]
-  at ($(L2.west)!0.5!(L3.west) + (-0.48, 0)$) {前向计算};
-
-% Backward arrows (right column)
-\draw[bwd] ($(loss.north)+(0.44,0)$) -- ($(L4.south)+(0.44,0)$);
-\draw[bwd] ($(L4.north)+(0.68,0)$) -- ($(L3.south)+(0.68,0)$);
-\draw[bwd] ($(L3.north)+(0.68,0)$) -- ($(L2.south)+(0.68,0)$);
-\draw[bwd] ($(L2.north)+(0.68,0)$) -- ($(L1.south)+(0.68,0)$);
-
-% Side bracket & annotations anchored strictly outside L2/L3 east border
-\draw[clay!75, line width=0.65pt]
-  ($(L2.east)+(0.14,0)$) -- ($(L2.east)+(0.30,0)$) -- ($(L3.east)+(0.30,0)$) -- ($(L3.east)+(0.14,0)$);
-\node[anchor=west, text=clay, font=\scriptsize, align=left]
-  at ($(L2.east)+(0.42,-0.18)$) {输入梯度 $\nabla_x$\\[-1pt]必须逐层回传};
-\node[anchor=west, text=muted, font=\scriptsize, align=left]
-  at ($(L3.east)+(0.42,-0.12)$) {权重梯度 $\nabla_{W_0}$\\[-1pt]无需计算保存};
-
-% Bottom summary on right panel
-\node[text=muted, font=\scriptsize, align=center, text width=6.1cm] at (13.62, 0.56)
-  {误差信号须穿过冻结层才能更新浅层 LoRA，\\[-1pt]因此训练速度不会随参数占比线性加速};
+  % THE ONE TERRACOTTA FOCAL POINT: continuous backward wire passing through frozen W0
+  \draw[draw=clay,line width=1.45pt,-{Stealth[length=4pt]}] (2.35,1.25) -- (2.35,5.25);
+  \node[font=\scriptsize\bfseries,text=clay] at (1.75,0.88) {$\mathcal L$};
+  \node[tinylabel,text=clay,align=center] at (1.75,3.40) {\itshape$W_0^\top g$};
+\end{scope}
 
 \end{tikzpicture}
 \end{document}

@@ -27,9 +27,7 @@ Before even opening B, walking away right away clearly makes no sense.
 
 <study-example kind="budget"></study-example>
 
-Keep those three numbers in mind—they will carry us through three stages on the same order: **teaching actions from demonstrations, comparing choices by outcomes, and assigning credit back to a single step**.
-
-I read this note two ways: on a first pass I follow the order straight through and try to predict the sign of each expression; when reviewing, I jump back from the ten-minute checklist at the end and answer aloud before revealing each solution. Linked interview blocks adapt public collections (keeping their original company labels), unlinked ones are self-checks, and worked examples are kept distinct from measured project numbers.
+Keep those three numbers in mind—they will carry us through three stages on the same order: **teaching actions from demonstrations, comparing choices by outcomes, and assigning credit back to a single step**. Worked arithmetic examples stay distinct from measured project numbers, and the top link jumps straight to the review checklist when revisiting.
 
 ## 1 Letting the model shop
 
@@ -163,7 +161,9 @@ Running trial-and-error RL from scratch hits a cold-start wall: the base model m
 
 We therefore start with **supervised fine-tuning (SFT)**, letting a stronger teacher navigate the store and keeping trajectories that pass strict verification.
 
-In the [early collection](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/data-collection.md), DeepSeek-V4-Flash ran 2,498 trajectories, of which 1,026 passed strict acceptance, yielding a frozen split of 800 training and 200 validation examples. The later [curriculum run](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) used a separate 1,192-example manifest (1,073 train / 119 dev) across three cumulative stages—256, 799, and 1,073 examples—progressing from tool syntax to constraints to longer trajectories. Because these manifests belong to different runs, always check which version a count refers to.
+In the [early collection](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/data-collection.md), DeepSeek-V4-Flash ran 2,498 trajectories, of which 1,026 passed strict acceptance, yielding a frozen split of 800 training and 200 validation examples.
+
+The later [curriculum run](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/upstream/docs/sft.md) used a separate 1,192-example manifest (1,073 train / 119 dev) across three cumulative stages—256, 799, and 1,073 examples—moving from tool syntax to constraints to longer trajectories. Because these manifests belong to different runs, check which version a count refers to.
 
 ### What actually transfers from teacher to student
 
@@ -662,7 +662,7 @@ The training pool held 997 ordinary tasks and 132 recovery tasks, running two gr
 
 A missing adapter would explain flat scores immediately, and worse, the model still loads and answers fluently without raising an error.
 
-In this project, the export root holds the merged SFT base while the RL delta lives inside `lora_adapter/`. Evaluation must attach that adapter explicitly and confirm all 568 tensors across 284 modules loaded cleanly—merging a tiny RL update straight into BF16 can also lose it to rounding.
+In this project, the export root holds the merged SFT base while the RL delta lives inside `lora_adapter/`. Evaluation must attach that adapter explicitly and confirm all 568 tensors across 284 modules loaded properly—merging a tiny RL update straight into BF16 can also lose it to rounding.
 
 During the same audit, another bug surfaced: after emitting a tool call, the model kept generating and invented the store's reply itself. Checking stop tokens showed why: the default EOS token was 248044, whereas the chat template ended turns with 248046. Stopping on both returned control to the store at the exact right moment.
 
@@ -694,9 +694,11 @@ I also separated failure accounting on ordinary tasks: eligible policy failures 
 
 Raising the learning rate from $10^{-6}$ to $10^{-5}$ as well, V9 completed 40 updates in which **41 of 80 admitted groups** were recovery tasks.
 
-Because multiple knobs changed together, I ran a [clean sampler-only ablation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/p1-no-policy-zero-20261201/REPORT.md): both arms disabled policy-failure-to-zero and trained on 320 trajectories over 40 updates, differing only in first-come admission versus balanced family admission.
+Because multiple knobs changed together, I ran a [sampler-only ablation](https://github.com/LHY-dlut/shopping-agent-budget-recovery/blob/97411333bd5b9b75049f668251a1a37d23a54c0c/project-delivery/p1-no-policy-zero-20261201/REPORT.md): both arms disabled policy-failure-to-zero and trained on 320 trajectories over 40 updates, differing only in first-come admission versus balanced family admission.
 
-**Recovery exposure jumped from 12/80 to 39/80 groups, and blind over-budget purchases fell from nine to one.** Remarkably, both samplers still scored 51/60 from home and 52/60 from checkout—splitting by budget revealed why: the balanced sampler gained 3 on low budgets, lost 1 on high budgets, and lost 2 on medium budgets, canceling out in the sum even though overspending and missing an option carry very different real-world costs.
+**Recovery exposure jumped from 12/80 to 39/80 groups, and blind over-budget purchases fell from nine to one.**
+
+Both samplers still scored 51/60 from home and 52/60 from checkout. Splitting by budget revealed why: the balanced sampler gained 3 on low budgets, lost 1 on high budgets, and lost 2 on medium budgets, canceling out in the sum even though overspending and missing an option carry very different real-world costs.
 
 > Whenever I read a training log now, I check three numbers first: how many groups were proposed, how many survived filtering, and how many actually entered an optimizer step. A single step counter hides all three.
 
@@ -921,10 +923,10 @@ where $\operatorname{softplus}(z)=\log(1+e^z)$ decreases as $\Delta g$ widens. B
 
 Return to the baking molds one last time: budget 9.50 yuan, current item A costs 19 yuan, screen held completely identical, with only the prior history changed:
 
-- **History 1**: you previously selected B's exact variant and saw **12 yuan** clearly displayed—both exceed budget, so stop immediately.
+- **History 1**: you previously selected B's exact variant and saw **12 yuan** displayed—both exceed budget, so walk away.
 - **History 2**: you selected B earlier, but the page never displayed a price—you know you clicked it, not what it costs, so you must go back and verify.
 
-The V11 development diagnostic paired these two histories, awarding one point only when the agent re-checked on the missing-quote side and stopped immediately on the verified side. Ordinary cross-entropy scored 0/64 pairs and paired correction scored **1/64** (stopping immediately on both sides in 61 pairs), falling short of the preset gate so the experiment halted on development without touching the confirmation split.
+The V11 development diagnostic paired these two histories, awarding one point only when the agent re-checked on the missing-quote side and walked away on the verified side. Ordinary cross-entropy scored 0/64 pairs and paired correction scored **1/64** (walking away on both sides in 61 pairs), falling short of the preset gate so the experiment halted on development without touching the confirmation split.
 
 That diagnostic uses a stricter denominator than Blind-60. The agent from the opening paragraph eventually learned to press *Back*; the harder skill still ahead is **knowing which piece of evidence is missing before deciding**.
 

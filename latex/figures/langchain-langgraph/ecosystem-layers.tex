@@ -1,19 +1,57 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.15}{\bi{LangChain 与 LangGraph 的分层分工}{How LangChain and LangGraph divide the work}}{\bi{底层封装，上层编排}{Wrap below, orchestrate above}}
-\node[redbox,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (rt) at (6.00,5.98) {\textbf{\bi{生产运行时底座（LangGraph Runtime）}{Production runtime (LangGraph Runtime)}}\\[2pt]\footnotesize\bi{\texttt{Checkpointer} 短期记忆 · \texttt{Store} 长期记忆 · \texttt{interrupt()} 审批 · 流式输出}{\texttt{Checkpointer} · \texttt{Store} memory · \texttt{interrupt()} HITL · \texttt{stream\_mode}}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.4);
 
-\node[redbox,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (gr) at (6.00,4.28) {\textbf{\bi{状态机编排层（LangGraph Graph API）}{State-machine orchestration (LangGraph Graph API)}}\\[2pt]\footnotesize\bi{\texttt{State} + \texttt{Reducer} · \texttt{Node} · 条件边与循环 · \texttt{Command} / \texttt{Send} 路由}{\texttt{State} + \texttt{Reducer} · \texttt{Node} · Conditional loops · \texttt{Command} / \texttt{Send}}};
+% === Three open horizontal strata on the left (x = 0.85 .. 10.70) ===
+% Top stratum: Production runtime (y = 4.55 .. 5.85)
+\draw[draw=rule,line width=.65pt] (0.85,4.35) -- (10.70,4.35);
+\node[font=\footnotesize\bfseries,lt] at (0.95,5.48) {\bi{生产运行时}{Production runtime}};
+\node[tinylabel,lt] at (0.95,4.92) {\itshape\bi{持久化快照、人工审批与流式监控}{Snapshots, approvals, streaming}};
+% Three small open station ticks along a thread line
+\draw[draw=muted,line width=.8pt] (6.10,5.15) -- (10.35,5.15);
+\foreach \x/\lbl in {6.55/\texttt{Checkpointer}, 8.35/\texttt{interrupt()}, 9.95/\texttt{stream()}} {
+  \fill[ink] (\x,5.15) circle (2.2pt);
+  \node[font=\scriptsize,above] at (\x,5.28) {\lbl};
+}
 
-\node[box,minimum width=10.85cm,text width=10.45cm,minimum height=1.24cm] (lc) at (6.00,2.58) {\textbf{\bi{模型与工具适配层（LangChain v1.0 够用子集）}{Model \& tool layer (LangChain v1.0 essentials)}}\\[2pt]\footnotesize\bi{\texttt{init\_chat\_model} · \texttt{@tool} 封装 · 结构化输出 · \texttt{create\_agent} / LCEL}{\texttt{init\_chat\_model} · \texttt{@tool} · Structured output · \texttt{create\_agent} / LCEL}};
+% Middle stratum: LangGraph cyclic state machine (y = 2.45 .. 4.35)
+\draw[draw=rule,line width=.65pt] (0.85,2.35) -- (10.70,2.35);
+\node[font=\footnotesize\bfseries,lt] at (0.95,3.72) {\bi{LangGraph · 状态机编排}{LangGraph · State graph}};
+\node[tinylabel,lt] at (0.95,3.16) {\itshape\bi{有环图、Reducer、Command 与 Send}{Cycles, reducers, Command, Send}};
 
-\draw[pathline] (lc.north) -- (gr.south);
-\draw[hot] (gr.north) -- (rt.south);
+% THE ONE TERRACOTTA FOCAL POINT: the cyclic loop rail (raised cleanly above divider)
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (6.05,3.68) -- (7.35,3.68);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (7.55,3.68) -- (8.85,3.68);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (9.05,3.68) -- (10.35,3.68);
+\fill[ink] (7.45,3.68) circle (2.5pt);
+\fill[ink] (8.95,3.68) circle (2.5pt);
+\draw[draw=clay,line width=1.35pt,-{Stealth[length=3.8pt]}] (8.95,3.56) .. controls (8.95,2.98) and (7.45,2.98) .. (7.45,3.54);
+\node[tinylabel,text=clay] at (8.20,2.74) {\itshape\bi{条件循环}{Bounded loop}};
 
-\node[box,dashed,minimum width=3.32cm,text width=2.96cm,minimum height=4.64cm,align=center] (side) at (13.78,4.28) {\textbf{\bi{外部协议与平台}{Adjacent ecosystem}}\\[8pt]\footnotesize\textbf{MCP}\\\bi{统一工具与数据协议\\可被 LangGraph 接入}{Standard tool protocol\\plugs into LangGraph}\\[8pt]\textbf{Dify / Coze}\\\bi{可视化低代码平台\\适合快速原型搭流程}{Visual low-code tools\\for fast workflow demos}\\[8pt]\color{clay}\textbf{\bi{何时写代码？}{When code?}}\\\color{ink}\bi{需复杂循环与精细状态}{Custom loops \& state}};
+% Bottom stratum: LangChain v1.0 primitives (y = 0.65 .. 2.35)
+\node[font=\footnotesize\bfseries,lt] at (0.95,1.72) {\bi{LangChain v1.0 · 模型与工具层}{LangChain v1.0 · Primitives}};
+\node[tinylabel,lt] at (0.95,1.16) {\itshape\bi{统一接口、工具协议与结构化输出}{Unified models, tools, schemas}};
+\foreach \x/\lbl in {6.55/\texttt{init\_chat}, 8.35/\texttt{@tool}, 9.95/\texttt{structured}} {
+  \draw[draw=muted,line width=.8pt] (\x-0.55,1.38) -- (\x+0.55,1.38);
+  \fill[muted] (\x,1.38) circle (2pt);
+  \node[font=\scriptsize,above] at (\x,1.48) {\lbl};
+}
 
-\draw[pathline,dashed] (side.west) -- (11.50,4.28);
+% Subtle vertical connector ticks cleanly inside strata gaps
+\draw[draw=smoke,dashed,line width=.7pt] (8.20,1.98) -- (8.20,2.28);
+\draw[draw=smoke,dashed,line width=.7pt] (8.20,3.96) -- (8.20,4.82);
 
-\footline{\bi{LangChain 负责把模型、工具和输出接顺；LangGraph 负责把多步循环、状态存盘和人工审批编排稳。}{LangChain standardizes models, tools, and outputs; LangGraph handles loops, persistence, and human approval.}}
-\end{studyfig}
+% === Right margin annotations (no box frames, open editorial side notes) ===
+% Dify / Coze beside the orchestration layer
+\node[font=\footnotesize\bfseries,lt] at (11.65,5.05) {Dify / Coze};
+\node[tinylabel,lt,align=left] at (11.65,4.28) {\itshape\bi{可视化低代码原型\\轻量工作流优先}{Visual low-code\\quick prototypes}};
+\draw[draw=smoke,dashed,line width=.75pt] (10.85,4.58) -- (11.48,4.58);
+
+% MCP plugging into the tool layer
+\node[font=\footnotesize\bfseries,lt] at (11.65,2.05) {MCP};
+\node[tinylabel,lt,align=left] at (11.65,1.28) {\itshape\bi{统一外部工具协议\\接入底层供节点调用}{Tool/data protocol\\plugs into tool layer}};
+\draw[draw=ink,line width=.9pt,-{Stealth[length=3.5pt]}] (11.52,1.52) -- (10.65,1.52);
+
+\end{tikzpicture}
 \end{document}

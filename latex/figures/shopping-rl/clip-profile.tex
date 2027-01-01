@@ -1,32 +1,49 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.20}{\bi{同一条裁剪规则，哪一边先停？}{Which side of the curve goes flat?}}{\bi{竖轴是目标，越高越好}{Maximize the vertical value}}
-\foreach \x/\sign/\caption in {1.23/1/{\bi{鼓励好动作}{Reward a good action}},9.05/-1/{\bi{抑制坏动作}{Discourage a bad action}}}{
- \begin{scope}[shift={(\x,2.48)}]
-  \node[strong] at (2.63,4.10) {\caption\quad$A=\sign$};
-  \draw[pathline] (-.05,0)--(5.94,0) node[right]{$\rho$};
-  \draw[pathline] (0,-.1)--(0,3.57) node[above,font=\small]{$J$};
-  \foreach \a/\tick in {0.45/{0.4},2.05/{0.8},2.85/{1.0},3.65/{1.2},5.25/{1.6}}{
-   \draw[draw=muted](\a,.06)--(\a,-.07);\node[hint] at (\a,-.34) {$\tick$};}
-  \foreach \a in {2.05,3.65}{\draw[draw=smoke,densely dashed] (\a,.08)--(\a,3.23);}
-  \ifnum\sign=1
-   \foreach \y/\num in {.65/0.4,1.45/0.8,2.25/1.2,3.05/1.6}{\node[rt,tinylabel] at (-.13,\y){$\num$};}
-   \draw[draw=smoke,line width=1pt,dashed] (.45,.65)--(5.25,3.05);
-   \draw[draw=clay,line width=1.4pt] (.45,.65)--(3.65,2.25)--(5.25,2.25);
-   \fill[clay] (3.65,2.25) circle (.075);
-   \node[text=clay,font=\small] at (4.62,1.73) {$J=1.2$};
-   \node[hint] at (2.72,-.99) {\bi{涨过 1.2，这一项不再加分}{No further gain beyond 1.2}};
-  \else
-   \foreach \y/\num in {.65/-1.6,1.45/-1.2,2.25/-0.8,3.05/-0.4}{\node[rt,tinylabel] at (-.13,\y){$\num$};}
-   \draw[draw=smoke,line width=1pt,dashed] (.45,3.05)--(5.25,.65);
-   \draw[draw=clay,line width=1.4pt] (.45,2.25)--(2.05,2.25)--(5.25,.65);
-   \fill[clay] (2.05,2.25) circle (.075);
-   \node[text=clay,font=\small] at (1.12,1.73) {$J=-0.8$};
-   \node[hint] at (2.72,-.99) {\bi{降到 0.8 以下，这一项不再加分}{No further gain below 0.8}};
-  \fi
- \end{scope}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.1);
+
+% Two open plots (no studyfig chrome, no dividing wall; terracotta ONLY on flat clipped plateaus)
+\foreach \x/\sign/\ttl in {
+  1.15/1/{\bi{正优势 · 鼓励好动作}{Positive · $A = +1$}},
+  8.95/-1/{\bi{负优势 · 抑制坏动作}{Negative · $A = -1$}}
+} {
+  \begin{scope}[shift={(\x,1.45)}]
+    \node[font=\footnotesize\bfseries,lt] at (0,4.15) {\ttl};
+    \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (-0.05,0) -- (5.85,0) node[right,font=\scriptsize] {$\rho$};
+    \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,-0.08) -- (0,3.45) node[left=3pt,font=\scriptsize] {$J$};
+    \foreach \a/\tick in {0.45/{0.4}, 2.05/{0.8}, 2.85/{1.0}, 3.65/{1.2}, 5.25/{1.6}} {
+      \draw[draw=muted,line width=.6pt] (\a,0.06) -- (\a,-0.06);
+      \node[font=\scriptsize,text=muted] at (\a,-0.30) {\tick};
+    }
+    \foreach \a in {2.05,3.65} {
+      \draw[draw=rule,dashed,line width=.55pt] (\a,0.08) -- (\a,3.15);
+    }
+    \ifnum\sign=1
+      \foreach \y/\num in {0.65/0.4, 1.45/0.8, 2.25/1.2, 3.05/1.6} {
+        \node[font=\scriptsize,text=muted,left] at (-0.10,\y) {$\num$};
+      }
+      \draw[draw=smoke,dashed,line width=.85pt] (0.45,0.65) -- (5.25,3.05);
+      \draw[draw=ink,line width=1.25pt] (0.45,0.65) -- (3.65,2.25);
+      % Clipped flat plateau in terracotta
+      \draw[draw=clay,line width=1.55pt] (3.65,2.25) -- (5.25,2.25);
+      \fill[clay] (3.65,2.25) circle (2.4pt);
+      \node[font=\scriptsize\bfseries,text=clay] at (4.55,1.76) {$J = 1.2$};
+      \node[tinylabel] at (2.85,-0.88) {\itshape\bi{涨过 1.2 后封顶，不再继续加分}{No further gain past 1.2}};
+    \else
+      \foreach \y/\num in {0.65/-1.6, 1.45/-1.2, 2.25/-0.8, 3.05/-0.4} {
+        \node[font=\scriptsize,text=muted,left] at (-0.10,\y) {$\num$};
+      }
+      \draw[draw=smoke,dashed,line width=.85pt] (0.45,3.05) -- (5.25,0.65);
+      % Clipped flat plateau in terracotta
+      \draw[draw=clay,line width=1.55pt] (0.45,2.25) -- (2.05,2.25);
+      \draw[draw=ink,line width=1.25pt] (2.05,2.25) -- (5.25,0.65);
+      \fill[clay] (2.05,2.25) circle (2.4pt);
+      \node[font=\scriptsize\bfseries,text=clay] at (1.18,1.76) {$J = -0.8$};
+      \node[tinylabel] at (2.85,-0.88) {\itshape\bi{跌破 0.8 后封顶，不再继续压低}{No further gain below 0.8}};
+    \fi
+  \end{scope}
 }
-\draw[hline] (7.99,1.27)--(7.99,6.98);
-\footline{\bi{红线画的是两项中的较小值。浅虚线是未裁剪的目标。横轴是新旧概率之比，左右两图的纵轴范围不同。}{Red is the lower of the two terms. The dashed slant is the raw objective. The vertical scales differ.}}
-\end{studyfig}
+
+\end{tikzpicture}
 \end{document}

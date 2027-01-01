@@ -1,35 +1,92 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.90}{\bi{从单 Agent 到多智能体：三种常见编排形态}{From single agent to multi-agent orchestration}}{\bi{克制拆分的选型边界}{Split only when needed}}
-\path[fill=card,draw=smoke,rounded corners=3pt,line width=.65pt] (0.58,1.55) rectangle (5.22,6.55);
-\node[strong] at (2.90,6.12) {\bi{1. 单 Agent + Skills}{1. Single Agent + Skills}};
-\node[tinylabel] at (2.90,5.68) {\bi{默认首选，先跑通再谈拆分}{Default choice; start here}};
-\node[redbox,minimum width=2.55cm,minimum height=0.80cm] (a1) at (2.90,4.55) {\footnotesize\textbf{\bi{主 Agent 循环}{Main Agent loop}}};
-\node[box,minimum width=1.80cm,minimum height=0.68cm] (t1) at (1.78,2.95) {\scriptsize\bi{Tools / MCP}{Tools / MCP}};
-\node[box,minimum width=1.80cm,minimum height=0.68cm] (sk1) at (4.02,2.95) {\scriptsize\bi{Skills 技能包}{Skill packs}};
-\draw[pathline] (a1.south) -- (t1.north);
-\draw[pathline] (a1.south) -- (sk1.north);
-\node[tinylabel,align=center] at (2.90,2.05) {\bi{上下文统一、延迟与成本最低}{Unified context; lowest overhead}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.8);
 
-\path[fill=card,draw=clay,rounded corners=3pt,line width=.65pt] (5.68,1.55) rectangle (10.32,6.55);
-\node[strong,text=clay] at (8.00,6.12) {\bi{2. Supervisor 主管模式}{2. Supervisor pattern}};
-\node[tinylabel] at (8.00,5.68) {\bi{中央主管始终在线统筹}{Central hub stays in charge}};
-\node[redbox,minimum width=2.65cm,minimum height=0.80cm] (sup) at (8.00,4.55) {\footnotesize\textbf{\bi{Supervisor 主管}{Supervisor hub}}};
-\node[box,minimum width=1.82cm,minimum height=0.68cm] (sub1) at (6.88,2.95) {\scriptsize\bi{检索子 Agent}{Research sub}};
-\node[box,minimum width=1.82cm,minimum height=0.68cm] (sub2) at (9.12,2.95) {\scriptsize\bi{写作子 Agent}{Writer sub}};
-\draw[hot,<->] (sup.south) -- (sub1.north);
-\draw[hot,<->] (sup.south) -- (sub2.north);
-\node[tinylabel,align=center] at (8.00,2.05) {\bi{子 Agent 像工具被派活并汇总}{Delegates tasks and aggregates}};
+% === LEFT: Single Agent + Skills (x = 0.85 .. 4.95) ===
+\begin{scope}[shift={(0.85,0.90)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{1 · 单 Agent + Skills}{1 · Single Agent + Skills}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{默认起点，开销最小}{Default baseline}};
 
-\path[fill=card,draw=clay,rounded corners=3pt,line width=.65pt] (10.78,1.55) rectangle (15.42,6.55);
-\node[strong,text=clay] at (13.10,6.12) {\bi{3. Handoff 交接模式}{3. Handoff pattern}};
-\node[tinylabel] at (13.10,5.68) {\bi{显式移交会话控制权}{Explicit control transfer}};
-\node[box,minimum width=1.68cm,minimum height=0.80cm] (h1) at (11.88,4.05) {\scriptsize\bi{分诊 Agent}{Triage agent}};
-\node[redbox,minimum width=1.68cm,minimum height=0.80cm] (h2) at (14.32,4.05) {\scriptsize\bi{专家 Agent}{Expert agent}};
-\draw[hot] (h1.east) -- (h2.west);
-\node[tinylabel,text=clay] at (13.10,4.82) {\texttt{Command(goto=...)}};
-\node[tinylabel,align=center] at (13.10,2.05) {\bi{轮到下一位专家直接对话用户}{Next specialist takes over chat}};
+  % User dot
+  \fill[paper] (0.35,2.80) circle (3.2pt);
+  \draw[draw=ink,line width=1.05pt] (0.35,2.80) circle (3.2pt);
+  \node[tinylabel,below] at (0.35,2.50) {\itshape\bi{用户}{User}};
 
-\footline{\bi{Skill 只是可复用的提示词与脚本包，不是独立 Agent；只有上下文、权限或角色必须隔离时再拆多智能体。}{A skill is a reusable prompt/tool bundle, not an agent; split into multi-agent only when isolation truly pays off.}}
-\end{studyfig}
+  % User <-> Agent wire
+  \draw[draw=ink,line width=1.05pt,{Stealth[length=3.2pt]}-{Stealth[length=3.2pt]}] (0.65,2.80) -- (2.05,2.80);
+
+  % Single Agent loop (clean closed loop to the right, well above MCP edge)
+  \fill[ink] (2.35,2.80) circle (3.5pt);
+  \node[font=\scriptsize\bfseries,above] at (2.35,3.05) {\bi{单 Agent}{Agent}};
+  \draw[draw=muted,line width=.85pt,-{Stealth[length=3pt]}] (2.56,2.92) .. controls (3.42,3.42) and (3.42,2.42) .. (2.58,2.72);
+
+  % Three small tool/skill notches underneath
+  \foreach \x/\lbl in {1.55/Tool A, 2.35/Skill B, 3.15/MCP} {
+    \draw[draw=muted,line width=.75pt] (2.35,2.62) -- (\x,1.55);
+    \fill[muted] (\x,1.55) circle (1.8pt);
+    \node[font=\scriptsize,text=muted,below] at (\x,1.45) {\lbl};
+  }
+  \node[tinylabel,lt] at (0,0.42) {\itshape\bi{无交接损耗，优先跑稳}{No handoff loss}};
+\end{scope}
+
+% === MIDDLE: Supervisor (x = 5.85 .. 10.25) ===
+\begin{scope}[shift={(5.85,0.90)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{2 · Supervisor 主管模式}{2 · Supervisor}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{中央统筹，统一汇总}{Central hub synthesizes}};
+
+  % User dot
+  \fill[paper] (0.35,2.80) circle (3.2pt);
+  \draw[draw=ink,line width=1.05pt] (0.35,2.80) circle (3.2pt);
+  \node[tinylabel,below] at (0.35,2.50) {\itshape\bi{用户}{User}};
+
+  % User <-> Supervisor wire
+  \draw[draw=ink,line width=1.05pt,{Stealth[length=3.2pt]}-{Stealth[length=3.2pt]}] (0.65,2.80) -- (1.80,2.80);
+  \fill[ink] (2.05,2.80) circle (3.6pt);
+  \node[font=\scriptsize\bfseries,above] at (2.05,3.05) {\bi{主管}{Supervisor}};
+
+  % Faint dashed curtain separating specialists from user
+  \draw[draw=rule,dashed,line width=.75pt] (2.82,1.25) -- (2.82,4.15);
+
+  % Two sub-agents behind the curtain
+  \draw[draw=muted,line width=.9pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (2.25,2.92) -- (3.60,3.55);
+  \draw[draw=muted,line width=.9pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (2.25,2.68) -- (3.60,2.05);
+  \fill[muted] (3.78,3.62) circle (2.8pt);
+  \fill[muted] (3.78,1.98) circle (2.8pt);
+  \node[tinylabel,above] at (3.78,3.82) {\itshape\bi{只读检索员}{Reader}};
+  \node[tinylabel,below] at (3.78,1.76) {\itshape\bi{写库执行员}{Writer}};
+
+  \node[tinylabel,lt] at (0,0.42) {\itshape\bi{权限隔离，出口统一}{Isolated tools, one voice}};
+\end{scope}
+
+% === RIGHT: Handoff (x = 11.10 .. 15.25) ===
+\begin{scope}[shift={(11.10,0.90)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{3 · Handoff 交接模式}{3 · Handoff}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{移交控制权给专家}{Transfer user wire}};
+
+  % User dot
+  \fill[paper] (0.35,2.80) circle (3.2pt);
+  \draw[draw=ink,line width=1.05pt] (0.35,2.80) circle (3.2pt);
+  \node[tinylabel,below] at (0.35,2.50) {\itshape\bi{用户}{User}};
+
+  % Initial wire to Triage (faded dashed after handoff)
+  \draw[draw=smoke,dashed,line width=.9pt] (0.62,2.95) -- (2.55,3.72);
+  \fill[paper] (2.75,3.80) circle (3pt);
+  \draw[draw=muted,line width=.95pt] (2.75,3.80) circle (3pt);
+  \node[tinylabel,above] at (2.75,4.02) {\itshape\bi{分诊前台}{Triage}};
+
+  % Active wire switched to Specialist
+  \draw[draw=ink,line width=1.15pt,{Stealth[length=3.2pt]}-{Stealth[length=3.2pt]}] (0.62,2.65) -- (2.52,1.88);
+  \fill[ink] (2.75,1.80) circle (3.5pt);
+  \node[font=\scriptsize\bfseries,below] at (2.75,1.52) {\bi{领域专家}{Specialist}};
+
+  % THE ONE TERRACOTTA FOCAL POINT: Command(goto) baton arrow
+  \draw[draw=clay,line width=1.4pt,-{Stealth[length=4pt]}] (2.75,3.52) -- (2.75,2.10);
+  \node[font=\scriptsize,text=clay,right] at (2.86,2.80) {\texttt{Command}};
+  \node[tinylabel,text=clay,right] at (2.86,2.45) {\itshape\texttt{goto}};
+
+  \node[tinylabel,lt] at (0,0.42) {\itshape\bi{专家直接接管对话}{Specialist takes over}};
+\end{scope}
+
+\end{tikzpicture}
 \end{document}

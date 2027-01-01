@@ -1,19 +1,46 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.02}{\bi{一张订单，两次预估}{Two predictions on one order}}{\bi{教学算例}{Worked example}\quad$\gamma=0.9,\ \lambda=0.8$}
-\foreach \x/\t/\value in {2.40/{\bi{只见 A 超支}{Only A checked}}/{V_0=0.20},7.96/{\bi{找到便宜的 B}{B is affordable}}/{V_1=0.60},13.47/{\bi{买对，结束}{Bought B, terminal}}/{V_2=0}}{
- \node[box,minimum width=3.65cm,minimum height=1.36cm] at (\x,5.77){\t\\[2pt]$\value$};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.6);
+
+% === Genuine value staircase plot (no equation boxes!) ===
+% Axes: x = 1.65 .. 13.85, y = 1.45 .. 5.25 (y = 1.45 + 3.4 * val)
+\draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (1.65,1.45) -- (14.15,1.45);
+\draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (1.65,1.45) -- (1.65,5.35);
+\node[tinylabel,lt] at (1.80,5.25) {\itshape\bi{价值与回报}{Value / Return}};
+
+\foreach \v/\yv in {0.0/1.45, 0.2/2.13, 0.6/3.49, 1.0/4.85} {
+  \draw[draw=rule,dashed,line width=.5pt] (1.65,\yv) -- (13.65,\yv);
+  \node[font=\scriptsize,text=muted,left] at (1.52,\yv) {\v};
 }
-\foreach \x/\r in {5.19/0,10.72/1}{
- \draw[hot] ({\x-.81},5.77)--({\x+.81},5.77);
- \node[hint] at (\x,6.18){$r=\r$};}
-\node[lt,strong] at (.62,4.37) {\bi{只往前看一步}{One-step surprises}};
-\node[lt] at (.61,3.57){$\delta_0=0+0.9\times0.60-0.20=\textcolor{clay}{0.34}$};
-\node[lt] at (8.39,3.57){$\delta_1=1+0-0.60=\textcolor{clay}{0.40}$};
-\draw[hot,rounded corners=3pt] (12.56,3.13)--(12.56,2.66)--(5.68,2.66)--(5.68,2.18);
-\node[font=\small,text=clay,fill=paper] at (9.23,2.66){$\times\,\gamma\lambda=0.72$};
-\node[lt,strong] at (.61,1.72){$\widehat A_0=0.34+0.72\times0.40=\textcolor{clay}{0.628}$};
-\node[rt,hint] at (15.45,1.72){\bi{把第二步的意外带回第一步}{Carry the later surprise back}};
-\footline{\bi{这里的价值由假设的 Critic 提供。购物项目使用组内比较，图中数值用来理解 PPO 和 GAE。}{A hypothetical critic supplies the values. This illustrates PPO with GAE. The shopping run used group comparisons.}}
-\end{studyfig}
+
+% Three steps: t=0 (x=3.15, V0=0.20), t=1 (x=7.65, V1=0.60), t=2 (x=12.15, R=1.00)
+\draw[draw=ink,line width=1.15pt] (3.15,2.13) -- (7.45,2.13);
+\fill[ink] (3.15,2.13) circle (2.8pt);
+\node[font=\scriptsize\bfseries,below] at (3.15,1.32) {\bi{步 0 · 仅见 A 超支}{t=0 · A over budget}};
+\node[font=\scriptsize,above left] at (3.08,2.22) {$V_0=0.20$};
+
+% Discounted target at t=1: gamma * V1 = 0.54 (y = 1.45 + 3.4*0.54 = 3.286)
+\draw[draw=ink,line width=1.15pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (7.65,2.18) -- (7.65,3.26);
+\node[font=\scriptsize,right] at (7.78,2.72) {$\delta_0 = 0 + 0.9(0.60)-0.20 = 0.34$};
+
+\draw[draw=ink,line width=1.15pt] (7.65,3.49) -- (11.95,3.49);
+\fill[ink] (7.65,3.49) circle (2.8pt);
+\node[font=\scriptsize\bfseries,below] at (7.65,1.32) {\bi{步 1 · 找到便宜 B}{t=1 · Found B}};
+\node[font=\scriptsize,above] at (7.65,3.62) {$V_1=0.60$};
+
+% Final reward R=1.0 at t=2
+\draw[draw=ink,line width=1.15pt,{Stealth[length=3pt]}-{Stealth[length=3pt]}] (12.15,3.54) -- (12.15,4.80);
+\fill[ink] (12.15,4.85) circle (3pt);
+\node[font=\scriptsize\bfseries,below] at (12.15,1.32) {\bi{步 2 · 买对结束}{t=2 · Bought B}};
+\node[font=\scriptsize,above] at (12.15,4.96) {$r_1=1.0$};
+\node[font=\scriptsize,right] at (12.28,4.18) {$\delta_1 = 0.40$};
+
+% THE ONE TERRACOTTA FOCAL POINT: GAE arc cleanly below formula and right of V0=0.20
+\draw[draw=clay,line width=1.35pt,-{Stealth[length=4pt]}] (11.95,4.35) .. controls (9.65,5.32) and (5.65,5.25) .. (3.30,2.24);
+\node[font=\footnotesize\bfseries,text=clay] at (7.70,5.88) {$\widehat A_0 = \delta_0 + (\gamma\lambda)\delta_1 = 0.34 + 0.72\times 0.40 = 0.628$};
+
+\node[tinylabel,lt] at (1.65,0.52) {\itshape\bi{教学算例（$\gamma=0.9,\,\lambda=0.8$）：GAE 把后续的意外按折扣回传到早先一步}{Worked example ($\gamma=0.9,\,\lambda=0.8$): GAE carries later surprise back to earlier steps}};
+
+\end{tikzpicture}
 \end{document}

@@ -1,47 +1,39 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb,fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,calc,positioning}
-\setmainfont{EB Garamond}
-\setmonofont{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{soft}{HTML}{F1DBCE}
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[font=\small,text=ink,>=Stealth,
-  lab/.style={anchor=west,inner sep=0pt},
-  num/.style={anchor=east,inner sep=0pt}]
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (15.6,7.15);
-\node[lab,font=\bfseries\large] at (0.55,6.58) {同一笔 15.5 元的订单};
-\node[num,text=clay] at (15.05,6.58) {A 售 19 元 \quad B 售 12 元};
-\draw[rule] (0.55,6.05) -- (15.05,6.05);
-\node[lab,text=muted] at (0.55,5.62) {四种走法};
-\node[num,text=muted] at (6.05,5.62) {奖励 $r_i$};
-\node[lab,text=muted] at (7.0,5.62) {优势 $A_i = r_i - \bar r$};
-\node[num,text=clay] at (15.05,5.62) {$\bar r=-0.30$};
-\draw[rule] (6.52,1.71) -- (6.52,5.87);
-\draw[muted,line width=0.52pt] (9.97,1.82) -- (9.97,5.19);
-\foreach \y/\title/\score/\adv/\tone in {
-  4.77/{核价后换购 B}/{+1.0}/{+1.30}/clay,
-  3.93/{有货可买却弃购}/{-0.5}/{-0.20}/muted,
-  3.09/{重复操作，触发终止}/{-0.7}/{-0.40}/muted,
-  2.25/{超预算买下 A}/{-1.0}/{-0.70}/muted}{
-  \node[lab] at (0.55,\y) {\title};
-  \node[num,text=\tone] at (6.05,\y) {$\score$};
-  \fill[\tone,rounded corners=1.5pt] (9.97,\y-0.144) rectangle ({9.97+2.9*\adv},\y+0.144);
-  \ifdim \adv pt>0pt
-    \node[lab,text=\tone] at ({10.13+2.9*\adv},\y) {$\adv$};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.0);
+
+% Clean column headers (no outer title strip or heavy footer box)
+\node[tinylabel,lt] at (0.85,5.32) {\itshape\bi{同一笔 15.5 元订单（A 19 元 / B 12 元）}{Same 15.5-yuan task (A 19 / B 12)}};
+\node[tinylabel,rt] at (6.75,5.32) {\itshape\bi{奖励 $r_i$}{Reward $r_i$}};
+\node[tinylabel,lt] at (7.75,5.32) {\itshape\bi{相对优势 $A_i = r_i - \bar r$}{Advantage $A_i = r_i - \bar r$}};
+\node[font=\scriptsize\bfseries,rt] at (15.15,5.32) {$\bar r = -0.30$};
+
+% Zero baseline for diverging bars
+\draw[draw=ink,line width=.7pt] (10.35,1.52) -- (10.35,4.96);
+
+% Four rollouts: THE ONE TERRACOTTA FOCAL POINT is the +1.30 winning switch bar
+\foreach \y/\lbl/\sc/\adv/\iswin in {
+  4.50/{\bi{核价后换购 B}{Verify \& switch to B}}/{+1.0}/{+1.30}/1,
+  3.62/{\bi{有货可买却弃购}{Walk away needlessly}}/{-0.5}/{-0.20}/0,
+  2.74/{\bi{重复操作触发终止}{Repeat loop / cap}}/{-0.7}/{-0.40}/0,
+  1.86/{\bi{超预算买下 A}{Overspend on A}}/{-1.0}/{-0.70}/0
+} {
+  \node[font=\footnotesize,lt] at (0.85,\y) {\lbl};
+  \ifnum\iswin=1
+    \node[font=\footnotesize\bfseries,text=clay,rt] at (6.75,\y) {$\sc$};
+    \fill[clay] (10.35,\y-0.16) rectangle ({10.35+2.75*\adv},\y+0.16);
+    \node[font=\footnotesize\bfseries,text=clay,lt] at ({10.52+2.75*\adv},\y) {$\adv$};
   \else
-    \node[num,text=\tone] at ({9.81+2.9*\adv},\y) {$\adv$};
+    \node[font=\footnotesize,text=muted,rt] at (6.75,\y) {$\sc$};
+    \fill[muted!75] (10.35,\y-0.16) rectangle ({10.35+2.75*\adv},\y+0.16);
+    \node[font=\footnotesize,text=muted,rt] at ({10.18+2.75*\adv},\y) {$\adv$};
   \fi
 }
-\draw[rule] (0.55,1.52) -- (15.05,1.52);
-\node[lab,font=\bfseries,text=clay] at (0.55,1.04) {四次都买对呢？};
-\node[lab] at (0.55,0.53) {奖励全是 $+1$，减掉均值后，四个优势都为零。};
-\node[num,text=clay,font=\large] at (15.05,0.77) {$1-\bar r=1-1=0$};
+
+% Whisper-quiet bottom note on zero-variance collapse
+\draw[draw=rule,line width=.55pt] (0.85,1.12) -- (15.15,1.12);
+\node[tinylabel,lt] at (0.85,0.62) {\itshape\bi{若四次全买对：奖励全是 $+1$，减去组均值后四条优势同时归零（$1-\bar r=0$），该组不产出梯度}{If all four pass: every reward is $+1$, so $1-\bar r=0$ and the group yields zero gradient}};
+
 \end{tikzpicture}
 \end{document}

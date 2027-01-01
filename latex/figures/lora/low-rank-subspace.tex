@@ -1,126 +1,57 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
-\setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  clayarrow/.style={->, line width=0.9pt, draw=clay, rounded corners=4pt},
-  basebox/.style={rectangle, rounded corners=3pt, draw=ink!78, fill=card, line width=0.85pt, align=center, text=ink, inner xsep=8pt, inner ysep=6pt},
-  adapbox/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claypale, line width=0.85pt, align=center, text=ink, minimum width=1.82cm, minimum height=0.72cm, inner xsep=3pt},
-]
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.8);
 
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.6);
+% === TOP: Matrix shape factorization (4096x4096 ~ 4096x16 * 16x4096) ===
+\node[font=\footnotesize\bfseries,lt] at (0.85,6.12) {\bi{增量低秩分解：用 $r$ 个独立方向拼出 $\Delta W$}{Low-rank update: factor $\Delta W$ through width $r$}};
 
-% Panel headers
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.55, 7.05) {低秩分解：用 $r$ 个独立方向拼出权重增量};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.75, 7.05) {一底座多适配器共享};
+% Dense Delta W (2.3 x 2.3)
+\draw[draw=ink,line width=.95pt] (1.35,3.25) rectangle (3.65,5.55);
+\foreach \k in {0.38,0.76,1.14,1.52,1.90} {
+  \draw[draw=rule,line width=.45pt] (1.35+\k,3.25) -- (1.35+\k,5.55);
+  \draw[draw=rule,line width=.45pt] (1.35,3.25+\k) -- (3.65,3.25+\k);
+}
+\node[fill=paper,inner xsep=3pt,font=\small\bfseries] at (2.50,4.40) {$\Delta W$};
+\node[tinylabel] at (2.50,2.92) {\itshape$4096 \times 4096$ \bi{（1,678 万）}{(16.78M)}};
 
-% Divider
-\draw[rule, dashed, line width=0.7pt] (10.30, 0.45) -- (10.30, 7.20);
+\node[font=\large] at (4.55,4.40) {$\approx$};
 
-% ===================== LEFT PANEL: MATRIX SHAPES & RANK-1 SUM =====================
-% Big dense Delta W (2.5 x 2.5 cm)
-\filldraw[fill=card, draw=muted!85, line width=0.8pt, rounded corners=2pt] (0.90, 3.85) rectangle (3.40, 6.35);
-\node[text=ink, font=\normalsize] at (2.15, 5.28) {$\Delta W$};
-\node[text=muted, font=\scriptsize] at (2.15, 4.78) {$4096 \times 4096$};
-\node[text=muted, font=\scriptsize] at (2.15, 3.55) {1,678 万参数};
+% Tall narrow B (0.50 x 2.3) — THE ONE TERRACOTTA FOCAL POINT: shared rank r=16
+\draw[draw=ink,line width=.95pt] (5.45,3.25) rectangle (5.95,5.55);
+\fill[clay] (5.45,5.42) rectangle (5.95,5.55);
+\node[font=\small] at (5.70,4.35) {$B$};
+\node[font=\scriptsize\bfseries,text=clay,above] at (5.70,5.60) {$r=16$};
+\node[tinylabel,rotate=90] at (5.20,4.40) {\itshape$4096$};
 
-% Approx sign
-\node[text=ink, font=\large] at (4.05, 5.10) {$\approx$};
+\node[font=\normalsize] at (6.55,4.40) {$\times$};
 
-% Tall narrow B (0.56 x 2.5 cm)
-\filldraw[fill=claysoft, draw=clay, line width=0.85pt, rounded corners=1.5pt] (4.72, 3.85) rectangle (5.30, 6.35);
-\node[text=ink, font=\small] at (5.01, 5.10) {$B$};
-\node[text=clay, font=\scriptsize] at (5.01, 6.56) {$r=16$};
-\node[text=muted, font=\scriptsize, rotate=90] at (4.52, 5.10) {$4096$};
+% Short wide A (2.4 x 0.50)
+\draw[draw=ink,line width=.95pt] (7.15,4.15) rectangle (9.55,4.65);
+\fill[clay] (7.15,4.15) rectangle (7.28,4.65);
+\node[font=\small] at (8.40,4.40) {$A$};
+\node[tinylabel,above] at (8.35,4.72) {\itshape$4096$};
+\node[font=\scriptsize\bfseries,text=clay,right] at (9.62,4.40) {$r=16$};
 
-% Multiply dot
-\node[text=clay, font=\normalsize] at (5.72, 5.10) {$\times$};
+% Summary note on the right
+\node[font=\footnotesize\bfseries,text=clay,lt] at (10.75,4.72) {\bi{仅 13.1 万参数（$1/128$）}{131,072 params ($1/128$)}};
+\node[tinylabel,lt,align=left] at (10.75,4.02) {\itshape\bi{低秩只约束增量 $\Delta W$\\原底座 $W_0$ 仍可满秩}{Only $\Delta W$ is low rank;\\base $W_0$ stays full rank}};
 
-% Short wide A (2.6 x 0.56 cm)
-\filldraw[fill=claypale, draw=clay, line width=0.85pt, rounded corners=1.5pt] (6.15, 4.82) rectangle (8.75, 5.38);
-\node[text=ink, font=\small] at (7.45, 5.10) {$A$};
-\node[text=muted, font=\scriptsize] at (7.45, 5.62) {$4096$};
-\node[text=clay, font=\scriptsize] at (9.15, 5.10) {$16$};
+% === BOTTOM: Rank-1 outer product sum ===
+\draw[draw=rule,line width=.55pt] (0.85,2.40) -- (15.15,2.40);
+\node[tinylabel,lt] at (0.85,2.04) {\itshape\bi{几何拆解：$r$ 个秩-1 外积之和}{Geometric view: sum of $r$ rank-1 outer products}};
 
-% Total params callout under B x A
-\draw[clay!70, line width=0.65pt] (4.72, 3.58) -- (4.72, 3.45) -- (8.75, 3.45) -- (8.75, 3.58);
-\node[text=clay, font=\scriptsize\bfseries] at (6.74, 3.16) {仅 13.1 万参数（原矩阵的 $1/128$）};
+\node[font=\small] at (1.75,1.18) {$BA\;=$};
 
-% Horizontal light rule inside left panel
-\draw[rule, line width=0.55pt] (0.65, 2.74) -- (9.80, 2.74);
+\foreach \x/\idx in {2.85/1, 5.85/2, 10.15/r} {
+  \draw[draw=ink,line width=.8pt] (\x,0.68) rectangle (\x+0.22,1.62);
+  \draw[draw=ink,line width=.8pt] (\x+0.34,1.40) rectangle (\x+1.34,1.62);
+  \node[font=\scriptsize,text=muted] at (\x+0.84,0.96) {$\mathbf{b}_{\idx}\mathbf{a}_{\idx}^\top$};
+}
+\node[font=\small] at (5.05,1.18) {$+$};
+\node[font=\small] at (8.70,1.18) {$+\;\cdots\;+$};
 
-% Rank-1 outer product intuition
-\node[anchor=west, text=muted, font=\scriptsize\bfseries] at (0.65, 2.40) {秩的几何直觉：把更新拆成 $r$ 个秩-1 方向之和};
-
-\node[text=ink, font=\small] at (1.55, 1.50) {$B A =$};
-
-% First outer product b1 a1^T
-\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (2.42, 1.05) rectangle (2.62, 1.95);
-\filldraw[fill=claypale, draw=clay, line width=0.7pt] (2.72, 1.75) rectangle (3.62, 1.95);
-\node[text=muted, font=\scriptsize] at (3.16, 1.32) {$\mathbf{b}_1 \mathbf{a}_1^\top$};
-
-\node[text=clay, font=\small] at (4.02, 1.50) {$+$};
-
-% Second outer product b2 a2^T
-\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (4.42, 1.05) rectangle (4.62, 1.95);
-\filldraw[fill=claypale, draw=clay, line width=0.7pt] (4.72, 1.75) rectangle (5.62, 1.95);
-\node[text=muted, font=\scriptsize] at (5.16, 1.32) {$\mathbf{b}_2 \mathbf{a}_2^\top$};
-
-\node[text=clay, font=\small] at (6.44, 1.50) {$+ \cdots +$};
-
-% r-th outer product br ar^T
-\filldraw[fill=claysoft, draw=clay, line width=0.7pt] (7.26, 1.05) rectangle (7.46, 1.95);
-\filldraw[fill=claypale, draw=clay, line width=0.7pt] (7.56, 1.75) rectangle (8.46, 1.95);
-\node[text=muted, font=\scriptsize] at (8.00, 1.32) {$\mathbf{b}_r \mathbf{a}_r^\top$};
-
-\node[anchor=west, text=muted, font=\scriptsize] at (0.65, 0.56)
-  {原始权重 $W_0$ 可以满秩；LoRA 仅假设「变化量 $\Delta W$」落在 $r$ 维子空间内。};
-
-% ===================== RIGHT PANEL: SHARED BASE MULTI-ADAPTER =====================
-\node[basebox, minimum width=4.6cm] (base) at (13.75, 5.82)
-  {{\bfseries 冻结预训练底座（Qwen）}\\[-1pt]{\scriptsize\color{muted}一份完整权重常驻显存}};
-
-\node[adapbox, fill=claysoft] (a1) at (11.65, 3.42)
-  {{\scriptsize\bfseries\color{clay}购物 Agent}\\[-1pt]{\scriptsize LoRA}};
-\node[adapbox] (a2) at (13.75, 3.42)
-  {{\scriptsize\bfseries 法律问答}\\[-1pt]{\scriptsize LoRA}};
-\node[adapbox] (a3) at (15.85, 3.42)
-  {{\scriptsize\bfseries JSON 抽取}\\[-1pt]{\scriptsize LoRA}};
-
-\coordinate (fan) at (13.75, 4.62);
-\draw[clay, line width=0.9pt] (base.south) -- (fan);
-\draw[clayarrow] (fan) -| (a1.north);
-\draw[clayarrow] (fan) -- (a2.north);
-\draw[clayarrow] (fan) -| (a3.north);
-
-\node[text=muted, font=\scriptsize, align=center] (o1) at (11.65, 1.88) {多步比价\\[-1pt]与下单};
-\node[text=muted, font=\scriptsize, align=center] (o2) at (13.75, 1.88) {法条检索\\[-1pt]与释义};
-\node[text=muted, font=\scriptsize, align=center] (o3) at (15.85, 1.88) {严格\\[-1pt]结构化输出};
-
-\draw[clayarrow] (a1.south) -- (o1.north);
-\draw[clayarrow] (a2.south) -- (o2.north);
-\draw[clayarrow] (a3.south) -- (o3.north);
-
-\node[text=muted, font=\scriptsize, align=center, text width=5.8cm] at (13.75, 0.68)
-  {每个任务只存几十 MB 修订笺，\\[-1pt]不必为每个业务复制一整份大模型};
+\node[tinylabel,rt] at (15.15,1.18) {\itshape$\operatorname{rank}(BA)\le r$};
 
 \end{tikzpicture}
 \end{document}

@@ -1,33 +1,70 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.55}{\bi{Agentic RAG 研搜助手的状态机拓扑}{State graph of an Agentic RAG assistant}}{\bi{条件边 + 循环 + 共享 State}{Conditional loops over State}}
-\node[box,minimum width=1.18cm,minimum height=0.72cm] (st) at (1.16,6.18) {\footnotesize\textbf{START}};
-\node[box,minimum width=2.45cm,minimum height=1.02cm] (ret) at (3.62,6.18) {\textbf{\texttt{retrieve}}\\[2pt]\footnotesize\bi{检索候选文档}{Fetch candidate docs}};
-\node[redbox,minimum width=2.70cm,minimum height=1.02cm] (grd) at (7.30,6.18) {\textbf{\texttt{grade}}\\[2pt]\footnotesize\bi{结构化判相关性}{Grade relevance}};
-\node[box,minimum width=2.55cm,minimum height=1.02cm] (gen) at (11.35,6.18) {\textbf{\texttt{generate}}\\[2pt]\footnotesize\bi{基于证据作答}{Synthesize answer}};
-\node[box,minimum width=1.18cm,minimum height=0.72cm] (ed) at (14.65,6.18) {\footnotesize\textbf{END}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
 
-\node[redbox,minimum width=3.15cm,minimum height=0.98cm] (rew) at (5.45,4.12) {\textbf{\texttt{rewrite}}\\[2pt]\footnotesize\bi{改写查询词，\texttt{retries + 1}}{Rewrite query, \texttt{retries + 1}}};
-\node[box,minimum width=2.55cm,minimum height=0.98cm] (fb) at (11.35,4.12) {\textbf{\texttt{fallback}}\\[2pt]\footnotesize\bi{说明缺证并兜底}{Honest fallback}};
+% === TOP: Open-canvas state graph (no heavy boxes) ===
+% Station dots along main path y = 5.45
+\coordinate (st) at (1.35,5.45);
+\coordinate (ret) at (4.15,5.45);
+\coordinate (grd) at (7.65,5.45);
+\coordinate (gen) at (11.35,6.25);
+\coordinate (fb) at (11.35,4.65);
+\coordinate (ed) at (14.45,5.45);
+\coordinate (rew) at (5.90,3.95);
 
-\draw[pathline] (st)--(ret);
-\draw[pathline] (ret)--(grd);
-\draw[pathline] (grd)--(gen) node[midway,above,tinylabel]{\bi{相关}{relevant}};
-\draw[pathline] (gen)--(ed);
+% Main forward arrows
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.8pt]}] (1.60,5.45) -- (3.85,5.45);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.8pt]}] (4.45,5.45) -- (7.35,5.45);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.8pt]}] (7.92,5.55) -- (11.05,6.22);
+\draw[draw=muted,dashed,line width=.95pt,-{Stealth[length=3.5pt]}] (7.92,5.35) -- (11.05,4.68);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.8pt]}] (11.65,6.18) -- (14.22,5.52);
+\draw[draw=muted,dashed,line width=.9pt,-{Stealth[length=3.5pt]}] (11.65,4.72) -- (14.22,5.38);
 
-\draw[hot,rounded corners=4pt] (grd.south) |- (rew.east) node[pos=0.35,right,tinylabel,text=clay]{\bi{不相关且未超限}{miss \& retries < 2}};
-\draw[hot,rounded corners=4pt] (rew.west) -| (ret.south);
-\draw[pathline,dashed,rounded corners=4pt] (grd.south) -- (7.30,5.20) -- (11.35,5.20) -- (fb.north) node[pos=0.0,above right,tinylabel]{\bi{达到上限}{max retries}};
-\draw[pathline,rounded corners=4pt] (fb.east) -| (ed.south);
+% THE ONE TERRACOTTA FOCAL POINT: bounded rewrite return loop
+\draw[draw=clay,line width=1.35pt,-{Stealth[length=4pt]}] (7.52,5.20) .. controls (7.15,4.35) and (6.60,4.02) .. (6.16,3.97);
+\draw[draw=clay,line width=1.35pt,-{Stealth[length=4pt]}] (5.64,3.97) .. controls (4.95,4.05) and (4.45,4.45) .. (4.22,5.18);
 
-\draw[hline] (.52,3.15) -- (15.48,3.15);
-\node[lt,strong] at (.55,2.68) {\bi{贯穿全图的共享 \texttt{State}（字段级 Reducer 合并策略）}{Shared \texttt{State} across every super-step (per-field reducers)}};
+% Open node markers & crisp labels
+\foreach \p in {st,ret,grd,gen,fb,ed} {
+  \fill[paper] (\p) circle (3.2pt);
+  \draw[draw=ink,line width=1.05pt] (\p) circle (3.2pt);
+}
+\fill[clay] (rew) circle (3.3pt);
 
-\node[box,minimum width=3.50cm,minimum height=0.82cm] at (2.32,1.82) {\footnotesize\textbf{\texttt{messages}}\\\bi{\texttt{add\_messages} 追加}{\texttt{add\_messages} append}};
-\node[box,minimum width=3.45cm,minimum height=0.82cm] at (6.08,1.82) {\footnotesize\textbf{\texttt{query}}\\\bi{默认覆盖更新}{default overwrite}};
-\node[box,minimum width=3.45cm,minimum height=0.82cm] at (9.84,1.82) {\footnotesize\textbf{\texttt{docs}}\\\bi{默认覆盖更新}{default overwrite}};
-\node[redbox,minimum width=3.45cm,minimum height=0.82cm] at (13.60,1.82) {\footnotesize\textbf{\texttt{retries}}\\\bi{\texttt{operator.add} 累加}{\texttt{operator.add} sum}};
+\node[font=\scriptsize,above] at (1.35,5.68) {\texttt{START}};
+\node[font=\footnotesize\bfseries,above] at (4.15,5.70) {\texttt{retrieve}};
+\node[font=\footnotesize\bfseries,above] at (7.65,5.70) {\texttt{grade}};
+\node[font=\footnotesize\bfseries,above] at (11.35,6.48) {\texttt{generate}};
+\node[font=\footnotesize,text=muted,below] at (11.35,4.42) {\texttt{fallback}};
+\node[font=\scriptsize,above] at (14.45,5.68) {\texttt{END}};
+\node[font=\footnotesize\bfseries,text=clay,below] at (5.90,3.72) {\texttt{rewrite}};
 
-\footline{\bi{普通 RAG 是一条直线；加上条件边、循环与重试计数器，就变成可自检纠偏的 Agentic RAG。}{Plain RAG is a straight line; conditional edges, a loop, and a retry counter turn it into self-correcting Agentic RAG.}}
-\end{studyfig}
+% Branch conditions (italic inline)
+\node[tinylabel] at (9.45,6.22) {\itshape\texttt{relevant}};
+\node[tinylabel,text=muted] at (9.50,4.68) {\itshape\texttt{retries >= 2}};
+\node[tinylabel,text=clay,lt] at (7.38,4.18) {\itshape\bi{不相关且 \texttt{retries < 2}}{miss \& \texttt{retries < 2}}};
+
+% === BOTTOM: Three-row notebook strip showing concrete RagState reducers ===
+\draw[draw=rule,line width=.6pt] (0.95,2.92) -- (15.05,2.92);
+\node[tinylabel,lt] at (0.95,2.55) {\textbf{\texttt{RagState}} \itshape\bi{一笔「Q3 华东退货」请求里的字段合并}{field updates on one Q3 return-rate query}};
+
+% Row 1: messages (append)
+\node[font=\scriptsize\bfseries,lt] at (1.05,1.95) {\texttt{messages}};
+\node[tinylabel,lt] at (3.05,1.95) {\itshape\texttt{add\_messages} \bi{追加}{append}};
+\node[font=\scriptsize,lt] at (7.10,1.95) {\bi{[提问] $\longrightarrow$ [提问, 摘要草稿]}{[question] $\longrightarrow$ [question, summary draft]}};
+
+% Row 2: query (overwrite) — strikethrough bound to actual text width
+\node[font=\scriptsize\bfseries,lt] at (1.05,1.32) {\texttt{query}};
+\node[tinylabel,lt] at (3.05,1.32) {\itshape\bi{默认覆盖}{overwrite}};
+\node[font=\scriptsize,text=muted,lt,inner xsep=1pt] (oldq) at (7.10,1.32) {\bi{「华东退货」}{``East China returns''}};
+\draw[draw=muted,line width=.55pt] (oldq.west) -- (oldq.east);
+\node[font=\scriptsize,lt,right=6pt of oldq] {$\longrightarrow$ \bi{「Q3 华东 退货原因 包装」}{``Q3 East China return packaging''}};
+
+% Row 3: retries (add)
+\node[font=\scriptsize\bfseries,lt] at (1.05,0.68) {\texttt{retries}};
+\node[tinylabel,lt] at (3.05,0.68) {\itshape\texttt{operator.add} \bi{累加}{sum}};
+\node[font=\scriptsize,lt] at (7.10,0.68) {$0 \;\longrightarrow\; 0 + 1 = 1$};
+
+\end{tikzpicture}
 \end{document}

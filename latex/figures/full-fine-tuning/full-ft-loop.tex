@@ -1,101 +1,64 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
-\setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  arrow/.style={->, line width=0.85pt, draw=ink!80, rounded corners=3pt},
-  clayarrow/.style={->, line width=0.95pt, draw=clay, rounded corners=3pt},
-  masktok/.style={rectangle, rounded corners=2.5pt, draw=muted!70, fill=card, line width=0.7pt, align=center, text=muted, minimum height=0.88cm, inner xsep=5pt},
-  losstok/.style={rectangle, rounded corners=2.5pt, draw=clay, fill=claysoft, line width=0.9pt, align=center, text=ink, minimum height=0.88cm, inner xsep=5pt},
-  stage/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card!75, line width=0.8pt, align=center, text=ink, minimum width=3.45cm, minimum height=1.55cm, inner xsep=5pt},
-  claystage/.style={rectangle, rounded corners=3pt, draw=clay, fill=claypale, line width=0.9pt, align=center, text=ink, minimum width=3.45cm, minimum height=1.55cm, inner xsep=5pt},
-]
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.4);
 
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (17.2, 7.6);
+% === TOP: Action-only SFT shopping ribbon (hatched context vs terracotta loss actions) ===
+\node[tinylabel,lt] at (0.95,5.68) {\textbf{\bi{一条多步购物样本}{One shopping transcript}} \;\textperiodcentered\; \itshape\bi{完整输入进模型，仅在助手动作上算损失}{full context in, loss on actions only}};
 
-% Title
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 7.05) {全参数微调的单步闭环（以多步购物 Agent 轨迹为例）};
+\draw[draw=rule,line width=.65pt] (0.95,4.45) -- (15.05,4.45);
 
-% ===================== TOP STRIP: ACTION-ONLY MASKING =====================
-\draw[rule, fill=card!30, rounded corners=4pt, line width=0.6pt] (0.52, 4.55) rectangle (16.68, 6.58);
-\node[anchor=north west, text=muted, font=\scriptsize\bfseries] at (0.72, 6.46) {一条训练样本里的四类片段（Action-only SFT 掩码示意）};
+% Segment 1: User (masked, hatched)
+\draw[draw=muted,fill=paper,line width=.65pt] (1.05,4.18) rectangle (4.05,4.72);
+\foreach \k in {0.25,0.55,0.85,1.15,1.45,1.75,2.05,2.35,2.65} {
+  \draw[draw=rule,line width=.45pt] (1.05+\k,4.18) -- (1.05+\k+0.22,4.72);
+}
+\node[fill=paper,inner xsep=3pt,font=\scriptsize,text=muted] at (2.55,4.45) {\bi{用户 · 预算 15.5 元}{User · 15.5 yuan}};
+\node[tinylabel,text=muted,below] at (2.55,4.08) {\itshape\texttt{-100}};
 
-\node[masktok, minimum width=3.55cm] (t1) at (2.55, 5.45)
-  {{\scriptsize\color{ink}用户需求}\\[-1pt]{\scriptsize 预算 15.5 元买烘焙模具}};
-\node[losstok, minimum width=3.55cm] (t2) at (6.52, 5.45)
-  {{\scriptsize\bfseries\color{clay}模型动作 1}\\[-1pt]{\scriptsize\texttt{search\_products(...)}}};
-\node[masktok, minimum width=3.75cm] (t3) at (10.58, 5.45)
-  {{\scriptsize\color{ink}环境返回页面 JSON}\\[-1pt]{\scriptsize 款 A 19 元 / 款 B 12 元}};
-\node[losstok, minimum width=3.55cm] (t4) at (14.62, 5.45)
-  {{\scriptsize\bfseries\color{clay}模型动作 2}\\[-1pt]{\scriptsize 选 12 元款 B 并下单}};
+% Segment 2: Action 1 (active terracotta loss bar)
+\fill[clay] (4.35,4.22) rectangle (7.25,4.68);
+\node[font=\scriptsize\bfseries,text=paper] at (5.80,4.45) {\bi{动作 1 · 搜索}{Action 1 · search}};
+\node[tinylabel,text=clay,below] at (5.80,4.08) {\itshape\bi{计 Loss}{Loss}};
 
-\draw[arrow] (t1.east) -- (t2.west);
-\draw[arrow] (t2.east) -- (t3.west);
-\draw[arrow] (t3.east) -- (t4.west);
+% Segment 3: Store JSON (masked, hatched)
+\draw[draw=muted,fill=paper,line width=.65pt] (7.55,4.18) rectangle (11.35,4.72);
+\foreach \k in {0.25,0.55,0.85,1.15,1.45,1.75,2.05,2.35,2.65,2.95,3.25,3.50} {
+  \draw[draw=rule,line width=.45pt] (7.55+\k,4.18) -- (7.55+\k+0.22,4.72);
+}
+\node[fill=paper,inner xsep=3pt,font=\scriptsize,text=muted] at (9.45,4.45) {\bi{商城 · A 19 元 / B 12 元}{Store · A 19 / B 12}};
+\node[tinylabel,text=muted,below] at (9.45,4.08) {\itshape\texttt{-100}};
 
-\node[text=muted, font=\scriptsize] at (2.55, 4.78) {\texttt{labels = -100}（不计 Loss）};
-\node[text=clay,  font=\scriptsize\bfseries] at (6.52, 4.78) {计入交叉熵 Loss};
-\node[text=muted, font=\scriptsize] at (10.58, 4.78) {\texttt{labels = -100}（不计 Loss）};
-\node[text=clay,  font=\scriptsize\bfseries] at (14.62, 4.78) {计入交叉熵 Loss};
+% Segment 4: Action 2 (active terracotta loss bar)
+\fill[clay] (11.65,4.22) rectangle (14.95,4.68);
+\node[font=\scriptsize\bfseries,text=paper] at (13.30,4.45) {\bi{动作 2 · 换 B 下单}{Action 2 · buy B}};
+\node[tinylabel,text=clay,below] at (13.30,4.08) {\itshape\bi{计 Loss}{Loss}};
 
-% Downward connector from top strip to stage 1
-\draw[arrow] (2.42, 4.55) -- (2.42, 3.68);
+% === BOTTOM: Open 4-station update loop ===
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (2.35,2.25) -- (5.55,2.25);
+% THE ONE TERRACOTTA FOCAL ARC: Loss -> Backward error signal
+\draw[draw=clay,line width=1.35pt,-{Stealth[length=3.8pt]}] (6.05,2.25) -- (9.35,2.25);
+\draw[draw=ink,line width=1.05pt,-{Stealth[length=3.5pt]}] (9.85,2.25) -- (13.15,2.25);
 
-% ===================== BOTTOM LOOP: 4 TRAINING STAGES =====================
-\node[stage] (s1) at (2.42, 2.88) {%
-  {\bfseries 1. 前向预测}\\[3pt]
-  {\scriptsize 根据输入与权重 $W$}\\[-1pt]
-  {\scriptsize 逐 token 预测下一步输出}
-};
+% Vertical drop from action loss stopping cleanly above station 2 title
+\draw[draw=clay,dashed,line width=.8pt,-{Stealth[length=3pt]}] (5.80,3.62) -- (5.80,2.94);
 
-\node[claystage] (s2) at (6.54, 2.88) {%
-  {\bfseries\color{clay} 2. 计算误差 Loss}\\[3pt]
-  {\scriptsize 只在「模型动作」位置}\\[-1pt]
-  {\scriptsize 与教师轨迹算交叉熵}
-};
+% Station dots & open labels
+\foreach \x/\ttl/\sub in {
+  2.10/{\bi{1 前向预测}{1 Forward}}/{\bi{读完整前文}{Full prefix}},
+  5.80/{\bi{2 交叉熵 Loss}{2 Action loss}}/{\bi{只算动作位}{Action tokens}},
+  9.60/{\bi{3 反向传播}{3 Backward}}/{$\nabla_W\mathcal L$},
+  13.45/{\bi{4 AdamW 更新}{4 AdamW step}}/{$W_0+\Delta W$}
+} {
+  \fill[ink] (\x,2.25) circle (2.8pt);
+  \node[font=\footnotesize\bfseries,above] at (\x,2.44) {\ttl};
+  \node[tinylabel,below] at (\x,2.04) {\itshape\sub};
+}
+\fill[clay] (5.80,2.25) circle (3.2pt);
 
-\node[claystage] (s3) at (10.66, 2.88) {%
-  {\bfseries\color{clay} 3. 反向传播}\\[3pt]
-  {\scriptsize 求损失对参数的梯度}\\[-1pt]
-  {\scriptsize $\nabla_W\mathcal L$}
-};
-
-\node[stage] (s4) at (14.78, 2.88) {%
-  {\bfseries 4. 优化器更新}\\[3pt]
-  {\scriptsize AdamW 更新一阶、二阶矩}\\[-1pt]
-  {\scriptsize 按梯度调整参数 $W$}
-};
-
-\draw[arrow] (s1.east) -- (s2.west);
-\draw[clayarrow] (s2.east) -- (s3.west);
-\draw[clayarrow] (s3.east) -- (s4.west);
-
-% Loop-back arrow below stages
-\draw[clayarrow] (s4.south) -- (14.78, 1.38) -- (2.42, 1.38) -- (s1.south);
-\node[fill=paper, inner xsep=8pt, inner ysep=2pt, text=clay, font=\scriptsize\bfseries] at (8.60, 1.38)
-  {重复训练后，得到新权重 $W = W_0 + \Delta W$};
-
-% Bottom summary note
-\node[text=muted, font=\scriptsize] at (8.60, 0.56)
-  {没有冻结层时，每一层的参数都可以调整。某个参数这一步的梯度仍可能为零。};
+% Quiet loop-back rail underneath
+\draw[draw=muted,dashed,line width=.85pt,-{Stealth[length=3.2pt]}] (13.45,1.52) -- (13.45,0.88) -- (2.10,0.88) -- (2.10,1.52);
+\node[tinylabel,fill=paper,inner xsep=5pt] at (7.78,0.88) {\itshape\bi{每步微调全网权重；某步个别梯度仍可为零}{Repeat steps to form $W=W_0+\Delta W$}};
 
 \end{tikzpicture}
 \end{document}

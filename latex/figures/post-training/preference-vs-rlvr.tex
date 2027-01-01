@@ -1,31 +1,93 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.35}{\bi{偏好学习与可验证奖励的核心差异}{Preference learning vs. verifiable rewards}}{\bi{信号来源决定优化上限}{Signal sets the ceiling}}
-\node[strong] at (4.50,6.80) {\bi{谁生成回答}{Who generates}};
-\node[strong] at (8.70,6.80) {\bi{谁判断好坏}{Who judges}};
-\node[strong] at (13.20,6.80) {\bi{更新方式与主要局限}{Update \& trade-off}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
 
-\node[lt,strong,align=left] at (.54,5.55) {RLHF\\[-2pt]\footnotesize\color{muted}(PPO)};
-\node[box,minimum width=3.40cm,minimum height=1.08cm] (g1) at (4.50,5.55) {\bi{当前策略在线采样\\生成多条候选回答}{Online policy rollouts\\generate candidates}};
-\node[box,minimum width=3.65cm,minimum height=1.08cm] (j1) at (8.70,5.55) {\bi{人类或 AI 比较排序\\训练奖励模型 RM 打分}{Human/AI rankings train\\a scalar reward model}};
-\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u1) at (13.20,5.55) {\bi{PPO 裁剪 + KL 约束\\需 Critic，易出现奖励投机}{PPO clip + KL penalty\\needs critic; reward hacking}};
-\draw[pathline] (g1)--(j1);
-\draw[hot] (j1)--(u1);
+% === LEFT: DPO log-odds tug-of-war ===
+\begin{scope}[shift={(0.85,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{DPO · 拉开对数概率差}{DPO · Log-odds margin}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{静态偏好对 $(y_w,y_l)$}{Static pairs $(y_w,y_l)$}};
 
-\node[lt,strong] at (.54,4.00) {DPO};
-\node[box,minimum width=3.40cm,minimum height=1.08cm] (g2) at (4.50,4.00) {\bi{离线收集偏好对\\$(y_w, y_l)$ 固定样本}{Offline preference pairs\\$(y_w, y_l)$}};
-\node[box,minimum width=3.65cm,minimum height=1.08cm] (j2) at (8.70,4.00) {\bi{直接标注胜者与败者\\免训独立奖励模型}{Direct winner/loser label\\no separate RM}};
-\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u2) at (13.20,4.00) {\bi{相对参考模型拉大分差\\流程简洁，但受限于离线数据}{Push margin vs. reference\\simple, bounded by data}};
-\draw[pathline] (g2)--(j2);
-\draw[hot] (j2)--(u2);
+  % Number line centered at reference pi_ref
+  \draw[draw=muted,line width=.8pt,-{Stealth[length=3.5pt]}] (0.15,2.55) -- (4.35,2.55);
+  \draw[draw=rule,dashed,line width=.75pt] (2.25,1.35) -- (2.25,3.85);
+  \node[tinylabel,align=center] at (2.25,4.12) {\itshape$\pi_{\rm ref}$};
 
-\node[lt,strong,align=left] at (.54,2.45) {RLVR\\[-2pt]\footnotesize\color{muted}(GRPO)};
-\node[box,minimum width=3.40cm,minimum height=1.08cm] (g3) at (4.50,2.45) {\bi{同题采样一组轨迹\\比较内部相对高低}{Group rollouts on one\\prompt per step}};
-\node[box,minimum width=3.65cm,minimum height=1.08cm] (j3) at (8.70,2.45) {\bi{程序自动核对结果\\数学答案或代码单测}{Programmatic verifier\\math check or unit tests}};
-\node[redbox,minimum width=4.30cm,minimum height=1.08cm] (u3) at (13.20,2.45) {\bi{减组均值免 Critic\\全对或全错时无信号}{Group mean drops critic\\flat groups give zero signal}};
-\draw[pathline] (g3)--(j3);
-\draw[hot] (j3)--(u3);
+  % Reference positions (hollow circles)
+  \fill[paper] (1.75,2.55) circle (2.6pt);
+  \draw[draw=muted,line width=.85pt] (1.75,2.55) circle (2.6pt);
+  \fill[paper] (2.75,2.55) circle (2.6pt);
+  \draw[draw=muted,line width=.85pt] (2.75,2.55) circle (2.6pt);
 
-\footline{\bi{宪法式 AI / RLAIF 用原则指导 AI 替代部分人工排序，但仍继承偏好裁判可能偏爱表面文风的盲点。}{Constitutional AI / RLAIF scales preference labels with AI judges, yet still inherits blind spots toward surface polish.}}
-\end{studyfig}
+  % Pushed positions (solid ink)
+  \draw[draw=ink,line width=1.1pt,-{Stealth[length=3.5pt]}] (1.65,2.55) -- (0.72,2.55);
+  \fill[ink] (0.62,2.55) circle (2.8pt);
+  \node[font=\scriptsize,below] at (0.62,2.30) {$y_l$};
+
+  \draw[draw=ink,line width=1.1pt,-{Stealth[length=3.5pt]}] (2.85,2.55) -- (3.80,2.55);
+  \fill[ink] (3.90,2.55) circle (2.8pt);
+  \node[font=\scriptsize,below] at (3.90,2.30) {$y_w$};
+
+  % Margin bracket below
+  \draw[draw=muted,line width=.7pt] (0.62,1.62) -- (0.62,1.42) -- (3.90,1.42) -- (3.90,1.62);
+  \node[tinylabel,align=center] at (2.25,0.95) {\itshape\bi{无独立裁判 · 离线视野受限}{No RM · off-policy only}};
+\end{scope}
+
+% === MIDDLE: PPO clipped ratio plateau (A > 0) ===
+\begin{scope}[shift={(5.90,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{PPO · 截断过猛步长}{PPO · Clipped step}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{在线采样 + Critic 基线}{Online + critic baseline}};
+
+  % Axes
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (0.20,1.20) -- (4.35,1.20);
+  \node[font=\scriptsize,below] at (4.20,1.15) {$\rho_t$};
+  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.5pt]}] (0.20,1.20) -- (0.20,4.25);
+  \node[font=\scriptsize,right] at (0.26,4.15) {$J_{\rm clip}$};
+
+  % Clip band shading (very light hairline guides)
+  \draw[draw=rule,dashed,line width=.65pt] (1.65,1.20) -- (1.65,4.05);
+  \draw[draw=rule,dashed,line width=.65pt] (2.95,1.20) -- (2.95,4.05);
+  \node[font=\scriptsize,text=muted,below] at (1.65,1.15) {$1-\epsilon$};
+  \node[font=\scriptsize,text=muted,below] at (2.95,1.15) {$1+\epsilon$};
+
+  % Unclipped slope (faint dashed)
+  \draw[draw=smoke,dashed,line width=.85pt] (0.55,1.55) -- (4.10,4.05);
+
+  % Clipped objective (A_t > 0): rises then plateaus at 1+eps
+  \draw[draw=ink,line width=1.4pt] (0.55,1.55) -- (2.95,3.24) -- (4.15,3.24);
+  \fill[ink] (2.95,3.24) circle (2.3pt);
+
+  \node[tinylabel,lt] at (3.05,2.92) {\itshape\bi{平台封顶}{Flat cap}};
+  \node[tinylabel,align=center] at (2.25,0.22) {\itshape\bi{防单步更新把策略拉崩}{Blocks oversized jumps}};
+\end{scope}
+
+% === RIGHT: GRPO group-mean baseline + zero-variance collapse ===
+\begin{scope}[shift={(10.95,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.25) {\bi{GRPO · 同组均值作基线}{GRPO · Group baseline}};
+  \node[tinylabel,lt] at (0,4.78) {\itshape\bi{客观校验 · 省去 Critic}{Verifier · no critic}};
+
+  % THE ONE TERRACOTTA FOCAL POINT: group mean line r_bar
+  \draw[draw=clay,line width=1.35pt] (0.10,2.55) -- (3.15,2.55);
+  \node[font=\scriptsize,text=clay,left] at (0.08,2.55) {$\bar r$};
+
+  % G=6 stems relative to r_bar
+  \foreach \x/\h in {0.45/1.20, 0.92/-0.95, 1.39/1.20, 1.86/-0.95, 2.33/1.20, 2.80/-0.95} {
+    \draw[draw=ink,line width=1.15pt] (\x,2.55) -- (\x,2.55+\h);
+    \fill[ink] (\x,2.55+\h) circle (2.3pt);
+  }
+  \node[tinylabel,lt] at (0.25,4.08) {\itshape$A_i > 0$};
+  \node[tinylabel,lt] at (0.25,1.28) {\itshape$A_i < 0$};
+
+  % Ghost flat group on far right (all fail / all pass -> A_i = 0)
+  \draw[draw=smoke,dashed,line width=.8pt] (3.45,2.55) -- (4.35,2.55);
+  \foreach \x in {3.60,3.90,4.20} {
+    \fill[paper] (\x,2.55) circle (2.1pt);
+    \draw[draw=smoke,line width=.85pt] (\x,2.55) circle (2.1pt);
+  }
+  \node[tinylabel,align=center,text=smoke] at (3.90,3.15) {\itshape\bi{全对/全错}{All tie}\\[-1pt]$A_i=0$};
+
+  \node[tinylabel,align=center] at (2.15,0.22) {\itshape\bi{题太易或太难皆无梯度}{No signal if all tie}};
+\end{scope}
+
+\end{tikzpicture}
 \end{document}

@@ -1,33 +1,50 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.15}{\bi{方向抵消，幅度还在}{Directions cancel. Magnitudes remain.}}{\bi{交替梯度 $+1,-1,+1,-1,\ldots$}{Alternating $+1,-1,+1,-1,\ldots$}}
-\foreach \offset/\ttl in {0/{\bi{梯度与方向}{Gradients and direction}},7.7/{\bi{平方梯度与尺度}{Squares and scale}}}{
- \begin{scope}[xshift=\offset cm]
- \node[lt,strong] at (.61,5.65) {\ttl};
- \draw[pathline] (1.33,1.82) -- (1.33,5.15);
- \draw[pathline] (1.2,3.42) -- (7.56,3.42);
- \foreach \y/\t in {2.13/-1,3.42/0,4.71/1}{
- \node[rt,hint] at (1.12,\y) {$\t$};
- \draw[rule,dashed] (1.37,\y)--(7.38,\y);}
- \foreach \i in {1,...,8} {
- \node[tinylabel] at ({1.32+.735*\i},1.57){$\i$}; }
- \end{scope}
-}
-\draw[hline] (7.95,1.32)--(7.95,5.75);
-\foreach \i in {1,...,8}{
- \pgfmathsetmacro{\x}{1.32+.735*\i}
- \pgfmathsetmacro{\g}{mod(\i,2)==1?1:-1}
- \draw[smoke,line width=2pt] (\x,3.42)--(\x,{3.42+1.29*\g});
- \draw[smoke,line width=2pt] ({7.7+\x},3.42)--({7.7+\x},4.71);
-}
-\foreach \offset/\list in {0/{1/.5,2/-.25,3/.375,4/-.3125,5/.34375,6/-.328125,7/.3359375,8/-.33203125},7.7/{1/.5,2/.75,3/.875,4/.9375,5/.96875,6/.984375,7/.9921875,8/.99609375}}{
- \foreach \i/\val [remember=\i as \prev (initially 0),remember=\val as \lastv (initially 0)] in \list{
-  \draw[clay,thick] ({\offset+1.32+.735*\prev},{3.42+1.29*\lastv})--({\offset+1.32+.735*\i},{3.42+1.29*\val});
-  \fill[clay] ({\offset+1.32+.735*\i},{3.42+1.29*\val}) circle(1.8pt);
- }
-}
-\node[rt,text=clay] at (7.37,5.65){$m_t$};
-\node[rt,text=clay] at (15.07,5.65){$v_t$};
-\footline{\bi{横轴是更新次数。为看清变化，两幅图都取 $\beta=0.5$，红线为未做偏差修正的移动平均。}{Step on the horizontal axis. Red lines are uncorrected moving averages with $\beta=0.5$ for both panels.}}
-\end{studyfig}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.1);
+
+% === LEFT PANEL: Alternating gradients g_t and oscillating first moment m_t (ink) ===
+\begin{scope}[shift={(0.20,0)}]
+  \node[font=\footnotesize\bfseries,lt] at (0.80,5.32) {\bi{一阶矩 $m_t$ · 正负抵消}{First moment $m_t$ · Signs cancel}};
+  \draw[draw=muted,line width=.75pt] (1.35,1.25) -- (1.35,4.78);
+  \draw[draw=muted,line width=.75pt] (1.22,2.95) -- (7.45,2.95);
+  \foreach \y/\t in {1.65/-1, 2.95/0, 4.25/1} {
+    \node[font=\scriptsize,text=muted,left] at (1.18,\y) {$\t$};
+    \draw[draw=rule,dashed,line width=.5pt] (1.38,\y) -- (7.35,\y);
+  }
+  \foreach \i in {1,...,8} {
+    \pgfmathsetmacro{\x}{1.35+.72*\i}
+    \pgfmathsetmacro{\g}{mod(\i,2)==1?1:-1}
+    \draw[draw=smoke,line width=1.8pt] (\x,2.95) -- (\x,{2.95+1.30*\g});
+    \node[font=\scriptsize,text=muted] at (\x,0.95) {$\i$};
+  }
+  \foreach \i/\val [remember=\i as \prev (initially 0), remember=\val as \lastv (initially 0)] in {1/.5,2/-.25,3/.375,4/-.3125,5/.34375,6/-.328125,7/.3359375,8/-.33203125} {
+    \draw[draw=ink,line width=1.2pt] ({1.35+.72*\prev},{2.95+1.30*\lastv}) -- ({1.35+.72*\i},{2.95+1.30*\val});
+    \fill[ink] ({1.35+.72*\i},{2.95+1.30*\val}) circle (1.9pt);
+  }
+  \node[tinylabel,rt] at (7.35,4.62) {\itshape\bi{灰柱：$g_t=\pm 1$}{Gray: $g_t=\pm 1$}};
+\end{scope}
+
+% === RIGHT PANEL: Squared gradients g_t^2 and rising v_t -> 1 (THE ONE TERRACOTTA FOCAL POINT) ===
+\begin{scope}[shift={(8.05,0)}]
+  \node[font=\footnotesize\bfseries,text=clay,lt] at (0.80,5.32) {\bi{二阶矩 $v_t$ · 幅度累积趋近 1}{Second moment $v_t$ · Climbs to 1}};
+  \draw[draw=muted,line width=.75pt] (1.35,1.25) -- (1.35,4.78);
+  \draw[draw=muted,line width=.75pt] (1.22,2.95) -- (7.35,2.95);
+  \foreach \y/\t in {1.65/-1, 2.95/0, 4.25/1} {
+    \node[font=\scriptsize,text=muted,left] at (1.18,\y) {$\t$};
+    \draw[draw=rule,dashed,line width=.5pt] (1.38,\y) -- (7.25,\y);
+  }
+  \foreach \i in {1,...,8} {
+    \pgfmathsetmacro{\x}{1.35+.72*\i}
+    \draw[draw=smoke,line width=1.8pt] (\x,2.95) -- (\x,4.25);
+    \node[font=\scriptsize,text=muted] at (\x,0.95) {$\i$};
+  }
+  \foreach \i/\val [remember=\i as \prev (initially 0), remember=\val as \lastv (initially 0)] in {1/.5,2/.75,3/.875,4/.9375,5/.96875,6/.984375,7/.9921875,8/.99609375} {
+    \draw[draw=clay,line width=1.35pt] ({1.35+.72*\prev},{2.95+1.30*\lastv}) -- ({1.35+.72*\i},{2.95+1.30*\val});
+    \fill[clay] ({1.35+.72*\i},{2.95+1.30*\val}) circle (2.1pt);
+  }
+  \node[tinylabel,rt,text=clay] at (7.25,4.62) {\itshape$\beta=0.5,\; v_t \to 1$};
+\end{scope}
+
+\end{tikzpicture}
 \end{document}

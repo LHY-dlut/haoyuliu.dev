@@ -1,24 +1,46 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.26}{\bi{旧策略和参考模型，什么时候变？}{Two clocks for two policies}}{\bi{同一组的更新窗口}{One update window}}
-\foreach \x/\titletext in {4.38/{\bi{采样}{Roll out}},8.92/{\bi{训练}{Train}},13.47/{\bi{下一批}{Next batch}}}{\node[strong] at (\x,6.70){\titletext};}
-\foreach \y/\lab in {5.68/{\bi{当前}{Current}},4.08/{\bi{旧策略}{Old}},2.48/{\bi{参考}{Reference}}}{\node[lt,strong] at (.53,\y){\lab};}
-\node[redbox,minimum width=3.23cm] (one) at (4.38,5.68) {$\pi_k$};
-\node[redbox,minimum width=3.92cm] (two) at (8.92,5.68) {$\pi_\theta\ \to\ \pi_{k+1}$};
-\node[redbox,minimum width=3.37cm] (three) at (13.47,5.68) {$\pi_{k+1}$};
-\draw[hot](one)--(two);\draw[hot](two)--(three);
-\node[box,minimum width=3.23cm] (o1) at (4.38,4.08){$\log\pi_k(a\mid h)$};
-\node[box,minimum width=3.92cm] (o2) at (8.92,4.08){\bi{固定分母}{Fixed denominator}};
-\node[box,minimum width=3.37cm] (o3) at (13.47,4.08){$\log\pi_{k+1}(a\mid h)$};
-\draw[pathline](one)--(o1);\draw[pathline](o1)--(o2);\draw[pathline](three)--(o3);
-\draw[pathline](o2)--(two) node[midway,right=2pt,hint] {$\rho$};
-\foreach \x in {4.38,8.92,13.47}{
- \node[box,minimum width=3.20cm] at (\x,2.48){$\pi_{\rm ref}=\pi_{\rm SFT}$};}
-\draw[draw=muted,dashed] (6.0,2.48)--(7.29,2.48);
-\draw[draw=muted,dashed] (10.56,2.48)--(11.84,2.48);
-\draw[hot,rounded corners=2pt] (10.54,2.48)--(11.39,2.48)--(11.39,4.89)--(10.48,4.89)--(10.48,5.22);
-\node[text=clay,fill=paper,font=\small,inner sep=1.5pt] at (11.39,3.31){KL};
-\node[hint] at (8.92,1.55){\bi{参考分布在整个恢复训练阶段保持冻结}{The reference distribution stays fixed through recovery training}};
-\footline{\bi{中间一行可以只保存采样动作的对数概率。图中画的是三种角色，不要求有三份完整模型常驻。}{Stored action log probabilities can represent the middle row. The three roles can share weights.}}
-\end{studyfig}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Column phase ticks (open timeline, zero 9-box grid!)
+\foreach \x/\ttl in {4.30/{\bi{1 · 采样}{1 · Rollout}}, 8.85/{\bi{2 · 窗口内更新}{2 · Train window}}, 13.45/{\bi{3 · 下一批}{3 · Next batch}}} {
+  \node[tinylabel] at (\x,5.12) {\itshape\ttl};
+  \draw[draw=rule,dashed,line width=.5pt] (\x,1.25) -- (\x,4.78);
+}
+
+% Track 1: Current policy (steps continuously during train)
+\node[font=\footnotesize\bfseries,lt] at (0.75,4.25) {\bi{当前策略 $\pi_\theta$}{Current $\pi_\theta$}};
+\draw[draw=ink,line width=1.15pt,-{Stealth[length=3.5pt]}] (3.45,4.25) -- (14.45,4.25);
+\fill[ink] (4.30,4.25) circle (2.5pt);
+\node[font=\scriptsize,above,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (4.30,4.38) {$\pi_k$};
+\fill[ink] (8.85,4.25) circle (2.5pt);
+\node[font=\scriptsize,above,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (8.85,4.38) {$\pi_\theta \to \pi_{k+1}$};
+\fill[ink] (13.45,4.25) circle (2.5pt);
+\node[font=\scriptsize,above,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (13.45,4.38) {$\pi_{k+1}$};
+
+% Track 2: Old policy (latched once per rollout to hold denominator rho)
+\node[font=\footnotesize\bfseries,lt] at (0.75,2.90) {\bi{旧策略 $\pi_{\rm old}$}{Old $\pi_{\rm old}$}};
+\draw[draw=muted,line width=1.05pt] (4.30,2.90) -- (10.55,2.90);
+\draw[draw=muted,dashed,line width=.75pt] (10.55,2.90) -- (13.45,2.90);
+\draw[draw=muted,line width=1.05pt] (13.45,2.90) -- (14.45,2.90);
+\fill[muted] (4.30,2.90) circle (2.3pt);
+\fill[muted] (13.45,2.90) circle (2.3pt);
+\node[tinylabel,below,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (4.30,2.76) {\itshape\bi{锁存 $\log\pi_k$}{Latch $\log\pi_k$}};
+\node[tinylabel,below,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (8.85,2.76) {\itshape\bi{固定分母算 $\rho$}{Fixed denom $\rho$}};
+\node[tinylabel,below,fill=paper,inner xsep=3pt,inner ysep=1.2pt] at (13.45,2.76) {\itshape\bi{锁存 $\log\pi_{k+1}$}{Latch $\log\pi_{k+1}$}};
+\draw[draw=ink,line width=.8pt,-{Stealth[length=3pt]}] (8.85,3.02) -- (8.85,4.10) node[midway,right,font=\scriptsize] {$\rho$};
+
+% Track 3: Reference policy (frozen flatline throughout recovery training)
+\node[font=\footnotesize\bfseries,lt] at (0.75,1.55) {\bi{参考模型 $\pi_{\rm ref}$}{Ref $\pi_{\rm ref}$}};
+\draw[draw=smoke,line width=1.05pt] (3.45,1.55) -- (14.45,1.55);
+\node[tinylabel,fill=paper,inner xsep=4pt] at (8.85,1.55) {\itshape$\pi_{\rm ref} = \pi_{\rm SFT}$ \bi{（全程冻结）}{(frozen throughout)}};
+
+% THE ONE TERRACOTTA FOCAL POINT: KL tether pulling Current back toward frozen Reference
+\draw[draw=clay,line width=1.35pt,{Stealth[length=3.2pt]}-{Stealth[length=3.2pt]}] (11.15,1.68) -- (11.15,4.12);
+\node[font=\scriptsize\bfseries,text=clay,fill=paper,inner xsep=3pt] at (11.15,2.90) {KL};
+
+\node[tinylabel,lt] at (0.75,0.52) {\itshape\bi{三条线代表三种时钟角色，不必同时常驻三份完整权重（旧策略可只存采样对数概率）}{Three clocks, not necessarily three full models in VRAM (old policy can be stored log-probs)}};
+
+\end{tikzpicture}
 \end{document}

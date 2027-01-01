@@ -1,121 +1,62 @@
-\documentclass[tikz,border=0pt]{standalone}
-\usepackage{amsmath,amssymb}
-\usepackage{fontspec,xeCJK}
-\usetikzlibrary{arrows.meta,positioning,calc}
-
-\setmainfont{EB Garamond}
-\setmonofont[Scale=0.84]{Latin Modern Mono}
-\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
-
-\definecolor{paper}{HTML}{F7F5F0}
-\definecolor{card}{HTML}{EEEAE0}
-\definecolor{ink}{HTML}{1C1B19}
-\definecolor{muted}{HTML}{6C655C}
-\definecolor{rule}{HTML}{CFC7BA}
-\definecolor{clay}{HTML}{9D3C27}
-\definecolor{claysoft}{HTML}{F1DBCE}
-\definecolor{claypale}{HTML}{F8EDE6}
-
+\input{latex/study-diagrams.tex}
 \begin{document}
-\begin{tikzpicture}[
-  font=\footnotesize,
-  >=Stealth,
-  clayarrow/.style={->, line width=0.9pt, draw=clay, rounded corners=3pt},
-  box/.style={rectangle, rounded corners=3pt, draw=muted!75, fill=card, line width=0.75pt, align=center, text=ink, inner xsep=6pt, inner ysep=5pt},
-  claybox/.style={rectangle, rounded corners=3pt, draw=clay, fill=claysoft, line width=0.85pt, align=center, text=ink, inner xsep=6pt, inner ysep=5pt},
-  palebox/.style={rectangle, rounded corners=3pt, draw=clay!75, fill=claypale, line width=0.8pt, align=center, text=ink, inner xsep=6pt, inner ysep=5pt},
-]
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.4);
 
-% Background plate
-\path[fill=paper, draw=rule, line width=0.65pt, rounded corners=4pt] (0,0) rectangle (16.8, 7.05);
+% === LEFT & CENTER: Exact 16-level NF4 Gaussian quantile plot (Gaussian.astro spirit) ===
+\def\xm{6.05}
+\def\xs{4.05}
+\def\yc{3.15}
 
-% Titles
-\node[anchor=west, font=\bfseries\normalsize, text=ink] at (0.52, 6.50) {NF4 正态分位点与均匀量化对比};
-\node[anchor=west, font=\bfseries\normalsize, text=clay] at (10.62, 6.50) {双重量化与计算精度分离};
-
-% Vertical divider
-\draw[rule, dashed, line width=0.7pt] (10.15, 0.45) -- (10.15, 6.65);
-
-% ===================== LEFT PANEL: NF4 vs UNIFORM =====================
-% Center of x-axis: x = 5.72, half-width = 3.75 cm (tracks span 1.97..9.47)
-\def\xmid{5.72}
-\def\xscale{3.75}
-\def\ycurve{3.26}
-
-% Shaded bell curve: exp(-(1.848 * w)^2 / 2), height = 2.45 cm
-\fill[claypale]
-  plot[domain=-1:1, samples=90, smooth] ({\xmid + \x*\xscale}, {\ycurve + 2.45*exp(-0.5*(1.848*\x)^2)})
-  -- ({\xmid + \xscale}, \ycurve) -- ({\xmid - \xscale}, \ycurve) -- cycle;
-
-% Vertical drop guides from exact 16 bitsandbytes NF4 levels to curve
+% Fine vertical drop hairs from exact 16 NF4 levels to the Gaussian bell
 \foreach \w in {-1.0, -0.6962, -0.5251, -0.3949, -0.2844, -0.1848, -0.0911, 0.0, 0.0796, 0.1609, 0.2461, 0.3379, 0.4407, 0.5626, 0.7230, 1.0} {
-  \pgfmathsetmacro{\xp}{\xmid + \w*\xscale}
-  \pgfmathsetmacro{\yp}{\ycurve + 2.45*exp(-0.5*(1.848*\w)^2)}
-  \draw[clay!32, line width=0.45pt] (\xp, \ycurve) -- (\xp, \yp);
+  \pgfmathsetmacro{\xp}{\xm + \w*\xs}
+  \pgfmathsetmacro{\yp}{\yc + 2.35*exp(-0.5*(1.848*\w)^2)}
+  \draw[draw=rule,line width=.5pt] (\xp,\yc) -- (\xp,\yp);
 }
 
-% Bell curve outline
-\draw[clay, line width=1.25pt]
-  plot[domain=-1:1, samples=90, smooth] ({\xmid + \x*\xscale}, {\ycurve + 2.45*exp(-0.5*(1.848*\x)^2)});
+% Crisp ink bell curve
+\draw[draw=ink,line width=1.25pt]
+  plot[domain=-1:1, samples=90, smooth] ({\xm + \x*\xs}, {\yc + 2.35*exp(-0.5*(1.848*\x)^2)});
+\draw[draw=muted,line width=.65pt] ({\xm - \xs - 0.15},\yc) -- ({\xm + \xs + 0.15},\yc);
+\node[tinylabel] at (\xm,5.82) {\itshape\bi{预训练权重近似服从 $\mathcal N(0,\sigma^2)$}{Weights cluster near $\mathcal N(0,\sigma^2)$}};
 
-% Baseline for curve
-\draw[muted, line width=0.65pt] ({\xmid - \xscale - 0.12}, \ycurve) -- ({\xmid + \xscale + 0.12}, \ycurve);
-\node[text=muted, font=\scriptsize] at (\xmid, 5.98) {预训练权重近似服从零均值正态分布 $\mathcal{N}(0,\sigma^2)$};
+% End ticks
+\node[font=\scriptsize,text=muted] at ({\xm-\xs},2.86) {$-1$};
+\node[font=\scriptsize,text=muted] at (\xm,2.86) {$0$};
+\node[font=\scriptsize,text=muted] at ({\xm+\xs},2.86) {$+1$};
 
-% Track 1: NF4 16 quantization codes
-\def\ynf{2.38}
-\node[anchor=east, text=clay, font=\scriptsize\bfseries] at (1.80, \ynf) {NF4};
-\draw[clay!70, line width=0.8pt] ({\xmid - \xscale}, \ynf) -- ({\xmid + \xscale}, \ynf);
+% Track 1: THE ONE TERRACOTTA FOCAL POINT — 16 NF4 normal quantiles dense near zero
+\def\ynf{2.15}
+\node[font=\footnotesize\bfseries,text=clay,rt] at (1.78,\ynf) {NF4};
+\draw[draw=clay,line width=.75pt] ({\xm-\xs},\ynf) -- ({\xm+\xs},\ynf);
 \foreach \w in {-1.0, -0.6962, -0.5251, -0.3949, -0.2844, -0.1848, -0.0911, 0.0, 0.0796, 0.1609, 0.2461, 0.3379, 0.4407, 0.5626, 0.7230, 1.0} {
-  \pgfmathsetmacro{\xp}{\xmid + \w*\xscale}
-  \draw[clay, line width=1.15pt] (\xp, \ynf-0.20) -- (\xp, \ynf+0.20);
+  \pgfmathsetmacro{\xp}{\xm + \w*\xs}
+  \draw[draw=clay,line width=1.25pt] (\xp,\ynf-0.22) -- (\xp,\ynf+0.22);
 }
-\node[text=clay, font=\scriptsize] at (\xmid, 1.92) {16 个正态分位点：靠近 $0$ 处更密，尾部更疏，等概率切分分布};
+\node[tinylabel,text=clay] at (\xm,1.68) {\itshape\bi{16 个正态分位点：零附近更密，等概率切分}{16 normal quantiles: dense near zero}};
 
-% Track 2: Uniform INT4 16 quantization codes
-\def\yuni{1.22}
-\node[anchor=east, text=muted, font=\scriptsize\bfseries] at (1.80, \yuni) {均匀 4-bit};
-\draw[muted!75, line width=0.8pt] ({\xmid - \xscale}, \yuni) -- ({\xmid + \xscale}, \yuni);
-\foreach \k in {0,1,...,15} {
+% Track 2: 16 uniform 4-bit ticks
+\def\yun{0.98}
+\node[font=\footnotesize,text=muted,rt] at (1.78,\yun) {\bi{均匀 4-bit}{Uniform}};
+\draw[draw=muted,line width=.7pt] ({\xm-\xs},\yun) -- ({\xm+\xs},\yun);
+\foreach \k in {0,...,15} {
   \pgfmathsetmacro{\w}{-1 + 2*\k/15}
-  \pgfmathsetmacro{\xp}{\xmid + \w*\xscale}
-  \draw[muted, line width=1.0pt] (\xp, \yuni-0.18) -- (\xp, \yuni+0.18);
+  \pgfmathsetmacro{\xp}{\xm + \w*\xs}
+  \draw[draw=muted,line width=.95pt] (\xp,\yun-0.18) -- (\xp,\yun+0.18);
 }
-\node[text=muted, font=\scriptsize] at (\xmid, 0.76) {16 个等距刻度：高密度中心区与稀疏尾部使用相同步长};
+\node[tinylabel] at (\xm,0.52) {\itshape\bi{16 个等距刻度：中心与尾部同宽}{16 equal steps: coarse in the dense center}};
 
-% End labels
-\node[text=muted, font=\scriptsize] at ({\xmid - \xscale}, 2.95) {$-1$};
-\node[text=muted, font=\scriptsize] at (\xmid, 2.95) {$0$};
-\node[text=muted, font=\scriptsize] at ({\xmid + \xscale}, 2.95) {$+1$};
+% === RIGHT MARGIN: Quiet editorial side-notes (no 4 stacked cards!) ===
+\draw[draw=rule,line width=.55pt] (10.95,0.65) -- (10.95,5.65);
 
-% ===================== RIGHT PANEL: DOUBLE QUANT & MIXED PRECISION =====================
-% Top sub-block: Double Quantization
-\node[anchor=west, text=muted, font=\scriptsize\bfseries] at (10.65, 5.86) {双重量化（压缩缩放常数）};
+\node[font=\footnotesize\bfseries,lt] at (11.30,5.25) {\bi{双重量化}{Double quant}};
+\node[tinylabel,lt,align=left] at (11.30,4.35) {\itshape\bi{每 64 权重 1 个缩放常数\\FP32 $\to$ FP8 + 二级尺度\\$0.50 \to 0.13$ bit/参数}{1 scale per 64 weights\\FP32 $\to$ FP8 + 2nd scale\\$0.50 \to 0.13$ bit/param}};
 
-\node[box, minimum width=5.50cm] (q1) at (13.48, 5.18)
-  {一次量化：每 64 个权重配 1 个 FP32 常数\\[-1pt]{\scriptsize\color{muted}额外开销 $32/64 = 0.50\ \mathrm{bit}$ / 参数}};
+\draw[draw=rule,dashed,line width=.5pt] (11.30,3.25) -- (15.20,3.25);
 
-\node[palebox, minimum width=5.50cm] (q2) at (13.48, 3.80)
-  {二次量化：缩放常数压为 FP8 + 二级缩放\\[-1pt]{\scriptsize\color{clay}每参数可再省约 $0.37\ \mathrm{bit}$}};
-
-\draw[clayarrow] (q1.south) -- (q2.north);
-
-% Horizontal light divider
-\draw[rule, line width=0.55pt] (10.65, 3.06) -- (16.25, 3.06);
-
-% Bottom sub-block: Storage vs Compute precision
-\node[anchor=west, text=muted, font=\scriptsize\bfseries] at (10.65, 2.72) {前向计算与参数更新精度};
-
-\node[box, minimum width=2.02cm, minimum height=0.82cm] (nf4store) at (11.74, 1.94)
-  {底座权重\\[-1pt]{\scriptsize\color{muted}NF4 冻结存储}};
-
-\node[claybox, minimum width=2.02cm, minimum height=0.82cm] (bf16comp) at (15.22, 1.94)
-  {矩阵乘与 LoRA\\[-1pt]{\scriptsize\color{clay}BF16 / 高精度}};
-
-\draw[clayarrow] (nf4store.east) -- node[above, align=center, text=clay, font=\scriptsize, yshift=1.5pt] {按需\\[-0.5pt]反量化} (bf16comp.west);
-
-\node[text=muted, font=\scriptsize, align=center, text width=5.65cm] at (13.48, 0.72)
-  {4-bit 底座驻留显存，计算时反量化并回传梯度；\\[-1pt]分页优化器在显存峰值时借统一内存暂存状态。};
+\node[font=\footnotesize\bfseries,lt] at (11.30,2.75) {\bi{存储与计算分离}{Store vs. compute}};
+\node[tinylabel,lt,align=left] at (11.30,1.72) {\itshape\bi{底座常驻 NF4（4-bit）\\前向与反传即时还原 BF16\\LoRA 旁路保持浮点更新}{Frozen base in NF4\\Dequantize on the fly to BF16\\LoRA updates stay float}};
 
 \end{tikzpicture}
 \end{document}

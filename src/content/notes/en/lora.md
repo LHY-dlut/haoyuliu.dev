@@ -91,11 +91,11 @@ $$
 
 Each term contributes at most one independent direction—and terms can even overlap—so $\operatorname{rank}(BA)\le r$.
 
-![A wide update factored into two narrow matrices, alongside several adapters sharing one base model.](/images/notes/lora/en/low-rank-subspace.svg)
+![A wide weight update factored into two narrow matrices and written as a sum of r rank-one outer products.](/images/notes/lora/en/low-rank-subspace.svg)
 
-*Fig. 2 On the left, follow the factor shapes; on the right, several tasks share one frozen base while swapping only their own A and B matrices.*
+*Fig. 2 Top: factor shapes and parameter compression. Bottom: the same update written as a sum of $r$ rank-one outer products.*
 
-Crucially, the low-rank constraint applies only to **the update** $\Delta W=sBA$; the base weight $W_0$ itself can remain full rank. Learning $A$ and $B$ directly also avoids the prohibitive cost of running full fine-tuning first and compressing the difference with SVD afterward.
+The low-rank constraint applies only to **the update** $\Delta W=sBA$; the base weight $W_0$ itself can remain full rank. Learning $A$ and $B$ avoids the cost of running full fine-tuning first and compressing the difference with SVD afterward.
 
 Whether a small rank suffices is always an empirical question. The [original LoRA paper](https://arxiv.org/abs/2106.09685) showed that very small ranks work well on many benchmarks, whereas a new language or a sharper distribution shift may demand a different rank.
 
@@ -209,9 +209,9 @@ Plugging in $L=32,T=4096,d=128,b=2$, cutting KV heads from 32 down to 8 shrinks 
 
 ## Why A receives no gradient on the first backward pass
 
-Standard linear LoRA initializes $A$ randomly (Gaussian in the original paper, Kaiming uniform by default in PEFT) and sets $B$ to all zeros.
+Run one backward pass on a fresh LoRA module and print `A.grad`: every entry is zero. That is not a broken autograd hook; it is built into the initialization.
 
-That ensures $BA=0$ at step zero, leaving the pretrained model's initial outputs untouched. Why not initialize both $A$ and $B$ to zero instead?
+Standard linear LoRA initializes $A$ randomly (Gaussian in the original paper, Kaiming uniform by default in PEFT) and sets $B$ to all zeros. That keeps $BA=0$ at step zero, leaving the pretrained model's initial outputs untouched. Why not set both $A$ and $B$ to zero?
 
 Writing the upstream output gradient as $g=\partial\mathcal L/\partial y$ and omitting dropout, the two factor gradients are:
 
@@ -281,7 +281,7 @@ Standard LoRA assigns an independent $(A,B)$ pair to every matched module—64 p
 
 **I hit a concrete bug here in the shopping project.** Because Qwen3.5-2B also includes a vision encoder and linear-attention modules, saving a loose suffix like `proj` in the export config risked matching convolution layers inside the vision branch on reload.
 
-Reconstructing **284 exact module paths** from the checkpoint keys—and verifying all 568 $A/B$ tensors loaded cleanly—gave me a much more reliable check than a wildcard string in a config file.
+Reconstructing **284 exact module paths** from the checkpoint keys—and verifying all 568 $A/B$ tensors loaded properly—gave me a much more reliable check than a wildcard string in a config file.
 
 ### Which layer actually compares prices?
 
@@ -321,7 +321,7 @@ A sensible SFT starting point is $r=16$, $\alpha=32$, branch dropout 0.05, `bias
 
 **Scaling $s=\alpha/r$.** If the base path outputs 10 and the unscaled branch outputs 2, setting $s=0.5,1,2,4$ shifts the total output to 11, 12, 14, and 18.
 
-That cleanly separates scaling from learning rate: modifying $\alpha$ after training still changes inference outputs, whereas changing an optimizer's learning rate has zero effect on a forward pass.
+That separates scaling from learning rate: modifying $\alpha$ after training still changes inference outputs, whereas changing an optimizer's learning rate has zero effect on a forward pass.
 
 **Rank $r$.** Raising $r$ from 16 to 32 while leaving $\alpha$ at 32 simultaneously cuts $s$ from 2 to 1. To isolate the effect of rank capacity, raise $\alpha$ to 64 as well so $s$ stays constant.
 
@@ -402,9 +402,9 @@ Since the frozen base dominates that 14.16 GB total, the next step is storing ea
 
 That is the design behind **QLoRA**. Four bits offer 16 possible codes, so the main design question becomes **where to place those 16 quantization levels**.
 
-![NF4 levels clustered near zero, with block scales undergoing a second quantization step.](/images/notes/lora/en/qlora-nf4.svg)
+![Exact 16-level NF4 normal quantiles compared with uniform 4-bit ticks under a Gaussian bell curve, with margin notes on double quantization and compute precision.](/images/notes/lora/en/qlora-nf4.svg)
 
-*Fig. 8 Left: spacing of quantization levels near zero versus the tails. Right: storage format versus compute precision.*
+*Fig. 8 Left: NF4 packs more ticks near zero than uniform 4-bit. Right: double quantization savings and on-the-fly BF16 compute.*
 
 - **NF4 (NormalFloat 4-bit)**: pretrained weights tend to cluster densely near zero and thin out at the extremes. Uniform spacing wastes codes in the sparse tails, whereas NF4 uses normal quantiles to pack more levels where weights actually live.
 - **Double quantization**: each block of weights carries a scale factor—one FP32 scale per 64 weights adds $32/64=0.5$ bits per weight. Quantizing those scale factors themselves saves roughly 0.37 bits per parameter in the paper.
@@ -724,13 +724,13 @@ If a freshly trained adapter behaves identically to the base model, I walk throu
 3. **Gradients**: inspect both $A$ and $B$ after `backward()` and before `zero_grad()`, across at least one `opt.step()`.
 4. **Optimizer registration**: verify adapter parameters are inside the optimizer and diff a fixed slice before and after stepping.
 5. **Reloading**: toggle the adapter on and off on a fixed input and inspect raw logits—scores can shift even before the top token flips.
-6. **Tiny overfit check**: verify the pipeline can cleanly fit 20–30 clean trajectories before testing held-out generalization.
+6. **Tiny overfit check**: verify the pipeline can fit 20–30 good trajectories before testing held-out generalization.
 
 Watch out for the quieter failure mode too: falling training loss paired with eroding performance on general tasks. Even though detaching LoRA recovers the frozen base, production serves the sum of both paths, so mix in replay tasks and evaluate old and new skills together.
 
 ### Where else can a small parameter budget live?
 
-**Parameter-efficient fine-tuning (PEFT)** covers a wider family of lightweight adaptation methods. The cleanest way to read the diagram below is to ask where the newly learned parameters live once training finishes.
+**Parameter-efficient fine-tuning (PEFT)** covers a wider family of lightweight adaptation methods. The most direct way to read the diagram below is to ask where the newly learned parameters live once training finishes.
 
 ![Four paths place trainable vectors at the input, in layer KV prefixes, in a nonlinear adapter or in a linear parallel branch.](/images/notes/lora/en/adapter-locations.svg)
 

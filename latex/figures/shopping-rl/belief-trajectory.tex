@@ -1,16 +1,38 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.92}{\bi{屏幕相同，下一步会相同吗？}{Same screen, same decision?}}{\bi{预算 9.5 元}{Budget 9.50 yuan}}
-\foreach \x/\name in {2.52/{\bi{上一条记录}{Earlier observation}},7.93/{\bi{眼前的页面}{Current page}},13.41/{\bi{下一步}{Next action}}}{
- \node[strong] at (\x,6.36){\name};}
-\foreach \y/\p/\h/\act/\other in {5.05/{12.0}/{\bi{两款价格都知道}{Both prices known}}/{\bi{核实后弃购}{Walk away}}/{\bi{证据齐全}{Evidence complete}},2.65/{?}/{\bi{选过，没看到价格}{Selected, no quote}}/{\bi{回去核价}{Check B again}}/{\bi{还缺 B 的价格}{Missing B's price}}}{
- \node[box,minimum width=3.82cm,minimum height=1.23cm] (past) at (2.52,\y) {\bi{备选 B}{Option B}\quad$\p$\\[-1pt]{\small\h}};
- \node[box,minimum width=3.82cm,minimum height=1.23cm] (now) at (7.93,\y) {\bi{当前 A}{Current A}\quad$19.0$\\[-1pt]{\small\bi{已选齐规格}{Variant selected}}};
- \node[redbox,minimum width=3.82cm,minimum height=1.23cm] (decision) at (13.41,\y) {\act\\[-1pt]{\small\other}};
- \draw[pathline](past)--(now);\draw[hot](now)--(decision);
-}
-\draw[draw=smoke,densely dashed,rounded corners=2pt] (5.79,1.71) rectangle (10.08,5.98);
-\node[font=\small,fill=paper,text=muted,inner sep=2pt] at (7.93,3.85){\bi{完全相同}{Identical}};
-\footline{\bi{问号表示没有观察到价格。选过一个规格、知道它的价格，是两件要分别记下来的事。}{A question mark means no price was observed. Choosing a variant and seeing its price are separate events.}}
-\end{studyfig}
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Column headings (open typography, no boxes)
+\node[tinylabel] at (2.85,5.12) {\itshape\bi{此前看过的历史}{Earlier history}};
+\node[tinylabel] at (8.00,5.12) {\itshape\bi{眼前同一张商品页}{Identical current screen}};
+\node[tinylabel] at (13.15,5.12) {\itshape\bi{预算 9.5 元下的下一步}{Next move (budget 9.5)}};
+
+% Subtle shared vertical bracket around the identical middle screen
+\draw[draw=rule,dashed,line width=.7pt,rounded corners=3pt] (6.05,1.25) rectangle (9.95,4.72);
+\node[tinylabel,fill=paper,inner xsep=4pt] at (8.00,2.98) {\itshape\bi{屏幕完全相同}{Same screen}};
+
+% Track 1 (top, y = 3.95): B = 12.0 already observed -> Walk away
+\node[font=\footnotesize\bfseries] at (2.85,4.12) {\bi{备选 B = 12.0 元}{Option B = 12.0}};
+\node[tinylabel] at (2.85,3.68) {\itshape\bi{已看清报价}{Price observed}};
+\draw[draw=ink,line width=.95pt,-{Stealth[length=3.5pt]}] (4.65,3.95) -- (6.20,3.95);
+\node[font=\footnotesize] at (8.00,4.12) {\bi{当前 A = 19.0 元}{Current A = 19.0}};
+\node[tinylabel] at (8.00,3.68) {\itshape\bi{已选齐规格}{Variant selected}};
+\draw[draw=ink,line width=.95pt,-{Stealth[length=3.5pt]}] (9.80,3.95) -- (11.35,3.95);
+\node[font=\footnotesize\bfseries] at (13.15,4.12) {\bi{核实后弃购}{Walk away}};
+\node[tinylabel] at (13.15,3.68) {\itshape\bi{两款证据齐全}{Both quotes verified}};
+
+% Track 2 (bottom, y = 2.02): THE ONE TERRACOTTA FOCAL POINT — B = ? unobserved -> Check B
+\node[font=\footnotesize\bfseries,text=clay] at (2.85,2.18) {\bi{备选 B = ?}{Option B = ?}};
+\node[tinylabel,text=clay] at (2.85,1.74) {\itshape\bi{选过规格，未看报价}{Selected, no quote}};
+\draw[draw=clay,line width=1.1pt,-{Stealth[length=3.5pt]}] (4.65,2.02) -- (6.20,2.02);
+\node[font=\footnotesize] at (8.00,2.18) {\bi{当前 A = 19.0 元}{Current A = 19.0}};
+\node[tinylabel] at (8.00,1.74) {\itshape\bi{已选齐规格}{Variant selected}};
+\draw[draw=clay,line width=1.25pt,-{Stealth[length=3.8pt]}] (9.80,2.02) -- (11.35,2.02);
+\node[font=\footnotesize\bfseries,text=clay] at (13.15,2.18) {\bi{返回核查 B}{Go back \& check B}};
+\node[tinylabel,text=clay] at (13.15,1.74) {\itshape\bi{仍缺 B 的真实价格}{Missing B's price}};
+
+\node[tinylabel,lt] at (0.85,0.58) {\itshape\bi{部分可观测性：当前页面一样，但历史里有没有看过 B 的报价，决定了该弃购还是折返}{Partial observability: identical screen, different history, opposite optimal actions}};
+
+\end{tikzpicture}
 \end{document}

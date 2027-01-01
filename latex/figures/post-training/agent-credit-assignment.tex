@@ -1,37 +1,54 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{8.50}{\bi{智能体行动循环与长程信用分配难题}{The agent loop and credit assignment}}{\bi{几十步后失败，错在哪一步？}{Which step caused failure?}}
-\node[box,minimum width=3.10cm,minimum height=1.00cm] (think) at (2.15,6.25) {\textbf{\bi{思考与规划}{Think \& plan}}\\\footnotesize\bi{决定下一步目标}{Choose next goal}};
-\node[redbox,minimum width=3.10cm,minimum height=1.00cm] (call) at (6.05,6.25) {\textbf{\bi{结构化工具调用}{Tool call}}\\\footnotesize\bi{输出严格协议格式}{Emit strict schema}};
-\node[box,minimum width=3.10cm,minimum height=1.00cm] (exec) at (9.95,6.25) {\textbf{\bi{外部程序执行}{External execution}}\\\footnotesize\bi{搜索 / API / 跑测试}{Search / API / tests}};
-\node[box,minimum width=3.10cm,minimum height=1.00cm] (obs) at (13.85,6.25) {\textbf{\bi{返回新观测}{Observation}}\\\footnotesize\bi{结果写回上下文}{Append to context}};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,6.6);
 
-\draw[hot] (think)--(call);
-\draw[pathline] (call)--(exec);
-\draw[pathline] (exec)--(obs);
-\draw[pathline,rounded corners=5pt] (obs.south) -- (13.85,5.15) -- (2.15,5.15) -- (think.south);
-\node[fill=paper,inner xsep=5pt,tinylabel] at (8.00,5.15) {\bi{多轮「行动—观察」循环（如 Qwen3 通用 RL 中的工具交互）}{Multi-turn Action–Observation loop (trained in Qwen3 General RL)}};
+% === Top blurred terminal-penalty wash (uniform blame from r = -1, clean flat bus) ===
+\draw[draw=smoke,dashed,line width=.9pt,rounded corners=8pt,-{Stealth[length=3.5pt]}] (14.15,4.18) -- (14.15,5.12) -- (1.825,5.12) -- (1.825,4.18);
+\foreach \x in {4.425,7.025,9.625,12.225} {
+  \draw[draw=smoke,dashed,line width=.75pt,-{Stealth[length=3pt]}] (\x,5.12) -- (\x,4.18);
+}
+\node[tinylabel,align=center,text=muted] at (7.85,5.68) {\itshape\bi{仅凭终局 $r=-1$：负优势均匀摊给每一步，好动作一起受罚}{Terminal $r=-1$ alone: uniform blame penalizes good early steps too}};
 
-\draw[hline] (.52,4.62) -- (15.48,4.62);
-\node[lt,strong] at (.55,4.12) {\bi{一条多步轨迹里的信用分配难题}{Credit assignment along a multi-step trajectory}};
+% === Center ribbon: alternating inked assistant actions (t in M) & hatched masked tool outputs ===
+% Base track line
+\draw[draw=rule,line width=.7pt] (0.95,3.55) -- (14.95,3.55);
 
-\node[box,minimum width=2.00cm,minimum height=0.88cm] (t1) at (1.55,3.05) {\footnotesize\bi{第 1 步\\检索资料}{Step 1\\Search}};
-\node[box,minimum width=2.00cm,minimum height=0.88cm] (t2) at (4.10,3.05) {\footnotesize\bi{第 2 步\\打开文件}{Step 2\\Open file}};
-\node[redbox,minimum width=2.15cm,minimum height=0.88cm] (t3) at (6.72,3.05) {\footnotesize\bi{第 3 步\\误改边界条件}{Step 3\\Wrong edit}};
-\node[box,minimum width=2.00cm,minimum height=0.88cm] (t4) at (9.35,3.05) {\footnotesize\bi{第 4 步\\继续修改}{Step 4\\More edits}};
-\node[box,minimum width=2.00cm,minimum height=0.88cm] (t5) at (11.90,3.05) {\footnotesize\bi{第 5 步\\运行单测}{Step 5\\Run tests}};
-\node[redbox,minimum width=1.85cm,minimum height=0.88cm] (end) at (14.48,3.05) {\footnotesize\bfseries\bi{终局失败\\$r=-1$}{Failed\\$r=-1$}};
+% 5 assistant action segments (solid crisp ink bars) + 4 masked tool observations (pale hatched segments)
+\foreach \x/\lbl in {1.15/{\bi{1 读文件}{1 Read}}, 3.75/{\bi{2 查日志}{2 Log}}, 6.35/{\bi{3 改边界}{3 Edit}}, 8.95/{\bi{4 跑测试}{4 Test}}, 11.55/{\bi{5 提交}{5 Submit}}} {
+  \fill[ink] (\x,3.38) rectangle (\x+1.35,3.72);
+  \node[font=\scriptsize,below] at (\x+0.675,3.26) {\lbl};
+}
 
-\draw[pathline] (t1)--(t2);
-\draw[pathline] (t2)--(t3);
-\draw[pathline] (t3)--(t4);
-\draw[pathline] (t4)--(t5);
-\draw[hot] (t5)--(end);
+% Masked tool-output segments between actions (fine parallel diagonal strokes, muted)
+\foreach \x in {2.65, 5.25, 7.85, 10.45} {
+  \draw[draw=rule,fill=paper,line width=.55pt] (\x,3.41) rectangle (\x+0.95,3.69);
+  \foreach \k in {0.15,0.35,0.55,0.75} {
+    \draw[draw=smoke,line width=.45pt] (\x+\k,3.41) -- (\x+\k+0.16,3.69);
+  }
+}
 
-\draw[hot,dashed,rounded corners=5pt] (end.south) -- (14.48,1.88) -- (1.55,1.88) -- (t1.south);
-\foreach \n in {t2,t3,t4,t5}{\draw[hot,dashed] (\n.south |- 0,1.88) -- (\n.south);}
-\node[fill=paper,inner xsep=5pt,tinylabel,text=clay] at (8.00,1.88) {\bi{只有终局总分回传时，正确步骤也会跟着受罚}{A single terminal score blurs which step failed}};
+% Terminal outcome mark on the right
+\fill[ink] (14.15,3.55) circle (3.2pt);
+\node[font=\footnotesize\bfseries,above] at (14.15,3.78) {$r=-1$};
+\node[tinylabel,align=center] at (14.15,2.95) {\itshape\bi{终局失败}{Test fails}};
 
-\footline{\bi{单步问答可直接核对对错；多步智能体则要把终局成败尽可能准确地归因到具体行动步骤。}{Single-turn QA grades one answer; multi-turn agents must trace terminal outcomes back to individual steps.}}
-\end{studyfig}
+% Inline legend on left bottom (no boxes)
+\fill[ink] (1.15,1.25) rectangle (1.65,1.47);
+\node[tinylabel,lt] at (1.80,1.36) {\itshape\bi{模型动作（$t\in M$，计梯度）}{Assistant action ($t\in M$, trained)}};
+
+\draw[draw=rule,fill=paper,line width=.55pt] (1.15,0.72) rectangle (1.65,0.94);
+\foreach \k in {0.10,0.26,0.42} {
+  \draw[draw=smoke,line width=.45pt] (1.15+\k,0.72) -- (1.15+\k+0.10,0.94);
+}
+\node[tinylabel,lt] at (1.80,0.83) {\itshape\bi{工具返回（掩码屏蔽，只作条件）}{Tool output (masked, context only)}};
+
+% === THE ONE TERRACOTTA FOCAL POINT: pinpointing the buried Step-3 fault ===
+\fill[clay] (6.35,3.38) rectangle (7.70,3.72);
+\draw[draw=clay,line width=1.25pt,-{Stealth[length=4pt]}] (7.025,1.72) -- (7.025,2.78);
+\fill[clay] (7.025,1.72) circle (2.4pt);
+\node[font=\footnotesize\bfseries,text=clay,lt] at (7.30,1.65) {\bi{真正埋雷处：第 3 步漏改边界条件}{Actual fault: step 3 dropped boundary check}};
+\node[tinylabel,text=clay,lt] at (7.30,1.15) {\itshape\bi{步级归因（GiGPO / PRM）的目标就是把账记回这里}{Step credit (GiGPO / PRM) aims to isolate this turn}};
+
+\end{tikzpicture}
 \end{document}

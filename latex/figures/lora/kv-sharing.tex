@@ -1,25 +1,50 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
-\begin{studyfig}{7.45}{\bi{谁在共用一份报价？}{Which queries share keys and values?}}{\bi{8 个查询头的缩小示例}{Eight query heads}}
-\foreach \xx/\name/\n/\txt in {2.98/MHA/8/{\bi{各读各的}{One per query}},8/GQA/2/{\bi{每四个一组}{Groups of four}},13.02/MQA/1/{\bi{所有头共享}{One for all}}}{
- \node[strong] at (\xx,5.83){\name};
- \foreach \i in {1,...,8}{
-  \pgfmathsetmacro{\xq}{\xx+(\i-4.5)*.515}
-  \pgfmathtruncatemacro{\j}{ceil(\i*\n/8)}
-  \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.12/\n}
-  \draw[draw=smoke,line width=.7pt] (\xq,4.70)--(\xk,3.60);
-  \draw[draw=muted,fill=card,rounded corners=1.2pt] ({\xq-.205},4.70) rectangle ++(.41,.61);
-  \node[font=\footnotesize] at (\xq,5.005){$q_{\i}$};
- }
- \foreach \j in {1,...,\n}{
-  \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.12/\n}
-  \draw[draw=clay,fill=soft,rounded corners=1.2pt] ({\xk-.205},2.84) rectangle ++(.41,.76);
-  \node[text=clay,font=\scriptsize,align=center] at (\xk,3.22) {K\\V};
- }
- \node[strong,text=clay] at (\xx,2.28) {\n\ \bi{组 K/V}{K/V \ifnum\n=1 pair\else pairs\fi}};
- \node[hint] at (\xx,1.60) {\txt};
+\begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,5.8);
+
+% Three open attention sharing topologies (no dividing walls, no heavy red boxes)
+\foreach \xx/\name/\n/\sub/\isred in {
+  2.95/{MHA}/8/{\bi{8 组 K/V · 各读各的}{8 K/V · one per query}}/0,
+  8.00/{GQA}/2/{\bi{2 组 K/V · 四头一组}{2 K/V · groups of four}}/0,
+  13.05/{MQA}/1/{\bi{1 组 K/V · 全部共享}{1 K/V · all share one}}/1
+} {
+  \node[font=\footnotesize\bfseries] at (\xx,5.08) {\name};
+  % 8 query dots at top
+  \foreach \i in {1,...,8} {
+    \pgfmathsetmacro{\xq}{\xx+(\i-4.5)*0.50}
+    \pgfmathtruncatemacro{\j}{ceil(\i*\n/8)}
+    \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.00/\n}
+    \draw[draw=smoke,line width=.7pt] (\xq,4.05) -- (\xk,2.35);
+    \fill[paper] (\xq,4.05) circle (2.4pt);
+    \draw[draw=ink,line width=.8pt] (\xq,4.05) circle (2.4pt);
+    \node[font=\tiny,text=muted,above] at (\xq,4.16) {$q_{\i}$};
+  }
+  % KV nodes at bottom
+  \foreach \j in {1,...,\n} {
+    \pgfmathsetmacro{\xk}{\xx+(\j-(\n+1)/2)*4.00/\n}
+    \ifnum\isred=1
+      % THE ONE TERRACOTTA FOCAL POINT: single shared KV bottleneck
+      \fill[clay] (\xk,2.35) circle (4.2pt);
+      \node[font=\scriptsize\bfseries,text=clay,below] at (\xk,2.08) {K,V};
+    \else
+      \fill[ink] (\xk,2.35) circle (3.0pt);
+      \ifnum\n=2
+        \node[font=\scriptsize,below] at (\xk,2.12) {K,V};
+      \fi
+    \fi
+  }
+  \ifnum\n=8
+    \node[tinylabel,below] at (\xx,2.08) {\itshape\bi{8 组独立 K,V}{8 separate K,V}};
+  \fi
+  \ifnum\isred=1
+    \node[tinylabel,text=clay] at (\xx,1.22) {\itshape\sub};
+  \else
+    \node[tinylabel] at (\xx,1.22) {\itshape\sub};
+  \fi
 }
-\foreach \x in {5.49,10.51}{\draw[hline] (\x,1.35)--(\x,6.05);}
-\footline{\bi{固定查询头数和单头宽度。共享越多，K、V 投影的输出越窄，每个历史 token 需要缓存的数也越少。}{At fixed query count and head width, more sharing narrows K and V and shrinks the cache per token.}}
-\end{studyfig}
+
+\node[tinylabel,lt] at (0.85,0.52) {\itshape\bi{查询头数与单头宽度不变；共享越多，K/V 投影越窄、推理 KV Cache 越小}{Fixed query heads; more sharing narrows K/V projections and shrinks KV cache}};
+
+\end{tikzpicture}
 \end{document}
