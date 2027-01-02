@@ -1,6 +1,6 @@
 ---
 title: "One Rainy Night and 600 Orders: Machine Learning through Dumpling Delivery"
-description: A dumpling shop promises delivery in 40 minutes. On the first wet Friday, 38 orders go out for free. Follow Sam, Amy, and Ben through 24 ideas in machine learning as they work out what went wrong.
+description: A dumpling shop promises delivery in 40 minutes or it's free. On the first wet Friday, 38 orders go out at zero charge. Follow Sam, Amy, and Ben across 24 core ideas in machine learning—from a single average to a neural network that folds the city map.
 date: 2027-01-01
 lang: en
 translationKey: machine-learning
@@ -8,281 +8,280 @@ series: Machine learning
 study: true
 ---
 
-For an order across the river, the app might tell the customer, “Your dumplings will be there in 38 minutes.” In the kitchen, the same order might carry a warning. “Seven chances in ten this one will be late.”
+For an order across the river, the customer's phone might say, "Your dumplings will be there in 38 minutes." Behind the counter, the same order might carry a quiet flag: "Seven chances in ten this one will run late."
 
-Same address, same ledger. The two questions ask us to learn different things.
+Same address, same spreadsheet, two different questions. One asks for a number. The other asks for a probability.
 
-We'll start with the countdown. Then we'll cover up the delivery times and see what we can still learn about neighborhoods and customers. At the end we'll come back to the river, where a network with just two inputs learns to draw a surprisingly crooked line.
-
-There are 24 ideas and 15 models along the way. The first calculation is an average.
+This note follows a small dumpling shop through **four problems and 24 core ideas in machine learning**. We start with a single arithmetic average and work our way through regression and classification, then peel off the answer column to see what clustering and dimensionality reduction can find on their own, and finish back by the river where a two-input neural network learns to fold the city map for itself.
 
 ---
 
-Sam can fold a dumpling in four seconds, pleats and all. He has yet to fold a fitted sheet. He runs the kitchen and looks after the app. Amy keeps the books. She has a spreadsheet for keeping track of her other spreadsheets. Ben, an old school friend of Sam's, delivers the orders and claims to know every shortcut in town.
+Sam can fold a dumpling in four seconds, pleats and all, though he still loses arguments with fitted bedsheets. He runs the kitchen and looks after the delivery app. Amy keeps the books—she keeps a spreadsheet mainly to track where her other spreadsheets live. Ben, an old school friend of Sam's, delivers the orders on his motor scooter and claims to know every shortcut in town.
 
-To persuade people to try the shop, Sam puts a promise on the home screen. **Delivered in 40 minutes or it's free.**
+To win over cautious first-time diners, Sam puts a bold promise on the app's home screen: **Delivered in 40 minutes or it's free.**
 
-Ben supplies the countdown rule. Allow ten minutes to boil and pack the dumplings, then another five for every kilometer of the ride. If the distance is $d$ kilometers, the predicted time in minutes is
+Ben supplies the countdown rule from experience: allow ten minutes to boil and pack the dumplings, plus five minutes for every kilometer of the ride. If an order is $d$ kilometers away, the app predicts
 
 $$
 \widehat{t} = 5d + 10
 $$
 
-Two kilometers, twenty minutes. On dry evenings it works well enough.
+Two kilometers, twenty minutes; four kilometers, thirty minutes. On dry evenings it gets by well enough.
 
-![Ben rides across the bridge with a box of dumplings tied to the rear rack.](/images/notes/machine-learning/rainy-night-delivery.webp)
+![Ben rides his motor scooter across a rain-slicked bridge with a latched delivery box strapped to the rear rack.](/images/notes/machine-learning/rainy-night-delivery.webp)
 
-*A Friday evening on the bridge.*
+*A wet Friday evening on the bridge.*
 
-Then it rains. Water backs up at the intersections. The bikes slow to a crawl. The five in Ben's formula stays exactly where it was.
+Then a rainy Friday arrives. Water pools at the intersections, traffic slows to a crawl, and the `5` in Ben's formula never budges.
 
-One by one the timers on customers' phones run down to zero. Amy watches a new row appear in the refunds sheet each time. By closing time the shop has given away **38 orders**.
+One by one the countdowns on customers' phones hit zero. Every time a timer runs out, Amy adds another row to the free-order column. By closing time the shop has given away **38 orders**.
 
-The next morning, Sam and Amy pull up all **600 orders** from the previous month.
+The next morning, Sam and Amy spread out all **600 orders** from the past month across the counter.
 
-![Three friends lean over a city map and an open ledger at the kitchen table.](/images/notes/machine-learning/ledger-and-city-map.webp)
+![Sam and Amy sit over a laptop and a city map with a straight north-to-south river on the eastern side.](/images/notes/machine-learning/ledger-and-city-map.webp)
 
-*After the rain, a month's work spread across the table.*
+*The morning after the rain, a month of orders laid out on one map.*
 
-Put the kitchen at the origin. Most of the orders cluster around it downtown. To the southwest lie the suburbs. About two kilometers east of the kitchen a river runs north to south, with the university across it to the northeast. A thin strip of apartments hugs the east bank. Ben can get there quickly enough. Finding somewhere to park is another matter. A few houses sit well beyond the last streets.
+Place the kitchen at the origin `(0, 0)`. Most orders cluster downtown to the west of the river. Farther southwest sit the suburbs. About two kilometers east of the kitchen, a river runs straight north to south; across it to the northeast lies the university, and hugging the east bank is a long, narrow strip of apartment buildings—Ben can cross the bridge quickly enough, yet circling for a spot to park eats up the clock. Beyond the last streets sit a handful of scattered outlying houses.
 
-Pick a row. Someone eight kilometers away ordered at 10:45 in the morning. It was raining, outside rush hour. The delivery took 51 minutes, so the customer ate for free.
+Pull out a single row from the ledger: an order eight kilometers away, placed at 10:45 in the morning, in the rain, outside rush hour. It took **51 minutes**, so the customer ate for free.
 
-Draw a pencil line across that row at the moment the order arrived. On one side are the **features** $\mathbf x_i$, the $p$ things the kitchen could have known then. On the other is the **label** $y_i$, the answer that came back with Ben. We could put 51 in that column, or simply write “late.”
+Now draw a vertical pencil line across that row at the exact moment the ticket prints in the kitchen. Everything to the left of the line—distance, time of day, weather, rush hour—is already known before the dumplings hit the pot. These inputs are the **features** $\mathbf{x}_i$. Everything to the right—how many minutes it actually took, or whether it crossed the 40-minute mark—comes back only after Ben returns. That outcome is the **label** $y_i$.
 
-Ben's formula is already a model. Its two **parameters** are 5 and 10. In a learned model $\widehat y_i=f_\theta(\mathbf x_i)$, training uses past answers to choose the parameters $\theta$. Applying the fitted rule to an incoming order is **inference**. Letting the actual trip time slip across the pencil line would give the model advance knowledge it could never have at the counter. That's data leakage.
+Keeping that pencil line clean matters more than it looks. If a field that is only recorded *after* delivery (say, actual time spent hunting for parking) slips across into the inputs, the model looks brilliant on paper and falls apart the moment a live order arrives. That leak of future information is **data leakage**.
 
-![A north–south river separates the kitchen from the apartments. A sample order is divided into inputs and outcomes.](/images/notes/machine-learning/en/ml-four-problems.svg)
+Notice that Ben's rule $5d + 10$ is already a **model**—a mathematical recipe with two **parameters** (`5` and `10`). The only difference is that Ben guessed those two numbers by hand. In machine learning, we write a family of functions $\widehat{y}_i = f_\theta(\mathbf{x}_i)$, let the algorithm use past pairs $(\mathbf{x}_i, y_i)$ to choose the parameters $\theta$ (**training**), and then freeze those parameters to score incoming orders one by one (**inference**).
 
-*Fig. 1 The same trip gives us two possible labels, 51 minutes and late.*
+![City map with a vertical north-south river on the east and a 40-minute on-time boundary hugging the west bank, paired with how a handwritten rule contrasts with learning parameters from features and labels.](/images/notes/machine-learning/en/ml-four-problems.svg)
 
-With an answer in each row, we can learn to predict a number (**regression**) or a class (**classification**). Both are supervised learning. Without those answers, we can look for groups of similar rows (**clustering**) or try to express twenty columns in two coordinates (**dimensionality reduction**). These are two forms of unsupervised learning. A neural network will eventually take us back to both of the supervised questions.
+*Fig. 1 The same order yields two labels—51 minutes and late—and the pencil line separates what is known at order time from what arrives later.*
 
-![Four families of tasks, with a neural network spanning regression and classification.](/images/notes/machine-learning/en/knowledge-board-24-ideas.svg)
+Depending on whether that answer column exists and what shape it takes, the 24 ideas ahead fall into four families of problems:
 
-*Fig. 2 A map of the twenty-four ideas. We'll start in the upper left.*
+- **Regression**: the label is a continuous number (how many minutes will this order take?).
+- **Classification**: the label is a category or probability (will it run late? is this refund claim fraudulent?).
+- **Clustering**: strip away the label column altogether and ask how orders naturally group across the city.
+- **Dimensionality reduction**: compress a twenty-column customer spreadsheet into two readable axes without losing its main patterns.
 
-The story and numerical examples come from the course *Machine learning · four problems, 24 ideas*. The diagrams redraw its examples, simplifying some points, curves, and branches for legibility. To follow along, regression starts at 08:15, classification at 44:10, clustering at 1:19:50, dimensionality reduction at 1:29:40, and neural networks at 1:33:35.
+Regression and classification are **supervised learning** (every row comes with an answer). Clustering and dimensionality reduction are **unsupervised learning** (no answers given). At the end, **neural networks** return to supervised learning by letting hidden layers learn their own features directly from raw inputs.
+
+![Overview map of the four problem families—regression, classification, clustering, and dimensionality reduction—with neural networks bridging back across supervised tasks.](/images/notes/machine-learning/en/knowledge-board-24-ideas.svg)
+
+*Fig. 2 Twenty-four ideas arranged into four families. We begin in the upper left with a single average.*
 
 ---
 
-## 1 Regression and the delivery clock
+## 1 Regression: Predicting How Long an Order Will Take (Ideas 1–10)
 
-### 1 Linear regression begins with an average
+### 1 Linear regression: From guessing the average to the first line
 
-Amy takes twenty orders from last week and adds up the minutes. There are 600 of them. If the app has to show everyone the same number, a reasonable starting point is
+Start small. Amy pulls **20 orders** from last week and adds up their delivery times: 600 minutes in total. If the app had to display the exact same estimate for every customer, the most sensible baseline is the arithmetic mean:
 
 $$
 \bar{y} = \frac{1}{n}\sum_{i=1}^{n} y_i = \frac{600}{20} = 30
 $$
 
-For the shop next door, thirty minutes feels like a long wait. For someone eight kilometers away it sounds suspiciously short. Put distance $x$ along the bottom of a sheet of paper and time $y$ up the side. The dots climb from left to right. We can do better by letting the prediction climb with them.
+Thirty minutes is obviously too long for a neighbor half a kilometer away (whose dumplings arrived in 8 minutes) and far too optimistic for a customer eight kilometers out (who waited 51 minutes). Plot distance $x$ horizontally and delivery time $y$ vertically: the dots climb steadily from lower left to upper right. Let the prediction climb with them as a straight line:
 
 $$
 \widehat{y} = wx + b
 $$
 
-The **slope** $w$ buys us a different estimate for each extra kilometer. The **intercept** $b$ is what the model would predict at zero distance. Boiling and packing take time even if Ben can hand the box through the window. Fitting the line to these twenty trips gives
+Here $w$ is the **slope** (how many extra minutes each kilometer adds) and $b$ is the **intercept** (the baseline prep and packing time at zero distance).
+
+To tell which straight line fits the twenty dots best, we need a score for error. For each order $i$, the **residual** is $e_i = \widehat{y}_i - y_i$. Simply summing raw residuals fails because a 20-minute overestimate and a 20-minute underestimate cancel to zero. Squaring each residual solves two problems at once: every error becomes positive, and large misses are penalized disproportionately. Averaging those squares gives the **mean squared error (MSE)**, and taking its square root brings the number back to minutes (**RMSE**):
+
+$$
+\begin{aligned}
+\mathrm{MSE} &= \frac{1}{n}\sum_{i=1}^{n}(\widehat{y}_i - y_i)^2, \\
+\mathrm{RMSE} &= \sqrt{\mathrm{MSE}}
+\end{aligned}
+$$
+
+There is an effortless geometric picture behind MSE (Fig. 3, left). Drop a vertical line from each dot to the prediction line, and build a square using that segment as its side. The horizontal 30-minute mean line leaves a massive square of $22^2 = 484$ on the 0.5 km order and $21^2 = 441$ on the 8 km order; averaged across all twenty orders, $\mathrm{MSE} \approx \mathbf{269.7}$ ($\mathrm{RMSE} \approx \mathbf{16.4}$ minutes).
+
+Now tilt the line to minimize the average area of all twenty squares. Because MSE is a quadratic function of $w$ and $b$, setting its two partial derivatives to zero yields a closed-form solution directly from the sample means $\bar{x}, \bar{y}$:
+
+$$
+\begin{aligned}
+w^* &= \frac{\sum_{i=1}^{n}(x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n}(x_i - \bar{x})^2}, \\
+b^* &= \bar{y} - w^*\bar{x}
+\end{aligned}
+$$
+
+On these twenty trips, that exact solution gives
 
 $$
 \widehat{y} = 5.42x + 8.92
 $$
 
-For our eight-kilometer customer, $5.42\times8+8.92=52.28$ minutes. The actual trip took 51. We have gone from missing by 21 minutes to missing by just over one.
+Every extra kilometer adds **5.42 minutes**; prep and packing take **8.92 minutes**—remarkably close to Ben's $5d + 10$, except now the numbers come from data rather than guesswork. The twenty error squares collapse dramatically: MSE plunges from **269.7** to **18.65**, cutting typical error from **16.4 minutes** down to **4.3 minutes** (Fig. 3, right).
 
-With several inputs, give each one its own weight and add the contributions. A row becomes a vector and the sum becomes a dot product.
+![Left panel shows the horizontal 30-minute mean line with huge geometric error squares (MSE 269.7); right panel tilts into the least-squares line y = 5.42x + 8.92, shrinking MSE to 18.65.](/images/notes/machine-learning/en/mean-line-and-geometric-squares.svg)
 
-$$
-\widehat{y} = \mathbf{w}^{\mathsf T}\mathbf{x} + b = \sum_{j=1}^{p} w_j x_j + b
-$$
+*Fig. 3 Least squares minimizes the average area of the twenty residual squares. Tilting the line cuts RMSE from 16.4 minutes to 4.3.*
 
-That leaves a question. There are infinitely many lines we could draw through that sheet of paper. Where did 5.42 and 8.92 come from?
+### 2 Loss functions and gradient descent: Walking to the bottom of the bowl
 
-### 2 Loss and gradient descent
+Simple linear regression has a neat closed-form formula. Most models we meet next—logistic regression, neural networks, large multi-feature objectives—do not. We need a general way to find the parameters that minimize any smooth **loss function** $L(w, b)$.
 
-Try scoring each prediction by how many minutes it was out, keeping the sign. Let $e_i=\widehat y_i-y_i$. The trip that took eight minutes was overestimated by 22. The trip that took 51 was underestimated by 21. Between them the errors add up to one minute.
+Pause first to connect two spaces that beginners often mix up (Fig. 4, top). On the left is **data space** $(x, y)$: every choice of $(w, b)$ draws one straight line across the twenty dots. Three very different lines can all share the exact same loss $L = 120$. On the right is **parameter space** $(w, b)$: each entire line shrinks to a single point, and all lines with $L = 120$ trace out one closed elliptical contour ring. Stack all those rings by height and you get a smooth, tilted **bowl** whose lowest point sits right at $(w^*, b^*) = (5.42,\, 8.92)$.
 
-Across all twenty, they add up to **zero**. The mean always does that. A signed average can tell us which way we're leaning while concealing the size of the misses.
-
-Draw a square on the vertical gap between each point and the line. Its side is $|e_i|$. The two errors now contribute 484 and 441 square minutes. Both count. The average area is the **mean squared error** (MSE), the loss we'll minimize. Taking its square root gives us a number in minutes again.
+**Gradient descent** finds that bottom without needing a map of the whole bowl. Drop a marble anywhere—say at the flat mean line $(w, b) = (0,\, 30)$ where $L \approx 269.7$. Measure the slope in each parameter direction, and take a small step downhill opposite the gradient:
 
 $$
 \begin{aligned}
-L(w,b) &= \mathrm{MSE} = \frac{1}{n}\sum_{i=1}^{n}(wx_i + b - y_i)^2, \\
-\mathrm{RMSE} &= \sqrt{\mathrm{MSE}}
+\frac{\partial L}{\partial w} &= \frac{2}{n}\sum_{i=1}^{n}(\widehat{y}_i - y_i)x_i, \\
+\frac{\partial L}{\partial b} &= \frac{2}{n}\sum_{i=1}^{n}(\widehat{y}_i - y_i), \\
+w &\leftarrow w - \eta\frac{\partial L}{\partial w}, \\
+b &\leftarrow b - \eta\frac{\partial L}{\partial b}
 \end{aligned}
 $$
 
-![Large squares hang from the thirty-minute line. Much smaller ones follow the fitted slope.](/images/notes/machine-learning/en/mean-line-and-geometric-squares.svg)
+Here $\eta$ is the **learning rate** (`learning_rate`), which controls the stride length. Let us verify the very first step by hand from $(0, 30)$ with $\eta = 0.01$:
 
-*Fig. 3 Mean square error falls from 269.7 to about 18.65. In minutes, RMSE falls from 16.4 to 4.3.*
+- Because $b=30$ equals the exact mean of all twenty delivery times, the residuals sum to zero, so $\frac{\partial L}{\partial b} = 0$ and $b$ stays put at **30.00** on step 1.
+- Meanwhile, far orders have negative residuals ($\widehat{y}_i - y_i < 0$) multiplied by large $x_i$, while near orders have positive residuals multiplied by small $x_i$. Summing across the twenty orders gives $\frac{\partial L}{\partial w} \approx -109.7$, so $w$ jumps from $0$ to $0 - 0.01\times(-109.7) \approx \mathbf{1.10}$, dropping MSE immediately from 269.7 to about 174.
 
-Now put the line itself on a second sheet of paper. Use its slope as the horizontal coordinate and its intercept as the vertical one. Every line on the original sheet becomes one point on the new sheet. Raise each point by its loss and we get a bowl. Three visibly different lines with MSE 120 sit at the same height, on a single elliptical contour.
+Repeat this simple update. After **500 steps** at $\eta = 0.01$, the marble settles at $(5.42,\, 8.94)$—virtually indistinguishable from the closed-form exact minimum $(5.42,\, 8.92)$, with the tiny 0.02 difference in intercept simply coming from stopping at step 500 along the bowl's narrow valley floor.
 
-Start with the horizontal line $(w,b)=(0,30)$. Which direction tips it closer to the orders? The gradient collects the two partial derivatives and points up the steepest slope. **Gradient descent** takes a step the other way. The learning rate $\eta$, often called `learning_rate`, sets the step size.
+Choosing $\eta$ is a delicate balancing act (Fig. 4, bottom):
+
+- **$\eta = 0.002$**: steps are too timid; after 500 rounds the marble is still crawling down the wall.
+- **$\eta = 0.01$ and $0.02$**: steady, clean descent straight into the valley floor.
+- **$\eta = 0.04$**: overshoots the narrow canyon, zig-zagging across the walls before finally settling.
+- **$\eta = 0.05$**: each bounce lands higher up the opposite slope than before, and the loss **diverges** straight out of the bowl.
+
+![Top panels link data space lines with L=120 to contour rings in parameter space (w, b) and the gradient descent path to (5.42, 8.92); bottom five panels show trajectories for learning rates from 0.002 to 0.05.](/images/notes/machine-learning/en/loss-bowl-and-learning-rates.svg)
+
+*Fig. 4 A line in data space is a single point in parameter space. Too small a learning rate crawls; too large a rate bounces right out of the bowl.*
+
+### 3 Multiple linear regression & feature engineering: Teaching a line to read rain and midnight
+
+Distance alone brought RMSE down to 4.3 minutes, yet it cannot explain why the same 4-kilometer ride takes longer on a wet Friday night than on a sunny Tuesday afternoon. Return to the full monthly ledger of **200 orders** and open more columns.
+
+With $p$ features $\mathbf{x} = (x_1,\dots,x_p)^{\mathsf T}$, **multiple linear regression** simply keeps adding weighted terms:
 
 $$
 \begin{aligned}
-w &\leftarrow w - \eta\frac{\partial L}{\partial w}, \qquad
-b \leftarrow b - \eta\frac{\partial L}{\partial b}, \\
-\boldsymbol{\theta} &\leftarrow \boldsymbol{\theta} - \eta\nabla_{\boldsymbol{\theta}} L(\boldsymbol{\theta})
+\widehat{y} &= w_1 x_1 + w_2 x_2 + \cdots + w_p x_p + b \\
+&= \mathbf{w}^{\mathsf T}\mathbf{x} + b
 \end{aligned}
 $$
 
-For squared error we can calculate the slope exactly at our present position.
+Start with distance, a binary `rain` indicator (`0` dry, `1` raining), and a binary `rush` indicator (`0` off-peak, `1` peak). Fitting the plane exposes a clear story immediately (Fig. 5, left): **rain adds roughly +6.2 minutes**, whereas rush hour adds only **+1.4 minutes**—Ben's dry-weather rule broke on Friday night mostly because of the rain, not the dinner crowd.
+
+Next comes a classic trap: **time of day**. If we feed the hour directly as a plain number from `0` to `23`, the model thinks `23:00` and `0:00` are **23 hours apart**—the farthest possible points on the number line—even though in reality they are sixty minutes apart!
+
+The fix is an elegant piece of **feature engineering**: wrap the 24-hour line around a clock face of radius 1 and replace the raw hour $h$ with its two circular coordinates:
 
 $$
 \begin{aligned}
-\frac{\partial L}{\partial w} &= \frac{2}{n}\sum_{i=1}^{n} x_i(wx_i + b - y_i), \\
-\frac{\partial L}{\partial b} &= \frac{2}{n}\sum_{i=1}^{n}(wx_i + b - y_i)
+\mathrm{across} &= \sin\!\left(\frac{2\pi h}{24}\right), \\
+\mathrm{up} &= \cos\!\left(\frac{2\pi h}{24}\right)
 \end{aligned}
 $$
 
-On that first step the derivative with respect to $b$ vanishes. We just saw why. The twenty signed errors sum to zero. Multiply each one by its distance, though, and the long trips we underestimated carry much more weight.
+Check the coordinates (Fig. 5, right): `0:00` lands at $(0,\, 1)$, and `23:00` lands right next door at $(-0.26,\, 0.97)$, just one tick counterclockwise. A linear weighted sum $w_a\,\mathrm{across} + w_u\,\mathrm{up}$ can now smoothly place its peak at any hour of the day and wrap effortlessly past midnight.
 
-Using the approximate distances from the plot gives a slope derivative of $-92.66$. At $\eta=0.02$, the first update takes $w$ from zero to about **1.85**. The intercept stays at 30. MSE falls to **179.3**.
-
-By step seven the line is roughly $2.19x+28.29$, with loss 154. Around step 200 it almost covers the fitted line. At step 500 the display reads $w\approx5.42$, $b\approx8.94$, loss 18.65. The last few hundredths in the intercept barely move the score.
-
-**Why did we start with 8.92 and end up at 8.94?** For this problem we can check the bottom of the bowl directly. Both partial derivatives vanish there. Setting the intercept derivative to zero gives $b=\bar y-w\bar x$. Substitute that in the other equation. Measure every distance from the mean distance and every time from the mean time.
+Still, look closely at the residuals plotted against distance: short trips and very long trips sit slightly below the straight line, while mid-range trips (3–5 km) bow slightly *above* it. Why? This city has a fast ring road—once Ben leaves congested downtown streets and merges onto the ring road, his speed picks up, so delivery time grows more slowly at longer distances. A straight line in $d$ cannot bend, yet we do not need a brand-new algorithm to curve it: simply add a squared-distance column $d^2$ to the table!
 
 $$
 \begin{aligned}
-w^*&=\frac{\sum_i (x_i-\bar x)(y_i-\bar y)}
-{\sum_i (x_i-\bar x)^2}\\
-&\approx\frac{926.58}{170.9943},\\
-b^*&=\bar y-w^*\bar x.
+\widehat{y} &= w_1 d + w_2 d^2 + w_3\,\mathrm{rain} + w_4\,\mathrm{rush} \\
+&\quad + w_5\,\mathrm{across} + w_6\,\mathrm{up} + b
 \end{aligned}
 $$
 
-The twenty distances read from the plot average 3.8895 km. The times average 30 minutes. Division gives $w\approx5.4188$. Using the unrounded slope gives $b\approx8.9237$, the intercept from Section 1. Step 500 still has a little way to go, though the lines look almost identical.
+Notice the subtle beauty here: the prediction is **curved in distance $d$**, yet it remains **linear in the parameters $\mathbf{w}$**, so the loss bowl stays convex and the exact same least-squares and gradient-descent machinery solves it without changing a single line. Adding rain, rush hour, clock coordinates, and $d^2$ brings RMSE down to roughly **3.2 minutes**.
 
-Now imagine that all twenty trips went to the same building. The denominator vanishes. From that one distance, how could we tell an extra minute of packing from an extra minute on the road?
+![Left panel shows four parallel curved delivery curves separating dry off-peak, dry rush (+1.4 min), rainy off-peak (+6.2 min), and rainy rush (+7.6 min); right panel contrasts a broken 0–23 linear hour axis with a 24-hour clock circle using sin and cos.](/images/notes/machine-learning/en/feature-engineering-columns.svg)
 
-![Three equal-loss lines beside the contour plot of their parameters and five descent paths.](/images/notes/machine-learning/en/loss-bowl-and-learning-rates.svg)
+*Fig. 5 Adding $d^2$, weather flags, and circular clock coordinates lets a linear model curve with the ring road and wrap cleanly past midnight.*
 
-*Fig. 4 The steps meet very different fates on the same hillside. The red path leaves the bowl.*
+### 4 Polynomial regression & overfitting: Why a zero training error can be a disaster
 
-On this data, with distances in kilometers, **0.002** is still creeping along after 200 steps and **0.01** is slow. **0.02** settles in about 181 steps. **0.04** crosses the valley repeatedly but settles in about 90. At **0.05** the bounces grow. Just eight steps leave the loss roughly a hundred times worse than it was at the start.
-
-Changing units changes the shape of that bowl. Those five rates belong to this example. On a table with millions of rows, we might also estimate the gradient from a small batch at a time. That is mini-batch stochastic gradient descent.
-
-### 3 Feature engineering and the two sides of midnight
-
-Color the dots by weather. Most rainy trips sit above the line. Highlight rush hour and a similar pattern appears. Look farther out. Beyond five kilometers, Ben can take the ring road, where fewer lights mean each additional kilometer takes less time.
-
-The line has left us a useful set of clues. Start with two flags, $r$ for rain and $q$ for rush hour, each either zero or one.
+If adding $d^2$ helped the line follow the ring road, why stop at degree 2? Why not add $d^3, d^4,\dots,d^{15}$?
 
 $$
-\widehat{y} = w_1 d + w_2 r + w_3 q + b
+\widehat{y} = b + w_1 x + w_2 x^2 + \cdots + w_D x^D
 $$
 
-On these orders rain adds about **6.2 minutes** and rush hour another **1.4**. A wet trip at rush hour gets 7.6 extra minutes. The four combinations give us four parallel lines.
+Try fitting degree `1`, `2`, and `15` to the same twenty orders (Fig. 6, top):
 
-Next add a column for the square of the distance.
+- **Degree 1 (underfitting)**: too stiff to bend with the ring road; misses the middle hump systematically.
+- **Degree 2 (balanced)**: bends gently along the ring road and stays calm between data points.
+- **Degree 15 (overfitting)**: snakes dutifully through nearly every single dot on the training sheet, pushing training error almost to zero—yet look at the empty gaps between orders! At **3.0 km** the curve rockets toward **90 minutes**, and at **4.2 km** it plunges to **5 minutes**. It memorized the traffic-light luck of those twenty trips instead of learning how the city works.
 
-$$
-\widehat{y} = w_1 d + w_2 d^2 + b
-$$
+The lesson is foundational: **training error only measures how well a model remembers the past; what we care about is generalization to orders it has never seen.**
 
-The fitted coefficient of $d^2$ is about $-0.52$ in the demonstration. Farther out, that column subtracts more from the estimate and the curve bends over. This is **polynomial regression**. The prediction is still linear in the coefficients we fit, even though it curves with distance.
+To measure generalization honestly, before fitting a single model, lock a slice of historical orders in a drawer as a **held-out test set** (say, 20 fresh orders never touched during training). Now sweep polynomial degree $D$ from 1 to 15 and plot both curves side by side (Fig. 6, bottom):
 
-Time of day presents a different problem. On a scale from 0 to 23, the two ends are 23 units apart. Ben knows the customers ordering at eleven at night and at midnight are only an hour apart. Wrap the scale around a clock and record two coordinates.
+- **Training RMSE** falls monotonically all the way to $D=15$—higher degree always buys more flexibility to chase the training dots.
+- **Held-out test RMSE** follows a classic U-shape: it drops from $D=1$ to a sweet spot around **$D=2$ or $3$**, then climbs steadily and explodes past $D=11$ as wild inter-point wiggles punish every new order.
 
-$$
-\begin{aligned}
-a&=\mathrm{across}=\sin(2\pi h/24),\\
-u&=\mathrm{up}=\cos(2\pi h/24).
-\end{aligned}
-$$
+![Top row compares degree 1 (underfit), degree 2 (balanced), and degree 15 (overfit spiking to 90 min at 3 km and diving to 5 min at 4.2 km); bottom chart contrasts falling training RMSE against U-shaped held-out test RMSE.](/images/notes/machine-learning/en/polynomial-degrees-and-holdout-curve.svg)
 
-Midnight is $(0,1)$, eleven at night is about $(-0.26,0.97)$, and noon is $(0,-1)$. The last hour of the day is finally next to the first. Using both coordinates also distinguishes hours that share the same sine.
+*Fig. 6 Training error rewards memorization; only held-out data reveals when flexibility turns into wild guesswork between points.*
 
-$$
-\begin{aligned}
-\widehat y&=w_1d+w_2d^2+w_3r+w_4q\\
-&\quad+w_5a+w_6u+b.
-\end{aligned}
-$$
+### 5 Regularization: Charging a fee for large weights (Ridge, Lasso, Elastic Net)
 
-![Four weather and traffic curves next to a straight hour scale and a twenty-four-hour clock.](/images/notes/machine-learning/en/feature-engineering-columns.svg)
+With a single distance column, you can spot $D=2$ by eye. Real spreadsheets have dozens of columns you can never plot at once. How do we let a model stay flexible while stopping it from thrashing between points?
 
-*Fig. 5 A flag moves the line up. A square bends it. A pair of clock coordinates closes the gap at midnight.*
+Inspect the fitted weights of that wild degree-15 polynomial and the culprit jumps off the page: high-order terms explode into astronomical alternating numbers—$w_{11}$ alone hits roughly **$-1.81$ million**. Adjacent high-degree terms cancel each other with million-scale arithmetic right on top of the training dots; step half a kilometer away, the cancellation snaps, and the curve launches into space. (Note that weight magnitude also depends on units—switching kilometers to meters divides $w_{15}$ by $1000^{15}$ without moving the curve—so always keep feature scale in mind before penalizing weights.)
 
-### 4 When a better fit makes a worse prediction
+**Regularization** reins in those weights by adding a penalty bill to the loss function (controlled by a penalty strength $\lambda$, commonly written `alpha`, and typically leaving the intercept $b$ unpenalized). A weight is allowed to grow only if the fit improvement genuinely pays for its fee.
 
-If one extra power of distance helps, why stop there? Let `degree` be $D$ and give the model every power up to $D$.
-
-$$
-\widehat{y} = b + \sum_{j=1}^{D} w_j x^j
-$$
-
-On the same twenty orders, a line has training RMSE **4.3 minutes**. A quadratic gets it down to **3.6**. A degree-15 curve gets it down to **1.8**.
-
-Two new orders arrive. For a trip of 4.2 kilometers the last curve predicts five minutes. For a shorter trip of three kilometers it allows an hour and a half. Ben would like to know which road the model has in mind.
-
-The trouble is in the gaps between orders. The extra bends let the curve follow a red light here and a lucky run of green lights there. Those events won't recur at the very same addresses next week. This is **overfitting**. At the other extreme, a straight line misses the persistent bend at the ring road. That's **underfitting**.
-
-![Fits of degrees one, two, and fifteen above the training and held-out error curves.](/images/notes/machine-learning/en/polynomial-degrees-and-holdout-curve.svg)
-
-*Fig. 6 In this sweep the held-out error bottoms out at degree three, around 4.7 minutes. Beyond degree eleven it rises to about 140 minutes.*
-
-A second set of twenty orders tells us what happens in the gaps. The training curve keeps falling as the model gets more freedom. The held-out curve turns back up. If we use those twenty orders to pick the degree, they've just become validation data. We'll need fresh orders to judge our choice.
-
-### 5 Why Lasso can set a coefficient to zero
-
-Open the degree-15 model. The largest coefficient is nearly **two million**. Huge positive and negative terms cancel at the training points. A little way between them the cancellation can fail spectacularly.
-
-**Ridge regression** adds a charge for the squared size of the weights. We leave the intercept out of the charge.
+**Ridge regression (L2 regularization)** bills the sum of squared weights:
 
 $$
 L_{\mathrm{ridge}} = \frac{1}{n}\sum_{i=1}^{n}(\widehat{y}_i - y_i)^2 + \lambda\sum_{j=1}^{p} w_j^2
 $$
 
-In the course example, at $\lambda=1$ the largest absolute weight falls to about 15. The curve settles down. At $\lambda=1{,}000$ it barely rises at all. The scale of $\lambda$ depends on the feature units and on how the loss is normalized.
+Turn the $\lambda$ dial on the degree-15 model: at $\lambda=0$ it thrashes wildly; at **$\lambda=1$**, the largest weight collapses from nearly two million down to about **15**, decaying smoothly across higher powers as the curve settles calmly back onto the ring road; crank $\lambda$ up to **1,000** and every weight flattens toward zero, sliding back into underfitting.
 
-**Lasso** charges by absolute value.
+**Lasso (L1 regularization)** bills the sum of absolute weights instead:
 
 $$
 L_{\mathrm{lasso}} = \frac{1}{n}\sum_{i=1}^{n}(\widehat{y}_i - y_i)^2 + \lambda\sum_{j=1}^{p} |w_j|
 $$
 
-Amy tries an experiment. She keeps the useful columns, including distance and weather, then adds six more. Ben's shoe size, the phase of the moon, the customer's lucky number, pigeons on the roof, emoji in the delivery note, and the last digit of the customer's phone number.
+The two penalties look similar, yet behave strikingly differently. Amy runs a clean experiment on the monthly ledger: keep the 6 genuine features (distance, $d^2$, rain, rush, and the two clock coordinates), then deliberately inject **6 pure-noise columns**—Ben's shoe size, moon phase, the customer's lucky number, pigeons on the kitchen roof, emoji count in the order notes, and the last digit of the phone number. Ordinary regression hands every absurd column a tiny nonzero weight by sheer sample coincidence; Ridge shrinks all six noise bars close to zero without ever killing them; **Lasso zeroes all six noise columns out completely**, performing automatic feature selection (Fig. 7, top right).
 
-Ordinary regression gives each a little weight. One shoe size apparently costs Ben about five seconds. Ridge shrinks all six coefficients. In this fit Lasso leaves all six at **exactly zero**.
+**Why does Lasso hit exact zero while Ridge almost never does?** Look at the penalty geometry near zero (Fig. 7, bottom right). Hold all other weights fixed and write the data-fit error for one weak weight as $g(w)$. Ridge's penalty $w^2$ has a smooth, flat bottom whose derivative $2\lambda w$ vanishes at $w=0$—so whenever $g'(0)$ is even slightly nonzero, nudging $w$ off zero still lowers total loss. Lasso's penalty $|w|$ has a **sharp V-corner** at zero whose slope jumps from $-\lambda$ on the left to $+\lambda$ on the right; as long as $|g'(0)| \le \lambda$, moving in *either* direction raises the penalty faster than it lowers the fit error, locking the optimum precisely at zero.
 
-![Alternating polynomial coefficients shrink under Ridge. Six irrelevant features disappear under Lasso.](/images/notes/machine-learning/en/overfitting-and-regularization.svg)
-
-*Fig. 7 At a weight of 0.1, the L1 penalty is ten times the L2 penalty for equal values of $\lambda$.*
-
-At $w=0.1$, Ridge charges $0.01\lambda$ and Lasso charges $0.1\lambda$. At $0.01$ the ratio is already a hundred. The reason for an exact zero lies in the slope.
-
-Hold every other weight fixed and call the data-fitting part of the loss $g(w)$. The Ridge penalty has derivative $2\lambda w$, which vanishes at the origin. Even a small nonzero $g'(0)$ gives a direction that improves the objective. The absolute value has a corner there. Its left and right slopes are $-\lambda$ and $+\lambda$. If $|g'(0)|\le\lambda$, a move either way cannot improve this convex objective. Zero is optimal for that coordinate.
-
-Try one weak feature. Hold all the others fixed and suppose the part of the fitting error that depends on this coefficient is $g(w)=(w-0.04)^2$. Set $\lambda=0.1$.
+Check it on a concrete weak feature with $g(w) = (w - 0.04)^2$ and $\lambda = 0.1$:
 
 $$
 \begin{aligned}
-w_{\rm ridge}&=\frac{0.04}{1+0.1},\\
-w_{\rm lasso}&=\max(0.04-0.1/2,0)=0.
+w_{\mathrm{ridge}} &= \frac{0.04}{1 + 0.1} \approx 0.0364, \\
+w_{\mathrm{lasso}} &= \max(0.04 - 0.1/2,\; 0) = 0
 \end{aligned}
 $$
 
-The unpenalized minimum is at $0.04$. Ridge pulls it back to about $0.0364$. With Lasso the slopes of the full objective immediately to the left and right of zero are $-0.18$ and $0.02$. Downhill on one side, uphill on the other. The minimum sits exactly at zero.
+Without penalty, the minimum sits at $0.04$; Ridge nudges it back to $0.0364$; Lasso's total slope is $-0.18$ on the left of zero and $+0.02$ on the right, pinning the minimum cleanly at zero.
 
-Changing a column's units changes the weight it needs to have the same effect. That's a good reason to scale the columns before comparing penalties. **Elastic Net** lets us use both kinds together.
+![Left panels contrast unregularized million-scale weights against Ridge shrinking them to 15 and smoothing the degree-15 curve; right panels compare ordinary, Ridge, and Lasso weights across 6 real and 6 noise columns alongside L2's rounded bottom and L1's sharp V-corner.](/images/notes/machine-learning/en/overfitting-and-regularization.svg)
+
+*Fig. 7 L2's smooth bottom shrinks weak weights without zeroing them; L1's sharp corner at zero sweeps irrelevant noise columns cleanly away.*
+
+In practice, reach for Ridge when most columns carry real signal, Lasso when you suspect plenty of dead weight, and **Elastic Net** when you want both penalties working together:
 
 $$
 L_{\mathrm{EN}} = \mathrm{MSE} + \lambda_1\sum_{j=1}^{p}|w_j| + \lambda_2\sum_{j=1}^{p} w_j^2
 $$
 
-### 6 How often can we open the test set?
+### 6 Cross-validation & hyperparameter search: Never let the test set do two jobs
 
-The weights are fitted from data. The degree and penalty strength control how we do the fitting. These settings are **hyperparameters**. Try degrees 1 through 15 and six values of `alpha` for the penalty, $0$, $0.001$, $0.01$, $0.1$, $1$, and $10$. That's 90 combinations.
+Before training even begins, two dials sit on the table that must be set by hand: polynomial degree `degree` (1 to 15) and penalty strength `alpha` ($0, 0.001, 0.01, 0.1, 1, 10$). That gives $15 \times 6 = 90$ combinations.
 
-Give all ninety a look at the same twenty test orders and the winner is degree 15 with $\lambda=1$, reporting an error of **4.0 minutes**. We have rewarded whichever setting happened to suit those twenty trips. What do we have left to test it on?
+Keep two words distinct. Numbers learned automatically from training data—like weights $\mathbf{w}$ and intercept $b$—are **parameters**. Settings chosen before training begins—like `degree`, $\lambda$, or `learning_rate`—are **hyperparameters**.
 
-In **five-fold cross-validation**, set the test orders aside first. Divide the training rows into five parts. Fit on four and score on the fifth. Rotate the scoring part until every training order has served once. Average the five errors $s_k(h)$ for each setting $h$ and take the smallest average.
+The tempting shortcut is to fit all 90 models on the training set, score every single one on the 20 held-out test orders, and crown the winner: degree 15 with $\lambda=1$ at an impressive **4.0 minutes**.
+
+Do not trust that 4.0 minutes. Picking the best of 90 candidates on the test set is itself a hidden form of fitting—you quietly rewarded whichever setting happened to get lucky on those twenty trips (**overfitting to the test set**). Worse, you have burned your only untouched yardstick. Stick to one rule: **a test set can help you choose a model, or it can grade your final model, never both.**
+
+**K-fold cross-validation** solves this cleanly (Fig. 8, left). Lock the final test set in a drawer and split only the training data into $K$ equal folds (commonly $K=5$). On round 1, fit on folds 2–5 and score on fold 1; on round 2, score on fold 2; cycle through all five so every training order serves as an examiner exactly once, and average the five scores for each candidate setting $h$:
 
 $$
 \begin{aligned}
@@ -291,78 +290,83 @@ h^* &= \operatorname*{arg\,min}_{h\in\mathcal{H}}\mathrm{CV}(h)
 \end{aligned}
 $$
 
-Fit any scaling or feature selection again inside each training fold. Even a column mean computed on the whole table would let the validation rows influence their own evaluation.
+One easy bug to guard against: any preprocessing step such as scaling or feature selection must be fitted strictly inside each fold's 4-fold training split, never across the whole training set beforehand, or information leaks from the validation fold.
 
-![Five rotating validation folds and a separate test set beside nine grid trials and nine random trials.](/images/notes/machine-learning/en/cv-and-hyperparameter-search.svg)
+On this dataset, 5-fold cross-validation rejects the flashy degree-15 curve and chooses **degree 2 with $\lambda = 0.1$** (mean CV RMSE **4.2 minutes**). Refit that single winner on all training data, then—and only then—unlock the test drawer **once**. It reports **4.9 minutes**. Higher than the cheated 4.0, yes, yet genuinely trustworthy.
 
-*Fig. 8 Each row of the fold diagram is a fresh fit. The test orders stay out of all five.*
+![Left panel illustrates 5-fold cross-validation choosing D=2 and λ=0.1 (CV 4.2 min) while keeping the test set locked for one final 4.9 min check; right panel contrasts 9-trial grid search missing a narrow peak on the important axis against random search testing 9 distinct values.](/images/notes/machine-learning/en/cv-and-hyperparameter-search.svg)
 
-This procedure picks degree two with $\lambda=0.1$, at **4.2 minutes** on average. Fit that choice again on all the training rows. Now open the drawer. **4.9 minutes** on the untouched test orders is the number Amy can put in her report.
+*Fig. 8 Left: choose hyperparameters inside the training set, open the test drawer once. Right: with 9 trials, random search explores the important axis three times as densely as a $3\times 3$ grid.*
 
-With five folds, a full **grid search** costs $90\times5=450$ fits. Suppose we can only afford nine trials and one of the two settings matters much more. A three-by-three grid tries just three distinct positions along that axis. Nine independent draws from a continuous range almost surely try nine. That is the appeal of **random search**.
+When several hyperparameters pile up, three search strategies help spend your compute budget wisely:
 
-**Bayesian optimization** uses the trials already paid for. Fix the degree at 15 and try three penalties. Fit a surrogate model of validation error with a band representing uncertainty. The band narrows near observations and widens over unexplored ground.
+- **Grid search**: tries every combination on a preset lattice. Ninety pairs $\times$ 5 folds already means **450 fits**; add one more 10-value knob and you jump to **4,500**. Worse (Bergstra & Bengio, 2012; Fig. 8, right), if only the horizontal knob truly matters, a 9-point $3\times 3$ grid tests just **3 unique values** along the important axis and easily straddles a narrow peak.
+- **Random search**: draws 9 random combinations instead. Projecting them onto the important axis yields **9 distinct values**, giving you far better odds of hitting the peak for the exact same budget.
+- **Bayesian optimization**: learns from every completed trial (Fig. 9). Fixing $D=15$ and tuning $\lambda$, start with **3 initial trials**. A Gaussian-process surrogate draws a guessed validation curve plus an **uncertainty band**—pinched tight at tested points, ballooning wide across unexplored gaps. Each new trial balances *exploiting* the current lowest valley against *exploring* wide uncertain regions. Trials 4 and 5 bracket the valley; trial 6 leaps left into a wide gap and rules it out; trial 7 nails the global valley floor (while the untested right slope honestly keeps its wide band).
 
-![The surrogate after three evaluations, then after two local probes, one exploratory probe, and a seventh trial.](/images/notes/machine-learning/en/bayesian-optimization-trials.svg)
+![Left panel shows the Gaussian-process surrogate curve and wide uncertainty band after 3 initial trials; right panel shows trials 4–7 bracketing the minimum and probing the left gap while leaving the untested right slope uncertain.](/images/notes/machine-learning/en/bayesian-optimization-trials.svg)
 
-*Fig. 9 Trials four and five bracket the promising region. Trial six checks the wide gap on the left.*
+*Fig. 9 Bayesian optimization alternates between sharpening the current valley and probing wide gaps of uncertainty—always scored on validation folds, never on the locked test set.*
 
-The sixth trial comes back with a large error. The seventh returns to the valley and finds the low point of the reference sweep. Seven is what happened in this run. How many trials to spend exploring is itself a decision, and the scores guiding it all come from validation.
+### 7 Decision tree regression: Playing "twenty questions" with orders
 
-### 7 A decision tree for an order 4.5 kilometers away
+Every model so far has been a weighted sum of columns. To bend around the ring road we had to invent $d^2$; to handle midnight we drew a clock. **Decision trees** speak an entirely different language: instead of a weighted formula, they build a flowchart of yes-or-no questions—"Is distance above 3.0 km? No $\to$ predict 14.5 minutes; Yes $\to$ predict 45.5 minutes." Plotted back on the scatter chart, the prediction becomes a flat **staircase**.
 
-Ben has a simpler proposal. Ask whether the customer lives more than three kilometers away. Then ask another question depending on the answer.
-
-A regression tree can find the first question for itself. Sort twenty distinct distances and try the nineteen midpoints between neighbors. Within each resulting group, the best constant under squared error is its mean.
+How does the algorithm discover that `3.0 km` is the best first question? Simply and greedily. Sort the 20 training orders by distance, creating **19 candidate split gaps** between adjacent points. For every candidate cut, split the orders into left and right groups $S_L, S_R$, predict each group with its own mean $\bar{y}_L, \bar{y}_R$, and compute the total sum of squared errors:
 
 $$
 \begin{aligned}
 \widehat{y}(S) &= \frac{1}{|S|}\sum_{i\in S} y_i, \\
 \mathrm{SSE}_{\mathrm{split}} &= \sum_{i\in S_L}(y_i - \bar{y}_L)^2 \\
-&\quad{}+ \sum_{i\in S_R}(y_i - \bar{y}_R)^2
+&\quad + \sum_{i\in S_R}(y_i - \bar{y}_R)^2
 \end{aligned}
 $$
 
-At the best first cut, about **3 km**, ten close orders total 145 minutes and ten distant ones total 455. Instead of 30 for everybody, the two predictions become 14.5 and 45.5. We can check the reduction in squared error without summing twenty new residuals.
+Plotting all 19 candidate cuts directly beneath the scatter plot (Fig. 10, bottom left) makes the choice unmistakable: before any split, total SSE is **5,394**; cutting at **$d = 3.0\text{ km}$** drops SSE straight to **589**, wiping out nearly 90% of the error in one stroke.
+
+You can check that arithmetic on a napkin. The ten near orders sum to 145 minutes (mean 14.5); the ten far orders sum to 455 minutes (mean 45.5). Splitting the single 30-minute mean into those two group means alone saves
 
 $$
 \begin{aligned}
-&10(14.5-30)^2+10(45.5-30)^2\\
-&=4{,}805.
+10(14.5-30)^2 &+ 10(45.5-30)^2 \\
+&= 4{,}805
 \end{aligned}
 $$
 
-The starting sum of squares was 5,394. Subtract 4,805 and we have **589**. That one question removed about 89% of the error. We'll run the same calculation backward when two neighborhoods merge in Section 20.
+Subtract 4,805 from 5,394 and you land cleanly on **589**. (Hold on to that identity—in Section 20, hierarchical clustering will run the exact same accounting in reverse.)
 
-![The first split aligns with the minimum of nineteen split costs. A second panel follows a new order through three decisions.](/images/notes/machine-learning/en/decision-tree-splits.svg)
+The tree then recurses inside each branch, always picking the single cut that trims the most SSE right now without revisiting earlier splits (**greedy training**).
 
-*Fig. 10 An unrestricted tree can give each of these twenty distinct distances a leaf of its own.*
+Predicting a new **4.5 km** order simply walks the signposts (Fig. 10, top right): past 3.0 km? Yes (right). Past 7.0 km? No (left). Past 5.7 km? No (left)—landing in a leaf containing three historical trips of 40, 38, and 40 minutes, whose mean is $(40+38+40)/3 \approx 39.3$, so the app shows about **39 minutes**.
 
-Repeat the search within each child. This is a **greedy** procedure. The tree takes the best immediate reduction and leaves the earlier splits in place. The prediction becomes a staircase.
+The hyperparameter `max_depth` caps how many questions the tree may ask (often paired with `min_samples_leaf` to prevent tiny leaves). Depth 1 yields a two-leaf stump; depth 3 produces 7 leaves; leave depth unrestricted on 20 distinct distances and the tree carves out 20 private leaves with zero training error. (If two orders share the exact same distance—say 35 and 45 minutes to the same building—no distance cut can separate them, so they share a leaf predicting 40.)
 
-Take the new order. Is 4.5 greater than 3? Yes. Greater than 7? No. Greater than 5.7? No. The three old trips in that leaf took 40, 38, and 40 minutes. The display gets $(40+38+40)/3\approx39.3$ minutes.
+![Top left shows depth-1 and depth-3 staircases with the 3.0 km first cut; bottom left aligns the 19-split SSE curve plunging from 5,394 to 589 at 3.0 km; top right traces a 4.5 km order to a ~39 min leaf; bottom right shows an unrestricted 20-leaf jagged staircase.](/images/notes/machine-learning/en/decision-tree-splits.svg)
 
-A tree of depth one is a **stump**. At depth three this one has seven leaves. With no depth limit it can reproduce every one of the twenty times and reach zero training error. Change the sample and those tiny steps can move a long way. Settings such as `max_depth` and `min_samples_leaf` control how far we let that go.
+*Fig. 10 Scanning all 19 gaps, the single cut at $d = 3.0\text{ km}$ removes nearly 90% of squared error. Unchecked, a deep tree memorizes every individual order.*
 
-### 8 Bias and variance at a dartboard
+Decision trees bring strengths linear models envy: readable rules, effortless nonlinear bends and feature interactions (for instance, splitting on rain first and then tailoring distance thresholds only inside the rainy branch), and complete immunity to feature scaling. Their single glaring weakness is **instability**—change a handful of orders and the whole tree can reorganize.
 
-Hand Ben five different sets of twenty orders and ask about the same address each time. How far is his average answer from the truth? And how much does his answer move from one set to the next?
 
-To separate those questions, imagine that we know the smooth underlying travel-time curve $f(x)$. Each trip adds a little luck, $\varepsilon$, from traffic lights and weather.
+### 8 Bias and variance: Two dart players
+
+Hand Ben the exact same delivery address, and ask him to estimate its duration five separate times using five different twenty-order ledgers. Compare his five estimates by asking two separate questions: first, **how far off is the average of his five guesses from the true average?** Second, **how wildly do his five guesses swing from one ledger to the next?** The first error is **bias** (unrelated to the intercept parameter $b$); the second is **variance**.
+
+Step into an omniscient view for a moment. Suppose the city's true underlying relationship between distance and delivery time is a smooth curved function $f(x)$—say **37.5 minutes** at 4.0 km and **11.8 minutes** at 0.5 km—plus irreducible random noise $\varepsilon$ from traffic lights and sudden downpours that no distance column can ever foresee:
 
 $$
 y = f(x) + \varepsilon, \qquad \mathbb{E}[\varepsilon \mid x] = 0
 $$
 
-Draw five independent samples from this same world. At four kilometers the true mean is **37.5 minutes**. All five straight lines say about **32**. Their agreement is impressive. Their shared error is **bias**.
+Because pure luck is unpredictable, $f(x)$ is the theoretical ceiling for any model. Now hold $f(x)$ fixed, draw **5 independent 20-order samples** from the same city, fit the same model family on each sample, and overlay all five fits (Fig. 11, top row):
 
-Now grow five unrestricted trees. At half a kilometer their answers range from **8 to 23 minutes**. Their average is near the curve, but which training set we happened to get matters enormously. This sensitivity to samples is **variance**.
+- **Five straight lines**: almost stacked right on top of one another—rock-solid across samples. Yet a straight line cannot bend, so at 4.0 km all five lines reliably guess around **32 minutes** against a true value of **37.5**. That rigid, systematic miss is **high bias, low variance**—feeding ten thousand more orders will never bend a line.
+- **Five unrestricted deep trees**: making almost no shape assumptions, each tree chases every red light in its particular sample. Look at **0.5 km** on the far left: across five draws, predictions jump anywhere from **8 to 23 minutes**. That sensitivity to sample luck is **low bias, high variance**—yet remarkably, averaging those five erratic trees lands right near the true curve.
+- **Five quadratics**: flexible enough to follow the ring road without chasing single-trip noise, clustering tightly around $f(x)$.
 
-![Two dartboards hang above a jar of dumplings and folded guesses.](/images/notes/machine-learning/darts-and-dumpling-jar.webp)
+The dartboards below (Fig. 11, bottom) make the tradeoff unforgettable. The left thrower lands a tight cluster in the upper-left corner—consistent, yet systematically off-center (**high bias, low variance**). The right thrower averages out dead center, yet individual darts scatter across the board (**low bias, high variance**).
 
-*One player keeps missing the center in the same direction. The other scatters darts all around it.*
-
-At a fixed address $x$, average the squared prediction error over training samples $D$ and independent noise on a fresh trip. Add and subtract the average prediction inside the square. The centered terms have mean zero, so their cross terms vanish.
+Under squared error, expanding the expected prediction error of $\widehat{f}_D(x)$ across random training draws $D$ and fresh noise $\varepsilon$ kills the cross-terms cleanly and splits total error into three exact pieces:
 
 $$
 \begin{aligned}
@@ -373,809 +377,791 @@ $$
 \end{aligned}
 $$
 
-The last term is the part we can't predict from the information in $x$. A model given only kilometers has no way of knowing which light will turn red.
+The third term is irreducible noise; polynomial degree, regularization $\lambda$, and tree depth all steer the balance between the first two. Even better, those two words point directly to the next two tree ensembles:
 
-![Five lines, five quadratics, and five deep trees fitted to repeated samples from one hidden curve.](/images/notes/machine-learning/en/bias-variance-five-draws.svg)
+- Deep trees are low-bias but noisy (**high variance**) $\to$ average many diverse deep trees together (**Random Forests**).
+- Shallow trees are steady but coarse (**high bias**) $\to$ chain them sequentially so each new tree repairs what the earlier ones missed (**Gradient Boosting**).
 
-*Fig. 11 The quadratic has room for the bend at the ring road and little reason to chase each light.*
+![Top row overlays five independent sample fits for lines (consistently guessing ~32 vs true 37.5 at 4 km), quadratics, and deep trees (spanning 8 to 23 min at 0.5 km); bottom row shows two four-ring dartboards contrasting high bias and high variance.](/images/notes/machine-learning/en/bias-variance-five-draws.svg)
 
-Averaging many noisy estimates can help with variance. A rule that misses the same bend every time needs a way to learn what it has missed. Those two observations lead to two ways of combining trees.
+*Fig. 11 Bias measures how far off the average guess sits; variance measures how wildly guesses swing across training samples.*
 
-### 9 Random forests need disagreements
+### 9 Random forests: Bootstrapping rows and subsampling columns
 
-Ask a roomful of people how many dumplings are in a jar. Some guesses are high and some are low. Averaging helps if the errors differ. Copying one guess two hundred times won't help at all.
+Start by taming variance. A single deep tree wobbles because it memorizes the quirks of one sample. Combining many models by averaging their guesses is called an **ensemble**—like setting a jar of dumplings on the counter and asking a roomful of guests to guess the count: individuals overshoot or undershoot wildly, yet the group average is often eerily close.
 
-Amy has only one set of twenty orders. To make another, draw one slip at random, copy its number, and put it back. Do this twenty times. Some trips appear twice and others never appear. This is a **bootstrap sample**. The chance that a given slip never comes out is $(19/20)^{20}$, about 36%.
+In real life, Amy has only one 20-order sheet, not 200 independent datasets. **Bagging** (*bootstrap aggregating*) creates 200 slightly different training sets by sampling **20 orders with replacement** from the original 20: draw a ticket, copy it down, drop it back in the bowl, and repeat. In each **bootstrap sample**, some orders appear two or three times while roughly a third never get picked at all (the chance any given order misses all 20 draws is $(19/20)^{20} \approx 36\%$).
 
-Train a deep tree on each of $B$ such samples and average their predictions. This is bootstrap aggregation, or **bagging**.
+Fit one deep tree $T_k$ to each of the $B = 200$ bootstrap samples and average their predictions (or average predicted class probabilities for classification):
 
 $$
 \widehat{y}_{\mathrm{bag}}(x) = \frac{1}{B}\sum_{k=1}^{B} T_k(x)
 $$
 
-One tree's largest jump in the example is about 17 minutes. Averaging 200 trees brings the largest jump down to about 5.5. To see the limit of that improvement, suppose each tree has variance $\sigma_T^2$ at our address and each pair has correlation $\rho$. Adding up the variances and covariances gives
+Because every tree saw a slightly different subset of trips, their random spikes point in different directions and cancel out. On the 20 orders, a single deep tree jumps by up to **17 minutes** between adjacent steps; averaging 200 trees keeps the prediction piecewise-constant (Fig. 12, bottom left), yet cuts the largest jump down to roughly **5.5 minutes**.
+
+Now scale up to the **200 monthly orders** with all five features unlocked: distance, rain, rush, `across`, and `up`. A subtle snag appears: **distance is so dominant** that when every tree is allowed to inspect all five columns at the root, nearly all 200 trees ask the exact same opening question ("Is distance over 3 km?").
+
+That similarity limits how much averaging can help. If each tree has variance $\sigma_T^2$ at $x$ and any two trees have average pairwise correlation $\rho$, the variance of their $B$-tree average is
 
 $$
 \operatorname{Var}(\bar{T}) = \sigma_T^2\!\left(\rho + \frac{1-\rho}{B}\right)
 $$
 
-As $B$ grows, the shared part $\rho\sigma_T^2$ remains. We can spend all afternoon growing trees and still be stuck with the same error.
+Adding more trees (`n_estimators`, pushing $B \to \infty$) drives the second term $\frac{1-\rho}{B}$ to zero, yet leaves the floor $\rho\,\sigma_T^2$ untouched. If every tree tells the same story, two thousand trees will not fix it.
 
-![Repeated slips show sampling with replacement. Three similar roots give way to a mix of distance, time, and weather questions.](/images/notes/machine-learning/en/bagging-and-random-forest.svg)
+A **Random Forest** (Breiman, 2001) adds one crisp twist: **at every node split, each tree may consider only a random subset of columns** (controlled by `max_features`). Whenever distance is left out of that random draw, the tree is forced to split on time of day or rain instead. Across our 200 orders, roughly half the trees still start with distance while the rest open with clock coordinates or weather (Fig. 12, right). Pairwise correlation $\rho$ drops, letting the average cancel far more error—with `max_features` tuned by cross-validation to balance individual tree strength against diversity.
 
-*Fig. 12 Resampling rows changes which trips a tree sees. Sampling columns changes which questions it can ask.*
+![Top left illustrates bootstrap sampling with replacement across 20 numbered tickets; bottom left compares a jagged single deep tree against a smooth 200-tree average staircase; right side contrasts correlated bagging roots against Random Forest subsampling columns.](/images/notes/machine-learning/en/bagging-and-random-forest.svg)
 
-On a larger example with five features, all 200 bagged trees start with distance. A **random forest** also draws a random subset of candidate features at every split, controlled by `max_features`. If distance isn't on the list, the tree has to try something else. About half the roots still choose distance. The others often start with the time of day.
+*Fig. 12 Bootstrapping rows varies which orders each tree sees; subsampling columns varies which questions it may ask, lowering the correlation floor $\rho\sigma_T^2$.*
 
-Less correlation helps the average. A smaller choice of features can also weaken individual trees. That balance is why we check the forest on validation orders.
+### 10 Gradient boosting: Teaching the next tree to fix what the last one missed
 
-### 10 Gradient boosting hands the next tree the errors
+Random forests average independent deep trees in parallel to cut variance. **Gradient boosting** (Friedman, 2001) goes the opposite way: it lines up **shallow trees in sequence**, asking each new tree to predict—and repair—the mistakes left behind by the combined team so far.
 
-Follow one real trip of **3.72 km**. It took **40 minutes**. Start with $F_0=0$ and take each correction in full, $\eta=1$.
+Watch it work on one real order from the sheet: **3.72 km**, actual delivery time **40 minutes**, using depth-1 stumps (one split per tree) with step size $\eta = 1$ starting from $F_0 = 0$:
 
-The first stump asks about three kilometers and predicts 45.5. The correction we want is $40-45.5=-5.5$. Here we subtract prediction from observation, reversing the sign of the error in Section 2. This **residual** tells the next tree which way to move.
+- **Tree 1** cuts at 3.0 km and predicts **45.50 minutes** for far orders. Error left over (residual $r_1 = y - F_1$): **$40 - 45.50 = -5.50$ minutes**.
+- **Tree 2** does not fit the raw delivery times; it fits the **residuals** of all twenty orders! On the segment containing our 3.72 km order, the mean residual is **$-1.57$ minutes**. Adding Tree 2 nudges the running total to $45.50 - 1.57 = \mathbf{43.93}$ minutes, shrinking the residual to **$-3.93$**.
+- **Tree 3** fits the new residuals and subtracts another **$-1.57$**, bringing the prediction to **42.36 minutes** (or 42.37 without intermediate rounding) and leaving **$-2.36$**.
 
-The second stump learns from the twenty residuals. It splits near seven kilometers. Our order lands on the left with fourteen others. **Why does it take off only 1.57 minutes?**
+By 10 stumps, training RMSE falls to ~3 minutes; by 50 stumps, ~1 minute; by 100 stumps, ~0.6 minutes, predicting **39.9 minutes** for our 3.72 km order—though by then the model is already chasing noise.
 
-The ten short trips were given their own mean in the first round, so their residuals sum to zero. The other five took 40, 38, 40, 45 and 41 minutes. That's 204 minutes altogether. We allowed 45.5 for each of them.
-
-$$
-\begin{aligned}
-\sum_{i\in L}r_i&=0+204-5\times45.5\\
-&=-23.5,\\
-h_2(3.72)&=-23.5/15\approx-1.57.
-\end{aligned}
-$$
-
-Our prediction drops to **43.93 minutes**. Subtracting the full 5.5 would get this one delivery exactly right. All fifteen trips in the leaf have to share the correction.
-
-The third stump splits near three kilometers again. This time our trip goes with the ten on the right. It loses another 1.57 minutes. Adding the displayed figures gives $45.50-1.57-1.57=42.36$. Keep the intermediate fractions until the end and we get **42.37 minutes**. Both read 42.4 in the diagram.
-
-After 100 stumps the estimate is 39.9. Across the training orders the typical error falls to about three minutes after ten trees, one after fifty, and 0.6 after a hundred.
-
-Where is the gradient in **gradient boosting**? Draw a separate bowl for each order. Along its horizontal axis put the prediction $F$ for that one trip. For half the squared error, $\ell(y_i,F)=\tfrac12(y_i-F)^2$, the bottom lies at the observed time. At 45.5, the downhill direction on our trip is exactly $-5.5$.
+To prevent each tree from overcorrecting, real implementations start from the constant mean $F_0 = \bar{y}$ and shrink every tree's contribution by a small **learning rate** $\eta$ (for instance $\eta = 0.05$):
 
 $$
 \begin{aligned}
-r_{ik} &= -\left.\frac{\partial \ell(y_i, F(x_i))}{\partial F(x_i)}\right|_{F=F_{k-1}} \\&=y_i-F_{k-1}(x_i), \\
-F_M(x) &= F_0(x) + \eta\sum_{k=1}^{M} h_k(x)
+r_{ik} &= y_i - F_{k-1}(x_i), \\
+h_k &\text{ fits } r_{ik}, \\
+F_k(x) &= F_{k-1}(x) + \eta\,h_k(x)
 \end{aligned}
 $$
 
-Each new tree $h_k$ approximates the negative gradients across the training rows. With squared loss those targets are precisely the residuals. With another differentiable loss the same recipe gives a different target.
+Check the progression at $\eta = 0.05$ across `1, 10, 50, 200, 1000` trees (Fig. 13, bottom): 1 tree barely moves off the mean; 50 trees trace the smooth ring-road bend; 200 trees sit steady and clean; 1,000 trees begin chasing single-trip wiggles again. Smaller $\eta$ needs more trees (`n_estimators`), so tune `learning_rate`, `n_estimators`, and `max_depth` jointly via cross-validation.
 
-![A single trip approaches forty minutes in steps. Below it, five stages of a slower ensemble trace the ring-road bend.](/images/notes/machine-learning/en/gradient-boosting-residuals.svg)
+**Why is it called *gradient* boosting?** Write the per-order squared loss as $\ell(y_i, F) = \tfrac{1}{2}(y_i - F)^2$ and take its negative derivative with respect to the current prediction $F$ (Fig. 13, top right):
 
-*Fig. 13 A step of 0.05 takes one twentieth of each tree's correction.*
+$$
+-\frac{\partial \ell(y_i, F)}{\partial F} = y_i - F
+$$
 
-The hand calculation used full corrections. Now start at the mean $F_0=\bar y$ and take `learning_rate` $=0.05$. The first stump still splits near three kilometers. The longer trips need another $45.5-30=15.5$ minutes on average. Our first step now lands at $30+0.05\times15.5=30.775$ minutes. At ten there is a slope. At fifty there is a bend, even though we never supplied a squared-distance column. Around two hundred trees the trend is clear. By a thousand the little steps are starting to chase noise again. Track validation error as the trees accumulate. Choose `n_estimators` and the learning rate together.
+The negative gradient *is* the residual! Fitting residuals is literally gradient descent performed in **function space** rather than weight space—and swapping in any other smooth loss (such as log loss for classification) simply replaces residuals with pseudo-residuals $-\partial\ell/\partial F$.
 
-A forest averages trees that can be grown independently. Boosting fits each new tree to what the earlier ones left behind. For this kind of table, both make useful comparisons with a straight line. In their 2016 XGBoost paper, Chen and Guestrin counted 17 uses of XGBoost among 29 winning solutions published on Kaggle's blog in 2015.
+That simple additive idea powers modern systems like XGBoost (Chen & Guestrin, 2016): in a classic 2015 Kaggle survey, 17 of 29 winning solutions used XGBoost versus 11 using deep neural networks, and a 2022 benchmark comparing tree ensembles against deep learning on tabular datasets confirmed that boosted trees remain remarkably strong on medium-sized structured tables—automatically discovering bends like our city's ring road without hand-crafted $d^2$ columns.
+
+![Top left traces the 3.72 km, 40 min order dropping from 45.50 to 43.93 to 42.36 across three residual stumps; top right shows how the negative derivative of squared loss equals the residual; bottom row shows GBDT at η=0.05 across 1, 10, 50, 200, and 1,000 trees.](/images/notes/machine-learning/en/gradient-boosting-residuals.svg)
+
+*Fig. 13 Gradient boosting builds trees one after another along the negative gradient of the loss, steadily trimming bias until too many trees start memorizing noise.*
 
 ---
 
-## 2 Classification and the forty-minute promise
+## 2 Classification: Will This Order Run Late? (Ideas 11–18)
 
-If Ben can take only one of two waiting orders first, knowing which one is at risk could save Sam the price of dinner. This time Amy keeps all 600 orders, but she changes the last column. On time becomes $y=0$. Late becomes $y=1$.
+Return to all **600 orders** on the city map. Instead of asking *how many minutes* an order will take, the kitchen screen asks a yes-or-no question: **will this order cross 40 minutes?** Label late orders $y = 1$ and on-time orders $y = 0$.
 
-### 11 Logistic regression puts a probability over each address
+### 11 Logistic regression: Turning a linear score into a probability
 
-Start with just the east and north coordinates. Mark on-time orders with open circles and late ones with solid dots. The late deliveries form a rough ring around downtown, with an extra strip just across the river.
+What happens if you feed `0` and `1` straight into linear regression? For orders near the kitchen it spits out **$-31\%$**; for orders far across the river it spits out **$121\%$** (Fig. 14, left). Neither is a valid probability.
 
-What if we fit an ordinary linear model to the zeros and ones? In this example its predictions stretch from **−31% to 121%**. A line can go on rising forever. A probability has to stay between zero and one.
-
-Keep the linear score $z$ and pass it through an S-shaped function, the **sigmoid**. This gives us logistic regression.
+**Logistic regression** solves this in two steps. First compute an unbounded linear score $z$ from the coordinates `east` and `north`, then pass $z$ through the S-shaped **Sigmoid function** $\sigma(z)$ to squeeze $(-\infty, +\infty)$ smoothly into $(0, 1)$:
 
 $$
 \begin{aligned}
 z &= w_1\,\mathrm{east} + w_2\,\mathrm{north} + b, \\
-p &= \sigma(z) = \frac{1}{1 + e^{-z}}, \qquad
-\log\frac{p}{1-p} = z
+p &= \sigma(z) = \frac{1}{1 + e^{-z}}
 \end{aligned}
 $$
 
-A score of zero gives an even chance. Large positive scores push the probability toward one, negative scores toward zero. Read the last equality backward and you can see which quantity still changes linearly with position. It is the log of the odds.
+When $z = 0$, $p = 0.5$; the log-odds $\ln\frac{p}{1-p}$ equal $z$ directly. Setting a decision threshold at $p = 0.5$ produces a straight **decision boundary** $w_1\,\mathrm{east} + w_2\,\mathrm{north} + b = 0$.
 
-We score the probabilities using **log loss**. Each observation picks out one of two terms.
+To train $w_1, w_2, b$, squared error is replaced by **binary cross-entropy** (also called **log loss**):
 
 $$
 \begin{aligned}
-\ell_i&=-y_i\log p_i-(1-y_i)\log(1-p_i),\\
-L&=\frac1n\sum_{i=1}^n\ell_i.
+L = -\frac{1}{n}\sum_{i=1}^{n}\Bigl[&y_i\log p_i \\
+&+ (1 - y_i)\log(1 - p_i)\Bigr]
 \end{aligned}
 $$
 
-Take an order that actually arrived late. For $y=1$ only $-\log p$ survives. Reporting a 99% chance of delay costs about 0.01. Reporting a 1% chance costs **4.61**. A confident mistake is expensive.
+For a truly late order ($y_i = 1$), the loss is simply $-\log p_i$ (Fig. 14, center). Confidently predicting $p = 0.99$ costs almost nothing (**0.01**); confidently guessing wrong at $p = 0.01$ triggers a stinging penalty of **4.6**—punishing overconfident blunders harshly. Even better, its gradient with respect to the score $z$ simplifies cleanly to $\frac{\partial \ell}{\partial z} = p - y$, so ordinary gradient descent works out of the box.
 
-The derivative looks surprisingly familiar. Since $\sigma'(z)=p(1-p)$, the chain rule gives
+Running 4,000 gradient steps on the 600 orders lowers log loss from $\ln 2 \approx 0.693$ down to **0.575**, landing near $w_1 = 0.45,\; w_2 = -0.22,\; b = -0.43$. Yet look at the resulting map (Fig. 14, right): a single straight line can only slice the city in half. It separates downtown from the east-bank river reasonably well, yet leaves the entire southwestern suburbs stranded on the wrong side of the cut.
+
+![Left panel contrasts linear regression overshooting (-31% to 121%) against the S-shaped Sigmoid curve; center shows log loss penalizing confident errors sharply; right shows the fitted linear boundary slicing diagonally across the city and missing the southwest suburbs.](/images/notes/machine-learning/en/logistic-sigmoid-logloss.svg)
+
+*Fig. 14 Logistic regression maps a linear score through a Sigmoid to output calibrated probabilities—yet on raw coordinates, its 0.5 boundary is still one straight line.*
+
+### 12 Support vector machines (SVM): Carving the widest possible street
+
+Before bending the boundary, zoom in on a cleaner piece of the city: **429 orders** combining 321 on-time downtown trips and 107 late riverside trips (temporarily setting aside one anomalous on-time order sitting deep inside the east-bank late zone). Here, a straight line *can* separate the two classes perfectly—in fact, infinitely many straight lines can. Which one should we trust when tomorrow's orders arrive?
+
+A **Support Vector Machine (SVM)** picks the line that leaves the **widest possible empty street (margin)** between the two groups (Fig. 15, left). Think of it as leaving maximum breathing room against measurement jitter: a line hugging downtown stays only **35 meters** from the nearest order, logistic regression leaves **164 meters**, while the maximum-margin SVM pushes the nearest order out to **278 meters** on either side (total street width **0.56 km**).
+
+Look at the geometry of a straight line written with its **normal vector** $\mathbf{w} = (w_1, w_2)$:
 
 $$
 \begin{aligned}
-\frac{\partial\ell}{\partial z}
-&=\left(-\frac yp+\frac{1-y}{1-p}\right)p(1-p)\\
-&=p-y.
+f(\mathbf{x}) &= \mathbf{w}^{\mathsf T}\mathbf{x} + b \\
+&= w_1 x_1 + w_2 x_2 + b = 0
 \end{aligned}
 $$
 
-With all scores initially zero, each order costs $\log 2\approx0.693$. After 4,000 gradient steps the mean loss settles near **0.575**. In this fit the weights are approximately $0.45$ east and $-0.22$ north, with intercept $-0.43$.
-
-![A linear probability fit escapes the unit interval. A sigmoid stays inside it, and a log-loss curve penalizes a confident miss.](/images/notes/machine-learning/en/logistic-sigmoid-logloss.svg)
-
-*Fig. 14 The straight boundary catches the apartments and the university but misses the southwest suburbs.*
-
-Imagine the probability as a height above the city. Slice the S-shaped slope horizontally at $p=0.5$. The cut follows $z=0$, a straight line. Another threshold shifts that line. No parallel shift can surround downtown and reach out along the river.
-
-### 12 Support vector machines and the width of a street
-
-Zoom in until we can see just downtown and the riverside flats. There are 429 trips here. Set aside one curious on-time delivery deep on the east bank. For the remaining **428** there are plenty of straight lines that separate the two classes.
-
-Which line would leave the most room for an address we haven't seen? Imagine painting a street around each candidate. Widen it equally on both sides until the curbs reach the nearest orders. The width we can clear is the **margin**. A hard-margin support vector machine (SVM) picks the widest such street.
-
-On this map only three orders touch the curbs. Move a distant point a little farther from the street and nothing changes. Move a point on the downtown curb 200 meters toward the river and the street shifts and narrows. Remove all 425 other orders and train again on just those three. In this example we get the same street back. Those three are the **support vectors**.
-
-The fitted center line is
+The vector $\mathbf{w}$ points strictly perpendicular to the line (rotating $\mathbf{w}$ rotates the boundary; shifting $b$ slides it). On this river slice, the hard-margin solution is $3.60\,\mathrm{east} + 0.03\,\mathrm{north} - 7.24 = 0$—nearly a pure vertical north–south line at $\mathrm{east} \approx 2.01\text{ km}$ (Fig. 15, right). Dividing $f(\mathbf{x})$ by $\|\mathbf{w}\|_2 = \sqrt{w_1^2 + w_2^2}$ gives the exact **signed geometric distance** from any order $\mathbf{x}$ to the boundary:
 
 $$
-3.60\,\mathrm{east} + 0.03\,\mathrm{north} - 7.24 = 0
+\operatorname{dist}_{\pm}(\mathbf{x}, H) = \frac{\mathbf{w}^{\mathsf T}\mathbf{x} + b}{\|\mathbf{w}\|_2}
 $$
 
-At zero north it crosses the east axis at $7.24/3.60\approx2.01$ km. Move a kilometer north and the crossing barely shifts, about eight meters west. The river runs north to south and the normal vector $\mathbf w=(3.60,0.03)$ points almost due east.
+Plug in the downtown order $(0.94,\, 1.38)$ and you get **$-1.06\text{ km}$** (1.06 km west of the line); plug in $(3.16,\, 3.57)$ across the river and you get **$+1.18\text{ km}$**.
 
-The score $\mathbf w^{\mathsf T}\mathbf x+b$ has a sign, but its magnitude depends on our choice of units for the coefficients. Divide by the length of the normal and we have the **signed distance** in kilometers.
-
-$$
-d_{\pm}(\mathbf{x}) = \frac{\mathbf{w}^{\mathsf T}\mathbf{x} + b}{\|\mathbf{w}\|_2}
-$$
-
-For a late delivery at $(2.5,1.8)$ that works out to about $+0.50$ km. Another farther into the flats is at $+1.20$ km. For a downtown order at $(0.94,1.38)$ the numerator is $3.60\times0.94+0.03\times1.38-7.24=-3.8146$. Divide by about 3.60 and the answer is **$-1.06$ km**. The sign tells us which side of the fitted line the order is on.
-
-A line drawn close to downtown passes just 35 meters from the nearest order. For the logistic fit the nearest is 164 meters away. The SVM leaves **278 meters on each side**, about 556 meters in all.
-
-Multiply the weights and intercept by the same positive number. The line and every geometric distance stay put. We can use that freedom to put the curbs at scores $-1$ and $+1$. Now each half of the street measures $1/\|\mathbf w\|_2$. Write the labels as $-1$ for on time and $+1$ for late. Keeping all the orders on the correct side of their curb while making the street as wide as possible gives
-
-$$
-\min_{\mathbf{w},b}\;\frac{1}{2}\|\mathbf{w}\|_2^2 \qquad \text{s.t.}\quad y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i + b) \ge 1
-$$
-
-![Three orders touch the curbs of a street along the river. Signed distances are measured perpendicular to its center.](/images/notes/machine-learning/en/svm-hard-margin-geometry.svg)
-
-*Fig. 15 Only three support vectors determine the 0.56 km street in this clean example.*
-
-Now put back the on-time delivery **640 meters** into the late side. Try shifting the line east far enough to put that one trip on its preferred side. Thirty late deliveries end up on the wrong side. Even the best rotation in the demonstration leaves 28 misplaced when we insist on accommodating that trip.
-
-A **soft margin** lets an order enter the street, even cross it, at a price. Measure how far it has come from its own curb in units of a half-width. With score $f_i=\mathbf w^{\mathsf T}\mathbf x_i+b$, this gives the **hinge loss**.
-
-$$
-\ell_i = \max\bigl(0,\, 1 - y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i + b)\bigr)
-$$
-
-Exactly at the correct curb, $y_i f_i=1$ and the charge is zero. Beyond that curb it stays zero. At the center it is one. At our old street width the unusual order owes one unit to reach the center and another $640/278\approx2.30$ beyond it. That's **3.30** for one trip.
-
-Introduce a nonnegative allowance $\xi_i$ for each order and let `C` set the price of using it.
+Encode the two classes as $y_i \in \{-1, +1\}$ and scale $\mathbf{w}, b$ so the two curbs of the street sit at $f(\mathbf{x}) = +1$ and $f(\mathbf{x}) = -1$. Every correctly placed order outside the street satisfies $y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i + b) \ge 1$, and the total street width is exactly $\frac{2}{\|\mathbf{w}\|_2}$. Maximizing width is therefore identical to minimizing $\frac{1}{2}\|\mathbf{w}\|_2^2$:
 
 $$
 \begin{aligned}
-f_i&=\mathbf w^{\mathsf T}\mathbf x_i+b,\\
-&\min_{\mathbf w,b,\boldsymbol\xi}\;\tfrac12\|\mathbf w\|_2^2+C\sum_i\xi_i\\
-&\text{s.t.}\quad y_i f_i\ge 1-\xi_i,\quad \xi_i\ge 0.
+\min_{\mathbf{w}, b}\;&\frac{1}{2}\|\mathbf{w}\|_2^2 \\
+\text{s.t.}\;&y_i(\mathbf{w}^{\mathsf T}\mathbf{x}_i + b) \ge 1 \quad (i = 1,\dots,n)
 \end{aligned}
 $$
 
-For a fixed street, the smallest feasible allowance is exactly $\max(0,1-y_if_i)$. Substitute it back in and we get the same problem written directly in terms of hinge loss.
+Notice something striking: out of 428 orders, only the **3 orders touching the two curbs** actually hold the street in place. Move any order safely behind the curbs and the street does not budge a millimeter. Those few load-bearing orders are the **support vectors**.
+
+![Left panel compares three linear separators—35 m, logistic 164 m, and SVM's 278 m half-margin (0.56 km street) propped up by 3 support vectors; right panel shows the vertical river boundary east ≈ 2.01, perpendicular normal vector w=(3.60, 0.03), and signed distances to three real orders.](/images/notes/machine-learning/en/svm-hard-margin-geometry.svg)
+
+*Fig. 15 Hard-margin SVM maximizes the street width $2/\|\mathbf{w}\|_2$. Only the three orders resting directly on the curbs determine the line.*
+
+Now put that 1 anomalous on-time order back into the east-bank late zone—640 meters on the wrong side of the river. Suddenly **no straight line can separate the data cleanly**, and hard-margin SVM has no solution.
+
+**Soft-margin SVM** resolves this by allowing orders to step onto the street—or even cross it—while charging them **hinge loss** (Fig. 16, top left):
+
+$$
+\ell_i = \max\!\bigl(0,\; 1 - y_i f(\mathbf{x}_i)\bigr)
+$$
+
+Any order safely behind its own curb ($y_i f(\mathbf{x}_i) \ge 1$) pays **exact zero** (unlike log loss, which never quite reaches zero). Stepping inside the street costs between `0` and `1`; landing on the wrong side costs more than `1`. Combine the wide-street reward with the total violation bill, weighted by hyperparameter **`C`**:
 
 $$
 \begin{aligned}
-L(\mathbf w,b)&=\tfrac12\|\mathbf w\|_2^2\\
-&\quad+C\sum_i\max(0,1-y_i f_i).
+L(\mathbf{w}, b) &= \frac{1}{2}\|\mathbf{w}\|_2^2 \\
+&\quad + C\sum_{i=1}^{n}\max\!\bigl(0,\; 1 - y_i f(\mathbf{x}_i)\bigr)
 \end{aligned}
 $$
 
-Try turning the normal while keeping its length fixed. The first term stays put, but a street that slices across the two crowds costs dearly in the second. Now hold the center line fixed and divide both $\mathbf w$ and $b$ by ten. Starting with an 800-meter street, we get one eight kilometers wide. The first term falls to a hundredth of its value. The charges in the demonstration climb past 150.
+With $C = 1$, keeping the old narrow hard-margin line would cost **9.77** once the outlier returns; letting the street widen to **0.81 km** drops total objective down to **6.99**, supported by **11 support vectors** (2 on the curbs, 8 inside the street, and 1 across on the wrong side).
 
-At $C=1$, the demonstration starts with a 1.5 km street containing 36 orders and settles at **0.81 km**. The old 556-meter solution would cost 9.77 with the unusual trip restored. The wider street costs **6.99**. The hinge has a corner, so a gradient-based treatment uses a subgradient there. The constrained form can also be solved as a quadratic program.
+Sweeping `C` tunes the balance between street width and strictness (Fig. 16, bottom): **`C = 0.01`** favors a wide, forgiving **2.4 km** street; **`C = 1`** gives a balanced **0.81 km** street; **`C = 100`** punishes violations harshly, squeezing back to a tight **0.56 km** street.
 
-Measure the new half-width as roughly 400 meters. An order 150 meters inside the curb owes around a third of a unit. The unusual trip owes about 2.5. Two orders sit on the curbs, eight stand inside the street, and one is across the line. That makes **11 support vectors** in this fit.
+![Top left compares log loss against hinge loss reaching exact zero outside the curb; top right summarizes how softening the margin drops total objective from 9.77 to 6.99 with 11 support vectors; bottom row contrasts street width across C=0.01, 1, and 100.](/images/notes/machine-learning/en/svm-soft-margin-and-c-sweep.svg)
 
-![Hinge and logistic losses above three margin widths at different values of C.](/images/notes/machine-learning/en/svm-soft-margin-and-c-sweep.svg)
+*Fig. 16 Because hinge loss hits exact zero behind the curbs, only the handful of orders on the curbs, inside the street, or across the line act as support vectors.*
 
-*Fig. 16 An order safely beyond its correct curb contributes exactly zero hinge loss. Log loss approaches zero gradually.*
+### 13 The kernel trick: Measuring similarity without building massive columns
 
-At $C=0.01$, violations are cheap. The street widens to about 2.4 km, taking in roughly a hundred orders. At $C=1$ we have the 0.81 km compromise. At $C=100$ the street shrinks back to about 0.56 km. We can choose `C` by cross-validation.
+Soft-margin linear SVM handles the river nicely, yet once all 600 city orders return, downtown's on-time zone is surrounded on all four sides—no straight cut can enclose an island.
 
-Zoom back out to all 600 orders. Even a beautifully placed street still runs straight through town. The suburbs are waiting on the wrong side.
-
-### 13 The kernel trick lifts the city into a bowl
-
-Give an address a third coordinate, its squared distance from the kitchen. Write the new point as $\phi(\mathbf x)=(x_1,x_2,x_1^2+x_2^2)$. Downtown stays low and the outskirts rise. The whole city now lies on a bowl.
-
-A plane cuts the bowl where $w_1x_1+w_2x_2+w_3(x_1^2+x_2^2)+b=0$. If $w_3$ is nonzero, divide through and complete the squares. When the plane cuts a nondegenerate ring, its shadow on the original map is a circle with center $(-w_1/(2w_3),-w_2/(2w_3))$. Tilting the plane lets the center shift a little west, bringing the eastern rim up against the river.
-
-In the dual formulation of an SVM, training points enter through dot products. For our lifted coordinates one such product is
+Borrow the trick we used in Section 4: lift every 2D map point $(x_1, x_2)$ up into 3D by adding squared distance from the kitchen as a third height coordinate:
 
 $$
 \begin{aligned}
-K(\mathbf{a},\mathbf{b}) &= \phi(\mathbf{a})^{\mathsf T}\phi(\mathbf{b}) \\
+z &= x_1^2 + x_2^2, \\
+\phi(\mathbf{x}) &= \bigl(x_1,\; x_2,\; x_1^2 + x_2^2\bigr)
+\end{aligned}
+$$
+
+The flat city map curls into a **3D parabolic bowl** (Fig. 17, top left): downtown's on-time trips sink into the bottom, while outer rings and east-bank apartments climb the rim. Slice straight across the bowl's waist with one ordinary flat plane $w_1 x_1 + w_2 x_2 + w_3 z + b = 0$, project the intersection back down onto the map, and you obtain a closed loop hugging downtown and the west bank of the river!
+
+Explicitly inventing new columns works for 3D, yet breaks down when complex shapes need thousands—or infinitely many—features. The rescue lies in a remarkable property of SVM's dual formulation: **the algorithm never needs the explicit lifted coordinates $\phi(\mathbf{x})$ at all; it only ever needs pairwise dot products $\phi(\mathbf{a})^{\mathsf T}\phi(\mathbf{b})$.**
+
+Check our 3D bowl directly:
+
+$$
+\begin{aligned}
+K(\mathbf{a}, \mathbf{b}) &= \phi(\mathbf{a})^{\mathsf T}\phi(\mathbf{b}) \\
 &= a_1 b_1 + a_2 b_2 \\
-&\quad{}+ (a_1^2 + a_2^2)(b_1^2 + b_2^2)
+&\quad + (a_1^2 + a_2^2)(b_1^2 + b_2^2)
 \end{aligned}
 $$
 
-The expression on the right uses just the original two coordinates. A **kernel** computes the inner product associated with a feature map directly. That becomes especially useful when the map would require far more than one extra column.
+Using only the original 2D coordinates, the **kernel function** $K(\mathbf{a}, \mathbf{b})$ computes the high-dimensional dot product in one shot—the famous **kernel trick**.
 
-![An inclined plane cuts a lifted map. Four smaller sketches show sections through the decision scores of different kernels.](/images/notes/machine-learning/en/kernel-bowl-and-four-surfaces.svg)
+![Top left lifts the 2D city map into a 3D parabolic bowl cut by a flat plane whose projection wraps downtown west of the river; right panels show 3D score surfaces for Linear, Polynomial, Sigmoid, and RBF kernels.](/images/notes/machine-learning/en/kernel-bowl-and-four-surfaces.svg)
 
-*Fig. 17 A straight cut in the lifted space can cast a curved boundary on the street map.*
+*Fig. 17 A flat slice through a lifted surface projects back to a closed loop; swapping kernels reshapes the entire 3D score landscape.*
 
-A linear kernel uses $\mathbf a^{\mathsf T}\mathbf b$. A quadratic polynomial kernel such as $(\mathbf a^{\mathsf T}\mathbf b+1)^2$ allows cross terms and more general conic sections than our particular bowl. A sigmoid similarity uses $\tanh(\gamma\mathbf a^{\mathsf T}\mathbf b+r)$, with care over parameters since it need not give a positive semidefinite kernel. The fourth option builds a landscape from local hills and dips.
+Different kernels sculpt different 3D score landscapes (Fig. 17, right):
 
-The **radial basis function** (RBF) kernel assigns a similarity to two locations according to their squared distance.
+- **Linear kernel** $K(\mathbf{a}, \mathbf{b}) = \mathbf{a}^{\mathsf T}\mathbf{b}$: flat tilted plane $\to$ straight boundary.
+- **Polynomial kernel** $K(\mathbf{a}, \mathbf{b}) = (\gamma\,\mathbf{a}^{\mathsf T}\mathbf{b} + r)^d$ (e.g., $(\mathbf{a}\cdot\mathbf{b}+1)^2$): bowl or saddle $\to$ circles, ellipses, or curves.
+- **Sigmoid kernel** $K(\mathbf{a}, \mathbf{b}) = \tanh(\gamma\,\mathbf{a}^{\mathsf T}\mathbf{b} + r)$: S-shaped ramp that struggles to wrap a closed loop.
+- **RBF (Gaussian) kernel**: measures similarity directly from Euclidean distance $d = \|\mathbf{a} - \mathbf{b}\|_2$:
 
 $$
-K(\mathbf{a},\mathbf{b}) = \exp\!\left(-\gamma\|\mathbf{a}-\mathbf{b}\|_2^2\right), \quad \gamma > 0
+K(\mathbf{a}, \mathbf{b}) = \exp\!\left(-\gamma\,\|\mathbf{a} - \mathbf{b}\|_2^2\right),\quad \gamma > 0
 $$
 
-With `gamma` set to $0.5$, two orders at the same spot have similarity **1**. Separate them by one kilometer and it falls to **0.61**. At two kilometers it is **0.14**, at three about **0.01**.
-
-Think of each late support vector as raising a hill and each on-time one as digging a dip. The signed sum, shifted by an intercept, gives the score. A horizontal cut at zero gives the boundary.
+With $\gamma = 0.5$ (Fig. 18, top left), two identical addresses have similarity **1.00**; 1 km apart drops to **0.61**; 2 km drops to **0.14**; 3 km practically vanishes (**0.01**). An RBF SVM places a positive **hill** on every late support vector and digs a negative **pit** on every on-time support vector, summing their learned heights $h_i = \alpha_i y_i$ plus an offset $b$:
 
 $$
 \begin{aligned}
-f(\mathbf{x}) &= \sum_{i\in\mathrm{SV}} \alpha_i y_i K(\mathbf{x}_i, \mathbf{x}) + b, \\
-&\quad 0 \le \alpha_i \le C
+f(\mathbf{x}) &= \sum_{i\in\mathrm{SV}} h_i\,K(\mathbf{x}_i, \mathbf{x}) + b \\
+&= \sum_{i\in\mathrm{SV}} \alpha_i y_i\,K(\mathbf{x}_i, \mathbf{x}) + b
 \end{aligned}
 $$
 
-For 600 orders there are $600^2=360{,}000$ entries in the full similarity matrix. In this fit, 491 coefficients are zero. The **109 support vectors** left over contribute 68 hills and 41 dips. Of these, 38 reach the upper bound $\alpha_i=C=1$.
+Above sea level ($f > 0$) predicts late; below predicts on time. Across all 600 orders ($600\times 600 = 360{,}000$ kernel pairs), hinge sparsity zeros out 491 orders completely, leaving **109 support vectors** (68 hills, 41 pits, with 38 hitting the cap $C = 1$) that smoothly wrap downtown and track the north–south riverbank.
 
-![RBF similarity decays with distance, while four maps show what happens as gamma rises from 0.05 to 50.](/images/notes/machine-learning/en/rbf-hills-and-gamma-sweep.svg)
+Hyperparameter **`gamma`** controls how wide each hill is (Fig. 18, bottom): **`0.05`** blurs hills into a blunt shape (high bias); **`0.5`** tracks the loop and riverbank cleanly; **`5`** grows extra pouches around stray dots; **`50`** shrinks hills into needles, shattering the map into tiny islands (high variance).
 
-*Fig. 18 A broad hill pools evidence across neighborhoods. A very narrow one can leave an island around a single order.*
+![Top left plots RBF similarity decaying from 1.00 to 0.01 at γ=0.5; top right shows 68 hills minus 41 pits sliced at f=0; bottom row tracks real RBF boundaries across γ=0.05, 0.5, 5, and 50 on the north-south river map.](/images/notes/machine-learning/en/rbf-hills-and-gamma-sweep.svg)
 
-At $\gamma=0.05$ the hills spread too far to follow the bank. At $0.5$ the boundary follows the ring and the flats. At 5 it grows pockets. At 50 it breaks into islands. Tune `gamma` and `C` together. One shapes the reach of a support vector, the other limits its coefficient.
+*Fig. 18 Small $\gamma$ makes broad, blunt hills; huge $\gamma$ shatters the map into pinprick islands. Tune $(C, \gamma)$ together with cross-validation after scaling features.*
 
-How many columns did we avoid building? Take one dimension and $\gamma=1/2$. Expand the cross term in the exponential as a power series.
+**Why is the RBF kernel said to live in infinite dimensions?** Expand the 1D case at $\gamma = \tfrac{1}{2}$ with the exponential Taylor series:
 
 $$
 \begin{aligned}
-K(x,x') &= e^{-\frac{1}{2}(x-x')^2} = e^{-x^2/2}e^{-{x'}^2/2}e^{xx'} \\
-&= e^{-x^2/2} e^{-{x'}^2/2}\sum_{k=0}^{\infty}\frac{x^k}{\sqrt{k!}}\frac{{x'}^k}{\sqrt{k!}} \\
-&= \sum_{k=0}^{\infty}\phi_k(x)\phi_k(x')
+K(x, x') &= e^{-\frac{1}{2}(x - x')^2} \\
+&= e^{-x^2/2}\,e^{-x'^2/2}\,e^{x x'} \\
+&= \sum_{k=0}^{\infty}\!\left(e^{-x^2/2}\frac{x^k}{\sqrt{k!}}\right) \\
+&\qquad\times\left(e^{-x'^2/2}\frac{x'^k}{\sqrt{k!}}\right)
 \end{aligned}
 $$
 
-Here $\phi_k(x)=e^{-x^2/2}x^k/\sqrt{k!}$. The dot product runs over infinitely many powers. Computing it takes one squared distance and one exponential.
+Each term defines coordinate $\phi_k(x) = e^{-x^2/2}x^k/\sqrt{k!}$ across every non-negative integer $k$—an infinite-dimensional dot product evaluated in one single exponential. Following the classic SVM guide by Hsu, Chang, and Lin, start with feature scaling plus an RBF kernel tuned over $(C, \gamma)$ on datasets of a few thousand rows; switch to linear models on very high-dimensional sparse text; and once datasets climb into tens or hundreds of thousands of rows, the $O(n^2)$ kernel matrix pushes you toward linear models, tree ensembles, or neural networks.
 
-For a modest number of rows and a handful of features, the LIBSVM guide by Hsu, Chang, and Lin suggests scaling the inputs and trying RBF. With thousands of word features a linear model is often a good starting point. With tens of thousands of rows the cost of a full kernel matrix becomes a reason to compare more scalable alternatives.
+### 14 K-nearest neighbors & feature scaling: Bringing the whole book to the exam
 
-### 14 The student who brought the textbook to the exam
+After gradients, margins, and kernels, **K-nearest neighbors (KNN)** feels refreshingly simple: it performs virtually **no training at all**.
 
-![A student checks the question against a thick open book, one finger holding the place.](/images/notes/machine-learning/open-book-exam-student.webp)
-
-*A whole term's reading, conveniently postponed until the exam.*
-
-**K-nearest neighbors** (KNN) keeps the examples. When a new order arrives it finds the $k$ nearest old ones and asks them to vote. It is a lazy learner. Much of the work happens at prediction time.
-
-For an unweighted vote, let $N_k(\mathbf x)$ contain the indices of those neighbors. The indicator $\mathbf1$ contributes one whenever the label matches the class we're counting.
+If earlier models study beforehand and walk into the exam with a compact formula, KNN lugs the entire oversized textbook straight into the exam room. It stores every historical order untouched; when a new order arrives, it measures Euclidean distance to all stored orders, grabs the $k$ closest neighbors $N_k(\mathbf{x})$, and lets them vote:
 
 $$
 \begin{aligned}
-d(\mathbf{x},\mathbf{x}_i) &= \sqrt{\sum_{j=1}^{p}(x_j - x_{ij})^2}, \\
-\widehat{c} &= \operatorname*{arg\,max}_{c}\sum_{i\in N_k(\mathbf{x})}\mathbf{1}(y_i = c), \\
-\widehat{P}(c \mid \mathbf{x}) &= \frac{1}{k}\sum_{i\in N_k(\mathbf{x})}\mathbf{1}(y_i = c)
+d(\mathbf{x}, \mathbf{x}_i) &= \sqrt{\sum_{j=1}^{p}(x_j - x_{ij})^2}, \\
+\widehat{y} &= \operatorname*{arg\,max}_{c}\sum_{i\in N_k(\mathbf{x})}\mathbf{1}(y_i = c)
 \end{aligned}
 $$
 
-Of the closest fifteen trips, eleven were late and four on time. The late vote is $11/15\approx73\%$. That's a local estimate. With $n$ rows and $p$ features, a straightforward scan takes $O(np)$ work for distances alone per query. An index can help for suitable low-dimensional data.
+Because all work happens at query time, KNN is called a **lazy learner** (instance-based learning).
 
-We've chosen straight-line distance and one vote per neighbor. Both are choices alongside `k`. Suppose the nearest trip, 0.1 km away, was on time. Two others a kilometer away ran late. Late wins two votes to one. Weight each vote by inverse distance in kilometers and the nearby trip gets ten votes against two. The decision flips. For the five maps below we'll go back to equal votes.
+![A student struggles to carry a comically huge textbook toward an empty exam desk, illustrating KNN's lazy learning style of memorizing raw history instead of summarizing rules ahead of time.](/images/notes/machine-learning/open-book-exam-student.webp)
 
-Set $k=1$ and the boundary follows every stray dot. At five a few small islands remain. Fifteen gives a smoother coast. A hundred still follows much of the ring. At two hundred a suburban address finds so many on-time downtown neighbors that they outvote the suburbs and much of the bank. We have seen both extremes before, high variance and high bias.
+*Bringing the whole textbook to the exam: zero training time, paid back at every prediction.*
 
-Then Amy adds the price of the order, recorded in cents.
+In Fig. 19 (top left), setting $k = 15$ circles the 15 closest past orders around a new ticket: **11 late, 4 on time** (73% late), so KNN predicts late.
+
+Note that $k$ is not the only hyperparameter: the **distance metric** (Euclidean vs. Manhattan) and **vote weighting** (uniform vs. inverse distance $1/d$) can flip close calls too. Suppose a bridge-side order has 2 on-time neighbors just 0.1 km away and 3 late neighbors 0.8 km away. Uniform voting calls it late 3–2; weighting by $1/d$ gives the two close neighbors weight $10 + 10 = 20$ against $3\times 1.25 = 3.75$ for the three farther ones, flipping the decision to on time.
+
+Sweeping $k$ replays the bias–variance curve across the city map (Fig. 19, middle): **`k = 1`** carves jagged islands around every single noisy order (high variance); **`k = 5`** and **`k = 15`** smooth out a clean coastline hugging downtown and the riverbank; **`k = 100`** and **`k = 200`** average over half the city, swallowing the suburbs whole (high bias).
+
+Yet KNN hides one classic trap: **feature scaling**. Suppose Amy adds the order's price—stored in **cents** (1,200 to 4,800)—as a third column alongside `east` and `north` in kilometers:
 
 $$
-d = \sqrt{\Delta\mathrm{east}^2 + \Delta\mathrm{north}^2 + \Delta\mathrm{total}^2}
+\begin{aligned}
+d^2 &= (\Delta\mathrm{east})^2 + (\Delta\mathrm{north})^2 \\
+&\quad + (\Delta\mathrm{total})^2
+\end{aligned}
 $$
 
-Two trips can differ by three kilometers and 300 cents. In the sum under that root, geography might contribute 9 and price 90,000. Our neighbors end up nearly three kilometers away because they bought about the same amount of food.
+Two addresses 5 km apart contribute $5^2 = \mathbf{25}$; two bills differing by just three dollars (300 cents) contribute $300^2 = \mathbf{90{,}000}$! Price completely swamps geography, flattening the 3D spherical neighborhood into a horizontal pancake slice across the entire city (Fig. 19, bottom left). Without scaling, the mean geographic distance to the 15 "nearest" neighbors balloons to **2.7 km**!
 
-A common remedy is **standardization**. Estimate each mean $\mu_j$ and standard deviation $s_j$ on the training rows. Drop or skip any constant column with $s_j=0$.
+The remedy is **standardization**: estimate each column's training mean $\mu_j$ and standard deviation $s_j$ (dropping or skipping any constant column with $s_j = 0$, and fitting strictly inside each training fold):
 
 $$
 z_j = \frac{x_j - \mu_j}{s_j}
 $$
 
-![Fifteen votes, five neighborhood sizes, and the effect of adding price in cents to geographic distance.](/images/notes/machine-learning/en/knn-k-sweep-and-scaling.svg)
+Once all three columns share mean 0 and standard deviation 1, the neighborhood snaps back into a balanced sphere and mean geographic distance shrinks right back to **0.9 km** (Fig. 19, bottom right). Keep in mind that scaling is a choice about what distance means: when two columns are already both in kilometers and you want physical distance, dividing them by different standard deviations would distort a circle into an ellipse. Also remember that scaling matters for regularized regression, gradient descent, RBF SVM, K-means, PCA, and neural networks—whereas trees and tree ensembles are naturally invariant to monotonic scaling.
 
-*Fig. 19 After scaling, the mean geographic distance to the chosen neighbors falls below 0.9 km.*
+![Top panel shows k=15 voting (11 late, 4 on time); middle row sweeps k=1, 5, 15, 100, 200 across the north-south river city map; bottom panel contrasts unscaled price-in-cents slicing across the city (mean neighbor distance 2.7 km) against standardized spherical neighborhoods (0.9 km).](/images/notes/machine-learning/en/knn-k-sweep-and-scaling.svg)
 
-Scaling is a choice about what a difference should mean. If both coordinates are already in kilometers and we want physical distance, dividing each by a different standard deviation would stretch a circle into an ellipse. We'll keep kilometers when we come to delivery districts.
+*Fig. 19 KNN adapts to any coastline without assuming a global equation—yet without standardized units, one large-scale column hijacks every distance calculation.*
 
-### 15 Naive Bayes counts three facts
+### 15 Naive Bayes & a gallery of six classifiers
 
-Sam asks for three yes-or-no answers. Is the trip longer than six kilometers? Does it cross the river? Is it raining?
+What if we do not even have map coordinates—only three simple checkboxes per order: **far** ($>6\text{ km}$), **across the river** (east bank), and **raining**?
 
-Amy splits the ledger into **255 late** and **345 on-time** orders. Within each pile she counts how often each answer is yes.
+**Naive Bayes** turns classification into fast, elementary counting. Across the 600 orders (255 late, 345 on time), tally how often each fact appears within each class (Fig. 20, top):
 
-- **Far.** Among the late orders, 123 out of 255, about 48%. Among the on-time ones, 7 out of 345, about 2%.
-- **Across the river.** The counts are 188 and 5, about 74% and 1%. That leaves 67 late and 340 on-time trips on the west bank.
-- **Rain.** The counts are 59 and 79, about 23% in either pile. Rain can add minutes to a trip without pushing it past forty.
+- **Far ($>6\text{ km}$)**: 123/255 (~48%) of late orders, versus just 7/345 (~2%) of on-time orders—a strong clue.
+- **Across the river**: 188/255 (~74%) of late orders (leaving 67/255 on the west bank), versus only 5/345 of on-time orders (340/345 on the west bank)—an even stronger clue.
+- **Raining**: 59/255 (~23%) of late orders and 79/345 (~23%) of on-time orders—nearly identical, offering little separation on its own.
 
-An order comes in from far away, on the west bank, in the rain. **Naive Bayes** assumes that within a class $c$ the features are independent. Bayes' rule then lets us multiply the class prior by the three conditional frequencies and normalize the resulting scores.
+Now score a new order that is **far, on the west bank (not across), and raining**. Bayes' rule writes $P(c \mid \mathbf{x}) = \frac{P(c)P(\mathbf{x}\mid c)}{P(\mathbf{x})}$. Counting exact joint combinations fails as soon as tables grow to dozens of columns, so Naive Bayes makes one bold simplifying assumption: **conditioned on the class $c$, all features are independent**, letting us simply multiply individual proportions:
 
 $$
 \begin{aligned}
-P(c\mid\mathbf x)&=\frac{P(c)P(\mathbf x\mid c)}{P(\mathbf x)},\\
-P(\mathbf x\mid c)&=\prod_j P(x_j\mid c),\\
-S_c&=P(c)\prod_j P(x_j\mid c),\\
-P(c\mid\mathbf x)&=\frac{S_c}{\sum_{c'}S_{c'}}.
+S_c &= P(c)\prod_{j=1}^{p} P(x_j \mid c), \\
+P(c \mid \mathbf{x}) &= \frac{S_c}{\sum_{c'} S_{c'}}
 \end{aligned}
 $$
 
-Use the counts for *staying* on the west bank in the middle of each product.
+Plug in the three counts (Fig. 20, bottom):
 
 $$
 \begin{aligned}
-S_{\mathrm{late}} &= \frac{255}{600}\cdot\frac{123}{255}\cdot\frac{67}{255}\cdot\frac{59}{255} \approx 0.0125, \\
-S_{\mathrm{on}} &= \frac{345}{600}\cdot\frac{7}{345}\cdot\frac{340}{345}\cdot\frac{79}{345} \approx 0.0026
+S_{\mathrm{late}} &= \frac{255}{600}\times\frac{123}{255}\times\frac{67}{255}\times\frac{59}{255} \\
+&\approx 0.0125, \\
+S_{\mathrm{on\ time}} &= \frac{345}{600}\times\frac{7}{345}\times\frac{340}{345}\times\frac{79}{345} \\
+&\approx 0.0026
 \end{aligned}
 $$
 
-Divide the first score by their sum. The result is about **83% late**. The model has a clear preference.
+The late score outweighs the on-time score by nearly five to one; normalizing gives **83% late, 17% on time**.
 
-![Counts of long trips, crossings, and rainy trips within each class, with the two probability products on the right.](/images/notes/machine-learning/en/naive-bayes-counts-and-products.svg)
+Why is it called *naive*? Because in our city, "far" and "not across the river" are *not* independent—together they point straight at the southwestern suburbs or northern edge. Check the raw ledger: all **17** historical orders matching those three facts were late (100% empirically, not 83%). Even though broken independence distorts the raw probability number, the ranking still puts late comfortably on top, so the classification decision comes out right. In practice (such as spam filters counting words like `free` or `winner`), add **Laplace smoothing** so a zero count never wipes out an entire product, and sum **log probabilities** to prevent floating-point underflow.
 
-*Fig. 20 The model says 83%. All seventeen matching trips in last month's ledger were late.*
+![Top bar charts tally far, across-river, and rain rates across 255 late and 345 on-time orders; bottom panel multiplies proportions for a far, west-bank, rainy order to obtain 83% late while noting that all 17 matching historical orders ran late.](/images/notes/machine-learning/en/naive-bayes-counts-and-products.svg)
 
-Why the gap? A long trip on the west bank points toward the southwest suburbs. Even within a class, distance and bank can carry overlapping information. Multiplying the marginal frequencies gives “west bank” the weight it usually has downtown. The model picks the right class here, but the probability deserves some caution. Seventeen observations are also a small sample for estimating a rate.
+*Fig. 20 Naive Bayes replaces sparse joint counts with fast per-column products; probabilities can drift when features correlate, yet class rankings often hold firm.*
 
-The same counting trick works for email. Count words such as *free* and *winner* in spam and ordinary mail. Smoothing keeps one unseen word from wiping out the entire product. Adding log probabilities avoids multiplying thousands of very small numbers.
+We have now tested **six distinct classifiers** on the exact same north–south river city. Line them up side by side—each showing its 2D decision map on the left and its 3D score surface on the right (Fig. 21):
 
-![Six classifiers above the same city, each paired with a cross section through its score.](/images/notes/machine-learning/en/classifier-gallery-and-surfaces.svg)
+- **Logistic regression** and **linear SVM** both draw flat tilted planes $\to$ straight cuts (differing in log loss vs. wide-street hinge loss).
+- **$d^2$ polynomial SVM** bends the score surface into a parabolic bowl $\to$ a clean circle; **RBF SVM** stacks local hills and pits $\to$ a fluid boundary tracking both downtown and the riverbank.
+- **KNN ($k=15$)** builds a local voting terrain without any global formula.
+- **Naive Bayes** tiles the city into crisp blocks based on discrete feature bins.
 
-*Fig. 21 A slope, a plane, a bowl, a landscape, and two kinds of steps can all be cut at a threshold.*
+Choosing a classifier is never about picking the fanciest name—it is about matching the model's allowed surface geometry to the true shape of your data.
 
-The classifiers all saw the same orders. Logistic regression and a linear SVM draw straight cuts. The squared-distance lift draws a circle. RBF bends around the ring and river. KNN draws a coastline. The three binary facts give Naive Bayes a six-kilometer arc and a border along the bank. Looking at the shape often tells us more about a model's likely mistakes than its name does.
+![Six-panel gallery pairing the 2D city decision boundary and 3D score surface for Logistic Regression, Linear SVM, d^2 Kernel SVM, RBF Kernel SVM, KNN (k=15), and Naive Bayes.](/images/notes/machine-learning/en/classifier-gallery-and-surfaces.svg)
 
-### 16 A model with 99.14% accuracy misses every fake claim
+*Fig. 21 Six classifiers, six score landscapes. Every 2D boundary on the left is simply the zero-level (or 0.5-probability) coastline of the 3D surface on the right.*
 
-Amy opens a different sheet. The shop has **20,000 refund claims** for training. Only **210** were fraudulent. Two columns are available at review time, the age of the account and how many refunds it requested in the previous month.
+### 16 Class imbalance: When 99.1% accuracy catches nothing
 
-The next month brings 5,000 claims, of which 43 are fraudulent. A rule that clears every claim gets $4{,}957/5{,}000=99.14\%$ right. It misses all 43. Ordinary logistic regression at the default threshold catches 19 and lets 24 through.
+Once delivery estimates and late warnings were running smoothly, Amy ran into a new headache: **fraudulent refund claims**. Some customers received hot dumplings, then tapped "never delivered" in the app and asked for a full refund.
 
-One way to handle **class imbalance** is to weight the training loss. With $N$ examples, $K$ classes, and $N_c$ rows of class $c$, the setting `class_weight="balanced"` gives each class the same total weight.
+Amy pulls **20,000 past refund records** for training and locks away **5,000 claims from the following month** as a test set. Start with two plain features: the horizontal axis is **account age in days** (from a few days to several thousand, spread on a log scale), and the vertical axis is **refund requests in the past month** (0 to 6).
+
+But this table differs from the 600 delivery orders in one crucial way: **the two classes are wildly uneven**. Only **210** of the 20,000 training records are fraud (**1.05%**); the other **19,790** are honest claims. In the 5,000-claim test set, only **43** are fraud (**0.86%**). This is **class imbalance**.
+
+First, the classic trap. Suppose someone writes a lazy "model" that ignores both columns and approves every claim as honest (Fig. 22, left). On the 5,000 test claims its accuracy is
+
+$$
+\mathrm{Accuracy} = \frac{4{,}957}{5{,}000} = 99.14\%
+$$
+
+The dashboard looks golden, yet **none of the 43 frauds is caught**. For rare events—fraud, disease screening, equipment failure—overall accuracy is a broken ruler: simply siding with the majority buys ninety-nine points for free.
+
+Now train a **plain logistic regression** with default threshold $t = 0.5$ (Fig. 22, center). It sees the high-risk upper-left corner—new accounts filing refunds often—and catches **19** frauds in the 5,000 test claims, while flagging **11** honest customers. Not bad, yet **24** frauds slip through. Why is it so timid? Look back at binary cross-entropy: honest claims outnumber fake ones **94 to 1**, so every step that moves the boundary right to catch one more fraud drags a crowd of honest claims into the loss. To lower the average loss, it retreats.
+
+Two direct fixes.
+
+The first is **class weighting**. Multiply each sample by a weight $\omega_i$: 1 for honest claims, and roughly $19{,}790/210 \approx 94$ for each fraud (the idea behind `class_weight="balanced"`):
 
 $$
 \begin{aligned}
-\omega_c &= \frac{N}{K N_c}, \\
-L &= -\frac{1}{n}\sum_{i=1}^{n}\omega_{y_i}\Bigl[y_i\log p_i \\
-&\qquad\quad + (1-y_i)\log(1-p_i)\Bigr]
+L = -\frac{1}{n}\sum_{i=1}^{n}\omega_i\Bigl[&y_i\log p_i \\
+&+ (1 - y_i)\log(1 - p_i)\Bigr]
 \end{aligned}
 $$
 
-A fraudulent example now counts about $19{,}790/210\approx94.24$ times as much as an ordinary one with the same loss. At a threshold of 0.5, the weighted fit catches all 43 and raises 259 false alarms. That factor of 94 comes from the training counts. Amy still has to work out what a missed claim costs.
+The model is told, in effect, that missing one fraud costs as much as misjudging 94 honest claims. After reweighting (Fig. 22, right), the boundary retreats far down and to the right, catching **all 43 frauds (43/43)**—and pulling **259** honest claims into the review pile.
 
-**Does a weighted score of 0.5 still mean half the claims are fraudulent?** Take claims with identical features. Let $p$ be the fraction that are fraudulent and give them all the same score $q$. Count each legitimate claim once and each fraudulent one $a$ times. Differentiate the expected log loss with respect to $q$ and set the derivative to zero.
+One subtlety is easy to miss: **the 94× weighted model's output is no longer a calibrated fraud probability.** Scaling the positive-class loss by 94 is equivalent to adding a constant shift $\ln(94) \approx 4.54$ to the log-odds. When the weighted model reports **0.50** (log-odds 0), removing that shift leaves true log-odds $-\ln(94)$, which corresponds to a real fraud probability of
+
+$$
+p_{\mathrm{real}} = \frac{1}{1+94} \approx 1.05\%.
+$$
+
+So cutting at 0.5 on the weighted model really means "flag any claim whose true fraud probability exceeds about 1%." It catches every fraud by lowering the bar drastically, not because half of those 259 honest customers are secretly fraudsters.
+
+The second fix is **oversampling** (more broadly, **resampling**): leave the loss alone and copy each of the 210 fraud records about 94 times in the training set so the classes are roughly even. Linear logistic regression then learns a boundary that almost exactly overlaps the 94× weighted one, again catching 43 and raising 259 false alarms—counting a sample 94 times and multiplying its loss by 94 are the same arithmetic. (The opposite fix, undersampling the majority class, throws away too much honest data.)
+
+Either way, one rule is non-negotiable: **resampling belongs strictly inside the training folds; validation and test sets must keep the real ~1% prevalence.** Duplicate the test set into a 50/50 split and the reported false-alarm rate shrinks almost a hundredfold—until launch day, when the support line melts.
+
+![Three panels over the 5,000-claim test set (log account age versus recent refunds): predicting all honest reaches 99.14% accuracy with 0 of 43 frauds caught; plain logistic regression catches 19, misses 24, and raises 11 false alarms; 94× weighting or oversampling catches all 43 at the cost of 259 false alarms.](/images/notes/machine-learning/en/imbalance-weights-and-resampling.svg)
+
+*Fig. 22 With under 1% fraud, predicting "honest" for everyone already scores 99.14%; class weights or training-time oversampling catch every fraud, at the cost of flagging 259 honest customers.*
+
+### 17 Precision, recall, and F1: Two kinds of mistakes, two separate ledgers
+
+Comparing the plain model (caught 19, missed 24, 11 false alarms) with the weighted one (caught 43, missed 0, 259 false alarms), which is better? Accuracy alone cannot settle it, because classifiers make **two fundamentally different mistakes**.
+
+Call a real fraud a **positive** and a raised alarm a positive prediction. The 5,000 test claims fall into a four-cell **confusion matrix** (Fig. 23, top):
+
+- **True positive (TP)**: a real fraud correctly flagged.
+- **False negative (FN)**: a real fraud let through (**missed fraud**).
+- **False positive (FP)**: an honest customer wrongly flagged (**false alarm**).
+- **True negative (TN)**: an honest customer cleared.
+
+On the 5,000 claims: plain logistic regression raises **30 alarms** (TP = 19, FP = 11), misses **24** (FN), and clears 4,946 (TN); the 94× weighted model raises **302 alarms** (TP = 43, FP = 259), misses **0**, and clears 4,698.
+
+Two rulers follow directly—**precision** and **recall**:
 
 $$
 \begin{aligned}
-L(q)&=-ap\log q-(1-p)\log(1-q),\\
-L'(q)&=-\frac{ap}{q}+\frac{1-p}{1-q},\\
-q^*&=\frac{ap}{ap+1-p}.
-\end{aligned}
-$$
-
-Set $a=94$. Among 95 otherwise identical claims, suppose just one is fraudulent. The 94 legitimate claims carry one vote each. The remaining claim carries 94 votes all by itself. The two sides balance at a score of **0.5**, even though the actual rate is **$1/95$, about 1.05%**.
-
-Here each group could choose its own score. A fitted logistic regression shares coefficients across groups, so the change needn't follow this formula exactly. Before using scores to budget for refunds, Amy should check calibration on validation data with the original class proportions. Among claims with similar scores, how often does fraud actually occur?
-
-A second approach is **resampling**. Put 94 copies of each positive example into the training set, counting the original as one of the 94. Its loss then appears 94 times. With matching normalization and relative regularization strength, this gives the same objective as integer weighting. Here 94 is a rounded approximation, and the demonstration gets the same confusion matrix.
-
-We could also sample fewer ordinary claims, at the price of discarding information. Either way, resample only the training part of each fold. Leave validation and test frequencies alone.
-
-![Account age and recent refunds, with an increasingly broad region flagged for review.](/images/notes/machine-learning/en/imbalance-weights-and-resampling.svg)
-
-*Fig. 22 The weighted boundary catches more fraud and sends many more ordinary claims to Amy.*
-
-### 17 How much is one more catch worth?
-
-A **true positive** (TP) is fraud caught. A **false negative** (FN) is fraud missed. A **false positive** (FP) is a legitimate claim flagged for review. A **true negative** (TN) is a legitimate claim cleared.
-
-The plain model raises 30 alarms. Of those, 19 are right and 11 are wrong. It misses 24 and correctly clears 4,946. The weighted model raises 302 alarms. Of those, 43 are right and 259 are wrong. It misses none and correctly clears 4,698.
-
-$$
-\begin{aligned}
-\mathrm{Accuracy} &= \frac{TP+TN}{TP+TN+FP+FN}, \\
 \mathrm{Precision} &= \frac{TP}{TP+FP}, \\
-\mathrm{Recall} &= \frac{TP}{TP+FN}, \\
-F_1 &= \frac{2\,\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}} \\
-&= \frac{2TP}{2TP+FP+FN}
+\mathrm{Recall} &= \frac{TP}{TP+FN}.
 \end{aligned}
 $$
 
-Watch the denominators. **Recall** starts with the 43 fraudulent claims and asks how many we found. It rises from $19/43\approx44\%$ to 100%. **Precision** starts with Amy's review queue and asks how many entries there are fraudulent. It falls from $19/30\approx63\%$ to $43/302\approx14\%$.
+- **Precision** asks: of the alarms raised, how many are real? The plain model hits $19/30 \approx 63\%$; the weighted model drops to $43/302 \approx 14\%$—six of every seven alarms accuse an honest customer.
+- **Recall** asks: of the 43 real frauds, how many were caught? The plain model catches $19/43 \approx 44\%$; the weighted model gets $43/43 = 100\%$.
 
-For a fixed model, lowering the threshold cannot reduce recall. What happens to precision depends on the next claims admitted. Flag everyone and we have perfect recall with precision of just $43/5{,}000=0.86\%$.
+Precision and recall sit on opposite ends of a see-saw: raise the alarm bar and precision climbs while recall falls; lower it and recall reaches the ceiling while precision drops.
 
-The harmonic mean $F_1$ puts pressure on the smaller of the two numbers. Even precision of 1 with recall of 0.1 gives only about 0.18. Here the ordinary model scores about **0.52** and the weighted one **0.25**.
+To summarize both in one number, the usual choice is the **F1 score**, the harmonic mean of precision and recall:
 
-![Two confusion matrices and the costs of the two policies. Their lines cross when one miss costs about 10.33 false alarms.](/images/notes/machine-learning/en/confusion-matrices-and-f1.svg)
+$$
+\begin{aligned}
+F_1 &= \frac{2\,\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}} \\
+&= \frac{2TP}{2TP+FP+FN}.
+\end{aligned}
+$$
 
-*Fig. 23 Moving to the weighted default catches 24 more fraudulent claims and produces 248 more false alarms.*
+Why harmonic rather than ordinary average? Consider a timid model that raises four alarms a month, all correct: $P=1.0$, $R=0.1$. The arithmetic mean generously says 0.55; the harmonic mean says $F_1 = \frac{2\times 1\times 0.1}{1.1}\approx \mathbf{0.18}$. One weak leg collapses the score, so no model can hide a lopsided tradeoff. Here the plain model's F1 is about **0.52**, while the weighted model falls to **0.25** because its precision is so low.
 
-Subtract the two bills. If the only costs are missed fraud and false alarms, the switch pays for itself when a miss costs more than $248/24\approx10.3$ times a false alarm. The ratio **10.3** answers a question about these two decisions. The ratio **94** answered a question about the composition of the training set.
+So should the higher-F1 plain model win? **Not necessarily.** F1 treats one miss and one false alarm as roughly equally bad, but real businesses rarely do. With the same test numbers, let a missed fraud cost $c_{\mathrm{FN}}$ and a false alarm cost $c_{\mathrm{FP}}$ (manual review plus goodwill):
 
-Count one false alarm as one unit. If a miss costs five, the plain model costs $11+24\times5=131$ units against 259 for the weighted model. At twenty units per miss the first bill rises to 491. The other stays at 259.
+$$
+\begin{aligned}
+\mathrm{Cost}_{\mathrm{plain}} &= 24\,c_{\mathrm{FN}} + 11\,c_{\mathrm{FP}}, \\
+\mathrm{Cost}_{\mathrm{weighted}} &= 0\,c_{\mathrm{FN}} + 259\,c_{\mathrm{FP}}.
+\end{aligned}
+$$
 
-### 18 ROC curves and the order of the queue
+Setting them equal gives the break-even point:
 
-Lay the five thousand claims in a row, lowest score first. Put a spotlight over the right-hand end. Every claim in the light goes to Amy. The left edge of the beam is our threshold $t$.
+$$
+\frac{c_{\mathrm{FN}}}{c_{\mathrm{FP}}} = \frac{259 - 11}{24 - 0} = \frac{248}{24} \approx 10.3.
+$$
 
-![The beam selects high scores. In the inset a separate example with two frauds and three genuine claims traces five steps on a ROC curve.](/images/notes/machine-learning/en/imbalance-spotlight.svg)
+If a fake refund costs 18 yuan and annoying a loyal customer costs 5 yuan (a ratio of 3.6, left of 10.3), the plain model is cheaper—we should favor precision. If a missed fraud costs more than **10.3×** a false alarm—as in large fraud or missed disease screening—the weighted model wins and recall should dominate. Keep two numbers separate: the **94×** from Section 16 is a **training weight** that compensates for class frequencies; the **10.3×** here is a **business cost threshold** for deployment.
 
-*Fig. 24 Moving the edge lets more claims in. The ordering stays fixed.*
+![Two 4-cell confusion matrices on the same 5,000 claims: plain model with 30 flags (19 caught, 24 missed, 11 false alarms) and 94× weighted model with 302 flags (all 43 caught, 259 false alarms), plus precision, recall, F1, and a cost line chart crossing at a 10.3 cost ratio.](/images/notes/machine-learning/en/confusion-matrices-and-f1.svg)
 
-Lower the threshold. Each fraudulent claim that enters raises the true positive rate. Each legitimate one raises the false positive rate. Plot the second rate along the horizontal axis and the first up the vertical axis.
+*Fig. 23 Precision measures how trustworthy an alarm is; recall measures how many frauds are caught; F1 punishes a lopsided score—yet real decisions return to the relative cost of misses and false alarms.*
+
+### 18 ROC curves and AUC: Separate ranking from where you draw the line
+
+One question was left hanging in Section 17: precision, recall, and F1 all depend on the single cut $t = 0.5$. But logistic regression outputs a continuous score from 0 to 1; why must we cut at 0.5? Lower the threshold and the plain model can catch more frauds too.
+
+To judge a model's **ability to rank frauds ahead of honest claims** independently of any threshold, we use the **ROC curve** (Receiver Operating Characteristic) and the area beneath it, **AUC** (Area Under the Curve).
+
+Picture the construction (Fig. 24, left and center). Sort the 5,000 claims by model score from high to low, and use a horizontal threshold ruler $t$ that slides from $t=1$ at the top to $t=0$ at the bottom. Everything above the ruler is flagged, everything below is cleared. After each claim crossed, record two proportions:
 
 $$
 \begin{aligned}
 \mathrm{TPR}(t) &= \frac{TP(t)}{TP(t)+FN(t)}, \\
-\mathrm{FPR}(t) &= \frac{FP(t)}{FP(t)+TN(t)}
+\mathrm{FPR}(t) &= \frac{FP(t)}{FP(t)+TN(t)}.
 \end{aligned}
 $$
 
-Try the five claims in the inset of Fig. 24. With no ties, the order from highest to lowest is **fraud, legitimate, fraud, legitimate, legitimate**. Two claims are fraudulent, so each one takes us up by $1/2$. Each of the three genuine ones takes us right by $1/3$.
+The vertical axis is the **true positive rate** (recall—how many real frauds are caught); the horizontal axis is the **false positive rate** (the share of honest claims wrongly flagged).
 
-The first third of the plot is half full. The other two thirds are full. The area comes to $\tfrac13\times\tfrac12+\tfrac23=\tfrac56$. Now compare each fraud with each legitimate claim. The first fraud beats all three, the second beats two. Five wins in six pairs. The same **$5/6$**.
+- At the very top ($t=1$), nothing is flagged and the curve starts at $(0,0)$.
+- When the ruler passes a fraud, the curve rises one step; when it passes an honest claim, the curve moves right one step.
+- At the bottom ($t=0$), everything is flagged and the curve ends at $(1,1)$.
 
-The result is the **receiver operating characteristic** (ROC) curve. Perfect ranking climbs the left edge before moving across the top. Random ordering follows the diagonal on average. The area under the curve, **AUC**, has a useful interpretation in pairs. In the integral below, $u$ is the false positive rate and $\mathrm{ROC}(u)$ is the height of the curve.
+A perfect model stacks all 43 frauds on top: the curve jumps from $(0,0)$ to $(0,1)$, then runs along the top edge to $(1,1)$, enclosing **AUC = 1**. A coin-flip model mixes the classes uniformly, follows the 45° diagonal, and encloses **AUC = 0.5**.
+
+A five-claim example removes the mystery from AUC (Fig. 24, right). Suppose two frauds ($F$) and three honest claims ($H$) rank, high to low, as **F, H, F, H, H**. Each fraud moves the curve up $1/2$; each honest claim moves it right $1/3$. It rises half a unit, shifts right a third, rises to the top, then shifts right twice—so the staircase area is
+
+$$
+\frac{1}{2}\times\frac{1}{3} + 1\times\frac{2}{3} = \frac{5}{6} \approx 0.833.
+$$
+
+Count the other way (Fawcett, 2006): the two frauds and three honest claims form $2\times 3 = 6$ cross-class pairs. How many pairs have the fraud scored higher? The first fraud beats all three honest claims; the second beats the last two but loses to the first—**5 pairs**, and $5/6 \approx 0.833$.
+
+That is AUC's most useful probability reading: pick a random fraud with score $s_+$ and a random honest claim with score $s_-$; AUC is the probability the model ranks the fraud higher (ties count half):
 
 $$
 \begin{aligned}
-\mathrm{AUC} &= \int_0^1 \mathrm{ROC}(u)\,\mathrm{d}u \\
-&= P(s_+ > s_-) + \frac{1}{2}P(s_+ = s_-)
+\mathrm{AUC} &= \int_0^1 \mathrm{TPR}(u)\,\mathrm{d}u \\
+&= P(s_+ > s_-) + \frac{1}{2}P(s_+ = s_-).
 \end{aligned}
 $$
 
-Draw one fraudulent claim and one legitimate one at random. Award one point if the fraudulent claim scores higher, half for a tie, and zero if it scores lower. Average over all possible pairs. That is AUC. A value near 0.99 tells us about the ranking. It doesn't tell us that 99% of claims were classified correctly.
+So AUC = **0.992** does not mean 99.2% accuracy; it means that in 99.2% of random fraud-vs-honest pairs, the fraud scores higher. The misranking rate is only **0.8%**.
 
-Leave account age out and retrain. AUC drops from **0.992 to 0.92**. Counting a tie as half a miss, that's about eight lost points per thousand pairs versus eighty. The ranking loss has grown **tenfold**. Many of the false claims in this example came from newly opened accounts.
+![Left: 5,000 claims sorted vertically by score with a threshold ruler sweeping down; center: the full ROC curve and shaded AUC; right: a five-claim staircase area of 5/6 and 5 wins out of 6 cross-class pairs, illustrating AUC's ranking-probability meaning.](/images/notes/machine-learning/en/imbalance-spotlight.svg)
 
-![ROC curves with and without account age, and the two operating points of the ordinary and weighted models.](/images/notes/machine-learning/en/roc-auc-comparisons.svg)
+*Fig. 24 Sweep the threshold from high to low: step up at a fraud, right at an honest claim. The area under the curve is exactly the probability that a random fraud outranks a random honest claim.*
 
-*Fig. 25 The curves at left illustrate the effect of account age. On the right, the two points come directly from the confusion matrices in Fig. 23.*
+With a threshold-free ruler in hand, two things become clear (Fig. 25).
 
-At the same numerical threshold of 0.5, the plain model catches 19 with a false positive rate of $11/4957\approx0.22\%$. The weighted model catches 43 at $259/4957\approx5.22\%$.
+First, **how much each feature helps**. Keeping both account age and recent refunds gives AUC **0.992** (misranking **0.8%**); dropping account age and scoring on refund count alone drops AUC to **0.92**. That sounds like a small difference until you compare error rates: from 0.8% to 8%, a **tenfold** increase. Account age is the sharpest clue for catching batch fake accounts.
 
-Lower the ordinary model's threshold far enough and it too catches all 43 in this sample. Changing the threshold moves us along the existing curve. Retraining with weights may change the ordering as well. The near overlap here is an observation about these data.
+Second, **the real gap between the plain and 94× weighted models**. Plot both on the low-false-alarm ROC zoom (Fig. 25, right, with FPR expanded to 0%–6%). Surprisingly, **the two ROC curves lie almost on top of each other, both with AUC ≈ 0.992.** Their ranking ability is nearly identical; the difference is where the default $t=0.5$ stops on the curve: the plain model sits low (19/43 caught, 0.22% FPR), the weighted model high (43/43 caught, 5.22% FPR). Lower the plain model's threshold and its operating point slides up the same curve—no retraining required.
 
-If Amy can inspect thirty claims a night, it is worth asking one last, very concrete question on validation data. How many of the first thirty actually need her attention?
+That suggests the two-step routine for imbalanced classification: **first compare ranking ability (AUC and related measures) to choose the model and features; then, on validation data, choose the operating threshold from real false-alarm/miss costs or review capacity.** One more caution: with 1% prevalence, an FPR of just 5% times thousands of honest customers yields hundreds of false alarms a day. If Amy's team can manually review only 30 claims a night, ask one practical question on validation data: of the top 30 ranked claims, how many are real fraud? (That is the view of precision-recall curves and top-$K$ hit rates.)
+
+![Left: ROC curves comparing models with and without account age, showing AUC 0.992 versus 0.92 and misranking rising from 0.8% to 8%; right: low-FPR zoom where the plain and 94× weighted curves nearly coincide, with operating points at 19/43 caught and 0.22% FPR versus 43/43 caught and 5.22% FPR.](/images/notes/machine-learning/en/roc-auc-comparisons.svg)
+
+*Fig. 25 The right panel zooms into the first 6% of false-positive rates: weighted and plain models share almost the same ROC curve; they mainly stop at different operating points.*
+
+## 3 Clustering: Peel Off the Labels and Let the Map Grow Its Own Neighborhoods (Ideas 19–22)
+
+For the first eighteen sections, a column of correct answers guided the model—whether the task was guessing minutes, flagging late orders, or catching fake refunds. That setting is **supervised learning**. Now erase the on-time and late colors from the 600 city orders and keep only the raw `(east, north)` coordinates.
+
+Without labels, what can data still tell us? Sam and Amy are planning their next move: one downtown kitchen cannot serve the far suburbs and east bank well, so they want to see how orders naturally form regions and where a **second kitchen** might go. Grouping unlabeled samples by similarity is **clustering**, the classic task of **unsupervised learning**.
+
+### 19 K-means clustering: Drop a few pins and let them assign and move
+
+The simplest and most common first clustering algorithm is **K-means**. Its idea is as direct as sticking pins in a map: choose how many regions to look for (hyperparameter $k$; start with $k=4$), then place $k$ pins representing region centers (**centroids** $\boldsymbol{\mu}_1,\dots,\boldsymbol{\mu}_k$). The objective is the **total squared distance** from all 600 orders to their assigned pin (within-cluster **inertia**):
+
+$$
+J = \sum_{i=1}^{n}\bigl\|\mathbf{x}_i - \boldsymbol{\mu}_{c_i}\bigr\|_2^2.
+$$
+
+The loop alternates two steps:
+
+1. **Assign**: each order joins its nearest pin, $c_i = \operatorname*{arg\,min}_j \|\mathbf{x}_i - \boldsymbol{\mu}_j\|_2^2$. Geometrically, perpendicular bisectors draw the city into convex polygons.
+2. **Move**: each pin moves to the arithmetic mean of its assigned orders, $\boldsymbol{\mu}_j = \frac{1}{|C_j|}\sum_{i\in C_j}\mathbf{x}_i$.
+
+After each round $J$ can only fall or stay put. On these 600 orders the pins stop moving after about **15 rounds**, converging at $J \approx \mathbf{2{,}096}$ (Fig. 26, top left).
+
+Re-light the erased late labels and a business clue appears: the pins in the southwestern suburbs and northern university area sit almost entirely on late orders. Amy thinks about coupons; Sam sees **two candidate sites for a second kitchen** in those two circles. Real estate still needs bridge access, traffic, rent, and lunch crowds—pins only know straight-line squared distance.
+
+K-means has two tempers to watch.
+
+The first is **starting positions**. Fig. 26 top right shows an unlucky start: two pins land in dense downtown and none in the southwest suburbs. After iterating, downtown is split straight into east and west halves and the suburbs are absorbed elsewhere; inertia stalls at $J \approx \mathbf{4{,}096}$—nearly double. K-means only moves downhill, so once trapped in a **local optimum** it cannot climb out.
+
+Two simple fixes: run several starts and keep the best (`n_init`), and replace pure random placement with **K-means++**—the first pin is a random order; each next pin picks an order with probability proportional to its squared distance $D(\mathbf{x})^2$ from the nearest existing centroid, spreading the starting pins out.
+
+The second temper is that **$k$ is chosen by hand**. Trying $k=1$ through $8$:
+
+- $k=1:\ 10{,}542$; $k=2:\ 5{,}912$; $k=3:\ 3{,}131$; $k=4:\ 2{,}096$;
+- $k=5,6,7,8:\ 1{,}674,\;1{,}300,\;1{,}116,\;969$.
+
+$J$ always falls as pins are added (at $k=600$, one pin per order, $J=0$, with no grouping at all). Plotted (Fig. 26, bottom left), the drop is steep until **$k=4$** and then flattens—the **elbow method**. The elbow is a clue, not a verdict; business interpretability still decides.
+
+One geometric limit is built into K-means: **it only draws perpendicular bisectors, so it prefers round, compact, similarly sized blobs.** Look at the long east-bank strip in Fig. 26 top left—narrow as a ribbon, stretching north-south for kilometers. K-means only sees distance to a center and cuts it across the waist, north half in one group, south half in another. Keeping irregular shapes requires another idea.
+
+![Top left: k=4 after 15 rounds with four districts, two candidate second-kitchen sites, and the narrow east-bank strip cut in two; top right: a bad start splitting downtown east-west and stalling at J≈4,096; bottom left: elbow curve for k=1 to 8 bending at k=4; bottom right: multiple starts and K-means++ as fixes.](/images/notes/machine-learning/en/kmeans-convergence-badstart-elbow.svg)
+
+*Fig. 26 K-means is fast and simple, and `n_init` plus K-means++ avoid bad starts; but it only knows distance to a center, so it cuts an elongated riverbank strip across the middle.*
+
+### 20 Hierarchical clustering: From 600 islands to one family tree
+
+If you do not want to commit to $k$ up front, or let pins slice the riverbank, **agglomerative hierarchical clustering** works bottom-up.
+
+Begin with all 600 orders as **600 singleton groups**. Each round, pick the pair of current groups that is "most natural to merge" and fuse them; repeat from 600 to 599, 598, ... until one tree covers the city.
+
+What counts as natural depends on **linkage**:
+
+- **Single linkage**: distance between the **closest** pair, $\min_{a\in A,b\in B} d(a,b)$; tends to chain along thin threads.
+- **Complete linkage**: distance between the **farthest** pair, $\max_{a\in A,b\in B} d(a,b)$; prefers tight clumps.
+- **Average linkage**: mean distance over all cross-group pairs.
+- **Ward linkage**: the pair whose merge adds the **smallest increase in within-cluster squared error**.
+
+Ward's merge cost looks familiar:
+
+$$
+\Delta\mathrm{SSE}(A,B) = \frac{|A|\cdot|B|}{|A|+|B|}\,\bigl\|\boldsymbol{\mu}_A-\boldsymbol{\mu}_B\bigr\|_2^2.
+$$
+
+Recall Section 7, where the first decision-tree split cut 20 orders into 10 near and 10 far and dropped squared error by 4,805. This is the same variance identity in reverse—a tree split subtracts this term; Ward clustering pays it. Quick check: merging two 50-order neighborhoods whose centers are 2 km apart costs $\frac{50\times 50}{50+50}\times 2^2 = 100$; larger or more separated groups cost much more.
+
+Plotting all merges from 600 groups to one gives a **dendrogram** (Fig. 27, left): leaves sit along the bottom, each merge is a horizontal bar, and **bar height is the cost of that merge**. Low bars join neighboring blocks; near the top, genuinely separated districts are forced together and heights jump (from 44.9 to 75.9 to 89.2).
+
+The beauty of the tree is that **one run yields every granularity**: lower the horizontal cut for finer districts, raise it for broader regions, without rerunning the algorithm. Cutting near height **40** yields **four districts** (Fig. 27, right)—downtown, university, southwestern suburbs, and the **entire east-bank strip intact**.
+
+Look closer at the outskirts, though: dozens of isolated farmhouses are still forced into the nearest group because nothing can be rejected, stretching boundaries. And maintaining pairwise cluster distances becomes expensive in memory and time beyond tens of thousands of samples.
+
+![Left: bottom-up Ward dendrogram with the top merges rising sharply and a horizontal cut at height 40 yielding four groups—downtown, riverside strip, university, and southwest suburbs; right: the matching city map showing the entire east-bank strip in one group while outlying houses are forced into nearby districts.](/images/notes/machine-learning/en/hierarchical-dendrogram-cut.svg)
+
+*Fig. 27 A higher bar means the merged groups were farther apart; cutting where heights jump gives several granularities at once and preserves the elongated riverbank strip.*
+
+### 21 DBSCAN density clustering: Spread through crowded streets and leave isolated houses as noise
+
+If what we really want are **dense neighborhoods** and isolated outlying homes marked separately, why not cluster directly by **density**?
+
+**DBSCAN** (Density-Based Spatial Clustering of Applications with Noise; Ester, Kriegel, Sander, and Xu, 1996) abandons guessing $k$ and uses two intuitive knobs: search radius `eps` ($\varepsilon$) and minimum neighbor count `min_samples` ($m$).
+
+For any order $\mathbf{x}_i$, draw a circle of radius $\varepsilon$ centered on it; all orders inside, including itself, form its $\varepsilon$-neighborhood:
+
+$$
+N_\varepsilon(\mathbf{x}_i) = \bigl\{\mathbf{x}_j : d(\mathbf{x}_i,\mathbf{x}_j) \le \varepsilon\bigr\}.
+$$
+
+Sweeping this ruler across the city gives each order one of three roles (Fig. 28, top left):
+
+- **Core point**: at least $m$ orders lie in its $\varepsilon$-circle ($|N_\varepsilon(\mathbf{x}_i)|\ge m$)—it sits in a busy neighborhood.
+- **Border point**: fewer than $m$ in its own circle, but it lies within the $\varepsilon$-circle of a core point—it joins that neighborhood but **spreads no further**.
+- **Noise point**: neither core nor next to a core—marked as isolated noise, not forced into any group.
+
+Clustering spreads like a relay through dense blocks: start from an unvisited core point; any core point within distance $\le \varepsilon$ joins the same cluster (note: core-to-core distance $\le \varepsilon$, not merely circles touching), and the chain continues until only border points and empty space remain.
+
+Because it only asks whether density chains step by step—regardless of whether a group is round or elongated—DBSCAN walks along the east-bank apartments from building to building, joins the entire north-south strip, and neatly marks dozens of outlying houses as noise.
+
+But $\varepsilon$ must be chosen well. Fix `min_samples = 4` and compare three radii (Fig. 28, bottom):
+
+- **$\varepsilon = 0.3\text{ km}$**: too short; a street's width breaks the chain. The riverbank shatters into pieces, the city yields **15 groups**, and **141 orders** become noise.
+- **$\varepsilon = 0.6\text{ km}$**: about one neighborhood stride; cleanly finds **4 complete districts** plus **51 noise points**.
+- **$\varepsilon = 1.0\text{ km}$**: too long; the circle crosses the river and open land, merging districts. Only **3 groups** remain.
+
+DBSCAN's strengths and weakness are equally clear: no preset cluster count, arbitrary curved and elongated dense shapes, natural outlier separation—but one global radius struggles when the old town is packed shoulder to shoulder and new villas sit far apart.
+
+![Top: DBSCAN core-point chain spreading, a border point stopping further expansion, and an isolated noise point; bottom: city maps for ε=0.3 with 15 groups and 141 noise, ε=0.6 with 4 groups and 51 noise, and ε=1.0 bridging the river for 3 groups.](/images/notes/machine-learning/en/dbscan-flood-and-eps-sweep.svg)
+
+*Fig. 28 DBSCAN does not draw lines around centers; it floods along dense core chains, tracing the long riverbank while honestly leaving outlying houses outside every cluster.*
+
+### 22 Gaussian mixture models and four clusterers on one city: Give every order a probabilistic ledger
+
+The previous three clusterers, whether drawing circles, building a tree, or spreading by density, end with a hard list: each order belongs to A or B. But real cities do not have knife-sharp borders. At the bridgehead stands an order touching downtown on the west bank and one step from the riverside strip on the east; forcing it to either side discards information.
+
+A **Gaussian Mixture Model (GMM)** changes the question from "where are the centers?" to "which set of probability hills covers the map?" Each group is no longer a bare coordinate but a **2D Gaussian hill** (see the site's [normal distribution note](/en/notes/normal-distribution/) for how covariance stretches and rotates an ellipse): mean vector $\boldsymbol{\mu}_k$ locates the hill, covariance matrix $\boldsymbol{\Sigma}_k$ sets its width, tilt, and elongation, and mixing weight $\pi_k$ sets its share of the city. Stacking $K$ hills gives the density over the whole map:
+
+$$
+\begin{aligned}
+p(\mathbf{x}) &= \sum_{k=1}^{K}\pi_k\,\mathcal{N}(\mathbf{x}\mid\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k), \\
+\pi_k &\ge 0,\quad \sum_{k=1}^{K}\pi_k=1.
+\end{aligned}
+$$
+
+Covariance pays off immediately: the long east-bank strip becomes a narrow ellipse stretched north-south with a **17:1** aspect ratio. On these 600 orders, **five components** fit best: four ellipses cover downtown, riverside, university, and southwest suburbs, while the fifth spreads into a broad, faint ellipse catching scattered outlying customers (Fig. 29, top left).
+
+The chicken-and-egg problem: during training we know neither each order's component nor each component's center and shape. **Expectation–Maximization (EM)** untangles it with an alternating loop—the probabilistic upgrade of K-means:
+
+- **E-step (soft assignment)**: with current ellipse parameters, compute for each order $i$ and component $k$ the posterior probability (the **responsibility**):
+
+$$
+r_{ik} = \frac{\pi_k\,\mathcal{N}(\mathbf{x}_i\mid\boldsymbol{\mu}_k,\boldsymbol{\Sigma}_k)}{\sum_{j=1}^{K}\pi_j\,\mathcal{N}(\mathbf{x}_i\mid\boldsymbol{\mu}_j,\boldsymbol{\Sigma}_j)}.
+$$
+
+- **M-step (weighted update)**: instead of hard labels, use $r_{ik}$ as weights to recompute each component's effective count $N_k=\sum_i r_{ik}$, share, mean, and covariance:
+
+$$
+\begin{aligned}
+\pi_k &= \frac{N_k}{n}, \\
+\boldsymbol{\mu}_k &= \frac{\sum_i r_{ik}\mathbf{x}_i}{N_k}, \\
+\boldsymbol{\Sigma}_k &= \frac{\sum_i r_{ik}(\mathbf{x}_i-\boldsymbol{\mu}_k)(\mathbf{x}_i-\boldsymbol{\mu}_k)^{\mathsf T}}{N_k}.
+\end{aligned}
+$$
+
+E and M alternate, raising the log-likelihood each round; here it settles after about **11 rounds**.
+
+Back to the bridge order (Fig. 29, top right): GMM writes a clear soft bill—**69%** riverside, **22%** downtown, **9%** across the other three. These are not decorative labels: in the next M-step, the order pulls the riverside ellipse with weight **0.69** and helps update downtown with **0.22**, so no border case is forced to one side.
+
+Four clusterers side by side on the same north-south river city (Fig. 29, bottom):
+
+- **K-means**: fast and simple, only nearest centers, good for compact blobs, cuts the narrow riverbank strip in half.
+- **Hierarchical**: gives a whole nested tree in one run; cutting four groups preserves the riverside strip but forces in outlying houses.
+- **DBSCAN**: spreads through dense core chains, keeps the narrow strip and marks noise, but dislikes uneven density.
+- **Gaussian mixture**: fits tilted, elongated, overlapping ellipses, covers both the 17:1 strip and the faint background, and reports soft membership probabilities.
+
+![Top left: five Gaussian ellipses including a 17:1 east-bank strip and a broad dashed background oval; top right: the bridge order's soft responsibilities of 69% riverside, 22% downtown, and 9% other; bottom: K-means, Ward, DBSCAN, and GMM compared on the same city map.](/images/notes/machine-learning/en/gmm-em-and-four-clusterers.svg)
+
+*Fig. 29 Without labels, the clusterer you choose depends on what you believe a group looks like: a round blob, a family tree, a dense chain, or an overlapping tilted ellipse.*
+
+## 4 Dimensionality Reduction and Neural Networks: Change the Coordinates, Then Let the Model Build Features (Ideas 23–24)
+
+### 23 Principal component analysis (PCA): Compressing a twenty-column customer ledger into two axes
+
+After the map's latitude and longitude, Amy turns to a thicker **customer behavior table**: 400 regular customers, each described by **20 columns**—orders per week, average spend, share of late-night orders, share ordering spicy food, vegetarian share, coupon use, distance from the kitchen, and so on.
+
+Trying to see customer types by eye hits a wall. Two columns make one scatter plot, but picking pairs from 20 columns gives $\binom{20}{2}=190$ scatter plots—even pinned across a wall, no one can assemble 190 local slices into one picture in their head. We need a way to **compress 20 columns into 2 new axes** while keeping as much information as possible—**dimensionality reduction**, and its classic linear tool is **Principal Component Analysis (PCA)**, tracing back to Karl Pearson's 1901 geometric search for the best-fitting line and plane through a cloud of points.
+
+Start with the simplest case: **two columns into one** (Fig. 30, top left). Plot "share of late-night orders" against "share of spicy orders"; they often rise together—night owls tend to love heat—so the cloud forms a slanted band. Dropping one column flattens the cloud onto an axis and throws away much of its spread. The smarter move is to **rotate the ruler**: place a new axis along the band's longest direction and project every point onto it. That single diagonal axis keeps **93%** of the combined variance; the short perpendicular axis keeps only 7%.
+
+Add a third column, "distance from the kitchen," and the cloud floats in 3D (Fig. 30, top right). The longest first axis keeps **73%**; among directions strictly perpendicular to it, the second longest keeps another **24%**. Two orthogonal axes span a 2D sheet, and compressing 3D to 2D retains **97%** of the variation.
+
+How do we algebraically rotate out that variance-maximizing axis? First subtract each column's mean to get the column-centered data matrix $X\in\mathbb{R}^{n\times p}$. Because the 20 columns mix yuan, counts, and percentages—units wildly different—first **standardize** each column so that changing yuan to cents does not tilt the principal axis toward spending. (And if supervised prediction follows, fit standardization and rotation strictly inside each training fold.)
+
+For any unit direction $\mathbf{w}$ ($\|\mathbf{w}\|_2=1$), projected customer coordinates are $X\mathbf{w}$. The first principal component $\mathbf{w}_1$ maximizes the variance of those projections:
+
+$$
+\begin{aligned}
+\mathbf{w}_1 &= \operatorname*{arg\,max}_{\|\mathbf{w}\|_2=1}\operatorname{Var}(X\mathbf{w}) \\
+&= \operatorname*{arg\,max}_{\|\mathbf{w}\|_2=1}\mathbf{w}^{\mathsf T}S\mathbf{w}, \\
+S &= \frac{1}{n-1}X^{\mathsf T}X,
+\end{aligned}
+$$
+
+where $S$ is the sample covariance matrix of the centered data. Linear algebra answers cleanly: the maximizer is the **unit eigenvector** of the symmetric matrix $S$ for its largest eigenvalue $\lambda_1$; the second direction, orthogonal to $\mathbf{w}_1$, is the eigenvector $\mathbf{w}_2$ for $\lambda_2$, and so on. In practice, the numerically stabler **singular value decomposition** $X=U\Sigma V^{\mathsf T}$ yields the directions directly (columns of $V$ are the principal axes; $\lambda_j=\sigma_j^2/(n-1)$).
+
+Stacking the first $m$ axes into $W_m=[\mathbf{w}_1,\dots,\mathbf{w}_m]$ and multiplying the table gives the reduced coordinates; each axis's explained variance share is
+
+$$
+Z = XW_m, \qquad
+\mathrm{EVR}_j = \frac{\lambda_j}{\sum_{k=1}^{p}\lambda_k}.
+$$
+
+Keep one pair of look-alike terms distinct: PCA's "variance" is the **spread of the point cloud along an axis**, how much customers differ. It is not the **model variance** from the bias–variance decomposition in Section 8, where changing the training sample makes predictions wobble.
+
+Back to Amy's 400×20 table (Fig. 30, bottom). In the variance shares, **PC1 takes 38%–39%**, **PC2 another 27%–28%**; together just **two axes keep about 66%** of the table's variation, while the remaining 18 axes hold 34%. Plot 400 customers on $(PC1, PC2)$ and color them by original features, and four vivid groups emerge: **night owls** (late, spicy, coupon-heavy), **office lunchers** (weekday lunch, pickup), **family dinners** (moderate portions, mild), and **party orders** (most boxes, weekend). Twenty dense numeric columns finally become one readable business portrait.
+
+![Top left: two columns projected onto one diagonal axis keeping 93% of variance; top right: three columns reduced to two orthogonal axes keeping 73%+24%=97%; bottom left: all 20 variance shares with the top two keeping 66%; bottom right: 400 customers on PC1×PC2 forming night owls, office lunchers, family dinners, and party orders.](/images/notes/machine-learning/en/pca-projections-and-customer-clouds.svg)
+
+*Fig. 30 PCA rotates orthogonal axes so the main variation scattered across 20 columns concentrates in the first two principal components, letting a high-dimensional crowd show itself on a 2D sheet.*
+
+### 24 Neural networks: Let hidden layers fold the map until a straight line suffices
+
+The last idea invites a look back at the road we traveled. In Section 4, to make a line follow a curved ring, a human added "squared distance" and clock coordinates `(across, up)`; in Section 13, to enclose downtown, a human chose an RBF kernel to stack hills and pits. If the task becomes recognizing a traffic photo, a speech clip, or a thousand-word complaint, no one can write down which hundreds of hand-built columns to create. **Can the algorithm learn the new features itself from data?**
+
+That is the core idea of a **neural network**. Strip away the mystique and its smallest part is the **logistic regression unit** from Section 11—a weighted sum followed by a Sigmoid. Line many units into a **hidden layer**, stack layers, and you have a classic **multilayer perceptron (MLP)** (Fig. 31, top left).
+
+On the 600-order north-south river city, the input stays two raw coordinates `(east, north)`: no squared terms, no kernel choice. Pass them through two hidden layers of 16 units each to one output unit emitting late probability ($2\to16\to16\to1$):
+
+$$
+\begin{aligned}
+\mathbf{h}_1 &= \sigma(W_1\mathbf{x}+\mathbf{b}_1), \\
+\mathbf{h}_2 &= \sigma(W_2\mathbf{h}_1+\mathbf{b}_2), \\
+p &= \sigma(\mathbf{w}^{\mathsf T}\mathbf{h}_2+b).
+\end{aligned}
+$$
+
+Count the learnable knobs: first layer $2\times16$ weights plus 16 biases (48); second $16\times16$ plus 16 (272); output $16\times1$ plus 1 (17)—**337 parameters** total. (The demo uses Sigmoid throughout to connect with logistic regression; modern deep nets more often use ReLU in hidden layers to ease vanishing gradients.)
+
+Why must a nonlinear activation sit after every layer? Remove them and only linear maps remain: $W_2(W_1\mathbf{x}+\mathbf{b}_1)+\mathbf{b}_2=(W_2W_1)\mathbf{x}+(W_2\mathbf{b}_1+\mathbf{b}_2)$. Stack ten or a hundred layers and they still collapse to one linear map; the boundary stays straight. The nonlinearity between layers is what lets the network stretch and fold the original space.
+
+Training these 337 parameters still uses the same tools as Sections 2 and 11: **binary cross-entropy** plus **gradient descent**. The only new name is **backpropagation**—not new mysticism, just the chain rule applied backward from the loss through output, second, and first layers to compute all 337 partial derivatives and take one step against the gradient:
+
+$$
+\theta \leftarrow \theta - \eta\,\nabla_\theta L.
+$$
+
+Feeding the 600 orders repeatedly (one full pass is an **epoch**), the loss curve falls steadily (Fig. 31, top right): by about **epoch 432**, training log loss is near **0.09**, and the network draws a smooth boundary hugging downtown and the east bank—without a single hand-built feature.
+
+More illuminating is prying open the hidden layers. Shrink the second hidden layer from 16 units to **2** ($2\to16\to2\to1$) and retrain; now the output just before the last layer, $(h_1,h_2)$, can be plotted directly (Fig. 31, bottom). Compare the panels: downtown on-time orders, surrounded on all sides on the geographic map and impossible to cut with one straight line, have been pushed by the network into one corner of $(h_1,h_2)$, while late orders along the river, southwest, and university are folded to the other side. The final output unit really does separate the two classes by **drawing one ordinary straight line**.
+
+That is what **representation learning** means: every hidden layer works for the final layer, molding raw data into coordinates where one cut suffices. Swap the task back to predicting minutes: drop the final Sigmoid, output a real number, and change the loss to mean squared error; the framework still does regression.
+
+Step back and stay calm. Neural networks are powerful—for images, audio, and text, where raw inputs are messy and human feature-writing is hopeless, learned representations are often irreplaceable. But on medium-sized business tables of thousands to hundreds of thousands of rows with clear column meanings, random forests and gradient boosting remain very hard to beat, easier to tune, and faster to train. Let validation data—not belief—decide.
+
+![Top left: 2-16-16-1 MLP architecture with 337 parameters; top right: training loss falling to 0.09 after 432 epochs with a smooth learned boundary; bottom: geographic (east, north) map versus the learned 2-unit hidden space (h1, h2), where downtown is folded into one corner so the final cut is a straight line.](/images/notes/machine-learning/en/mlp-architecture-and-space-folding.svg)
+
+*Fig. 31 Neural networks do not invent a new cutting tool—hidden layers repeatedly fold the distorted map until the last layer needs only a straight line.*
+
+## 5 The Next Rain: How to Choose a Model, and Habits More Durable Than Any Name
+
+Twenty-four ideas from Ben's "five minutes per kilometer" note to hidden layers folding their own coordinates: they look diverse, yet all stand on the four foundations from the opening. In a real project you do not need to memorize a catalog; start from the question and the shape of the data (Fig. 32, top):
+
+- **Predict a continuous number (regression)**: with a clear trend and interpretable column weights, start with **linear regression**, using **Ridge/Lasso** against overfitting and noisy columns; for tabular nonlinearity and interactions, **random forests** and **gradient boosting** are sturdy workhorses; for rules a business team must read one by one, keep a shallow **decision tree**.
+- **Predict a class or probability (classification)**: always start with **logistic regression** as a fast baseline and see how far a linear boundary goes; for curved boundaries with a few thousand rows, standardize and try **RBF SVM** or **KNN**; for sparse word counts and text, **Naive Bayes** is light and fast; with rare positives (fraud, faults, screening), watch the accuracy trap and use **class weights / training-time resampling** with **precision, recall, F1, ROC-AUC, and a business-cost threshold**; for images, audio, or long text, let a **neural network** learn its own representations.
+- **No labels, looking for groups (clustering)**: round compact blobs, try **K-means** (remember `n_init` and K-means++); a multigranular family tree, use **hierarchical clustering**; long curved dense regions plus isolated noise, **DBSCAN**; tilted overlapping groups with soft membership, **Gaussian mixtures**.
+- **Too many columns to see (dimensionality reduction)**: standardize, then use **PCA** to reduce twenty columns to two or three principal axes and see the skeleton.
+
+When a paper or toolbox later introduces an algorithm you have never heard of, stay calm and ask three questions:
+
+1. **Which of the four problems does it answer?** (Guess a number, classify, group, or reduce dimensions?)
+2. **What shape does it allow the answer to take?** (A line, steps, local hills, or repeatedly folded space?)
+3. **What objective and method does it use to learn parameters?** (Closed-form least squares, gradient descent, greedy splits, or alternating EM?)
+
+After those three questions, even an unfamiliar name has a place on the map.
+
+Finally, more durable than the 24 names are the **four practical habits** that outlast any algorithm (Fig. 32, bottom):
+
+1. **Hold out a test set**: lock away clean samples at the start and touch them only once at the end to check generalization.
+2. **Cross-validate**: rotate model and hyperparameter choices inside the training set; keep scaling, resampling, and feature selection inside every training fold so validation never leaks.
+3. **Regularize and control complexity**: flexible models love to memorize noise; whether it is polynomial degree, penalty $\lambda$, tree depth, street width, or neighbors $k$, always keep a rein on flexibility.
+4. **Choose the right metric**: never worship one overall accuracy or the default 0.5 threshold; separate the model's ranking ability from the decision made by drawing a line based on real error costs.
+
+![Top: model starting points organized by regression, classification, clustering, and dimensionality reduction plus three questions for any new model; bottom: four practice habits—hold out a test set, cross-validate, regularize, and pick the right metric.](/images/notes/machine-learning/en/model-choice-compass.svg)
+
+*Fig. 32 Models will keep changing, but asking three questions and keeping four habits will carry you through most real data problems.*
+
+A month later, rain falls on the city again.
+
+Behind the counter, no one panics. Ben's old five-kilometer rule is a crumpled ball at the corner of the desk. Amy watches the delivery table scroll live order numbers on the laptop beside the register—the system now adds roughly **6 minutes** of rain buffer on wet nights and highlights the east-bank and outer-ring orders most likely to cross the 40-minute line for earlier dispatch. The phone countdown ticks steadily. Outside in the wet dusk, Ben swings onto his electric scooter, latches the insulated box, and rides into the rain. Free-order payouts have fallen sharply. And on the city map Sam pinned to the wall, two circles near the southwestern corner and beside the university now mark the sites of a second kitchen.
+
+![Behind the counter on a rainy night, Amy calmly watches the delivery table on her laptop and the phone countdown; a crumpled old rule note and plain delivery box sit at the desk's corner, while outside in the rain Ben rides away on his electric scooter with the insulated box.](/images/notes/machine-learning/second-rain-calm-dispatch.webp)
+
+*The same rain, with a way of deciding that grew out of the data.*
 
 ---
 
-## 3 Clustering along the river
-
-Amy would like to send out different coupons in different neighborhoods. She pulls up last month's 600 orders, hides the delivery time and the late flag, and keeps just the two coordinates.
-
-Most of the dots gather around the kitchen. A smaller group sits in the southwest. Another lies across the river to the northeast.
-
-The awkward addresses are the apartments on the east bank. Walk along the embankment and the two ends of the row are kilometers apart. Look across the water and the offices are almost close enough to touch. Ben still has to ride all the way to the bridge.
-
-Until now we could always look up $y$ somewhere. There isn't a row in Amy's ledger that says “I belong to neighborhood three.” **With only the coordinates to go on, what makes two households neighbors?**
-
-### 19 K-means puts four pins in the map
-
-Suppose Amy can print four kinds of coupon. Put $k=4$ pins in the map, one for the center of each neighborhood. We'll call each center a **centroid**.
-
-Hold the pins still. Assign each order to its nearest pin. Now hold the assignments still. Move each pin to the mean position of the orders that chose it.
-
-$$
-\begin{aligned}
-c_i&=\arg\min_j\|\mathbf x_i-\boldsymbol\mu_j\|^2,\\
-\boldsymbol\mu_j&=\frac{1}{|C_j|}\sum_{i\in C_j}\mathbf x_i.
-\end{aligned}
-$$
-
-Why the mean? Back in Section 1 we had to quote a single delivery time to everyone. The mean gave us the smallest sum of squared errors. Do the same calculation twice, once for east and once for north, and we have the new location of the pin.
-
-Add up the squared distances from all the orders to their own pins. This within-cluster sum of squares is called **inertia**.
-
-$$
-J=\sum_{i=1}^{n}\|\mathbf x_i-\boldsymbol\mu_{c_i}\|^2.
-$$
-
-Changing assignments lets an order move to a closer pin. Moving the pins gives each group the best center for its present members. Neither step can increase $J$. In the first round the pins jump into the crowds. Then they move by smaller and smaller amounts. This time they come to rest after **15 rounds**, with $J$ close to **2,096**.
-
-Amy turns the late flags back on. Almost every order around two of the pins, in the southwestern suburbs and around the university, ran late. She had been thinking of sending extra coupons there. Sam circles the same two spots as **possible sites for a second kitchen**. Before signing a lease they'll need to check the bridges, the roads, the rent and the lunch rush. The pins have only accounted for squared distances as the crow flies.
-
-**Can all four pins sit still in the wrong places?** Start again with two downtown, one by the university and one on the riverbank. That leaves the southwest empty. Downtown splits in half, with the entire suburb assigned to the western half. Nobody wants to move first. This time $J$ stops at **4,096**.
-
-We've found a local minimum. One remedy is to try several starts with `n_init` and keep the run with the lowest inertia. Another is to give the second pin a better chance of landing somewhere useful.
-
-**K-means++** picks an order at random as the first center. Let $D_i$ be the distance from order $i$ to the nearest center already chosen. Draw the next center with probability
-
-$$
-P(i)=\frac{D_i^2}{\sum_j D_j^2}.
-$$
-
-One house lies four kilometers from its nearest pin. Another lies just one kilometer away. The first is sixteen times as likely to get the next pin. The southwest has a fighting chance.
-
-![Two placements of four centroids and a curve showing inertia for one through eight centers.](/images/notes/machine-learning/en/kmeans-convergence-badstart-elbow.svg)
-
-*Fig. 26 Two runs settle in different places. The curve asks how much Amy gains by printing one more kind of coupon.*
-
-For $k=1$ through $8$ the figures are **10,542, 5,912, 3,131, 2,096, 1,674, 1,300, 1,116 and 969**. Adding a fourth pin saves 1,035. A fifth saves only 422. Looking for a bend like this one near four is the **elbow method**.
-
-Why bother looking for a bend? We could get the error all the way down to zero by putting a pin on every order. Amy would have to print 600 kinds of coupon.
-
-Draw the perpendicular bisector between any two pins. Each side goes to the nearer pin. The resulting straight edges enclose convex regions, a poor fit for that long, narrow stretch of apartments. About a third of the strip at the north end joins the university. The southern part picks up **29 downtown orders** from across the water.
-
-### 20 Hierarchical clustering starts with the nearest doors
-
-Try starting at the other end. Give each of the 600 orders its own neighborhood. Merge the best pair. Of the 599 groups left, merge another pair. By the time the whole city is one neighborhood we've made 599 joins. We can draw them as a tree.
-
-For two houses, measuring the distance is easy. What should we measure once we have three buildings on one side and half a street on the other?
-
-**Single linkage** takes the closest pair across the two groups. **Complete linkage** takes the most distant pair. **Average linkage** measures every pair across the divide and takes the mean. Write $d_{ab}$ for the distance between two homes.
-
-$$
-\begin{aligned}
-d_{\rm single}(A,B)&=\min_{a\in A,b\in B}d_{ab},\\
-d_{\rm complete}(A,B)&=\max_{a\in A,b\in B}d_{ab},\\
-d_{\rm average}(A,B)&=\frac{\sum_{a\in A,b\in B}d_{ab}}{|A|\,|B|}.
-\end{aligned}
-$$
-
-Picture a row of streetlights ten meters apart. With single linkage we can follow the chain all the way down the street at ten meters per join. With complete linkage the distance between the ends soon becomes expensive. This is the choice behind `linkage`.
-
-For the city map we use **Ward's method**. It brings back the sum of squares. If two neighborhoods have to share a single pin, how much extra squared distance will that cost?
-
-$$
-\Delta J=\frac{|A|\,|B|}{|A|+|B|}
-\|\boldsymbol\mu_A-\boldsymbol\mu_B\|^2.
-$$
-
-Take two households two kilometers apart. The shared pin lands halfway between them. Each pays $1^2$, for an increase of two. Now put ten households on each side, keeping the same distance between centers. The increase is twenty. At each step we take the pair with the smallest increase. A join, once made, stays made.
-
-![A horizontal cut crosses four branches of a dendrogram. The apartments form one continuous strip on the map.](/images/notes/machine-learning/en/hierarchical-dendrogram-cut.svg)
-
-*Fig. 27 Only a few leaves are shown. Count the vertical branches crossing the cut to count the groups.*
-
-To read a **dendrogram**, pick two leaves at the bottom and follow their branches up. The height of the first horizontal bar where they meet tells us the scale of their merger. Two leaves can sit side by side on paper simply because that was a convenient way to draw the branches.
-
-A cut through the long branches in Fig. 27 gives four groups. The neighbors along the bank have already joined low in the tree. The join across the river lies above our cut. This time the whole row of apartments gets the same coupon.
-
-### 21 Where DBSCAN stops
-
-A handful of houses lie well outside the city. Both methods so far give every one of them a neighborhood. Amy would quite like to see those long trips up the hill separately.
-
-Draw a circle of radius $\varepsilon$ around order $\mathbf x_i$. Set `eps` to 0.6 km and `min_samples` to four. Count the order at the center too.
-
-$$
-\begin{aligned}
-N_\varepsilon(i)&=\{j:d(\mathbf x_i,\mathbf x_j)\le\varepsilon\},\\
-i\text{ is a core point}&\iff |N_\varepsilon(i)|\ge 4.
-\end{aligned}
-$$
-
-Start at a **core point** and color the orders inside its circle. Whenever another core point turns up, draw a circle around that one and keep going. The ends of the embankment can be kilometers apart and still belong to the same cluster.
-
-One house at the end of the row has only three orders in its own circle. It lies inside the circle of a core point next door. It's a **border point**. It gets the neighborhood coupon, but it can't pass the coupon farther up the hill. A house outside the reach of every core point is left as **noise**.
-
-That stopping rule matters. A sparse string of border points between two crowds can't carry the color across. Connecting the crowds takes a chain of core points, each within reach of the next.
-
-![A cluster grows along the bank through neighboring core points. Three maps show radii of 0.3, 0.6 and 1.0 km.](/images/notes/machine-learning/en/dbscan-flood-and-eps-sweep.svg)
-
-*Fig. 28 Keep the minimum count at four and change only the radius. Fifteen groups become four, then three.*
-
-At **0.6 km** we get **four groups** and **51 orders** left out. Shrink the circle to **0.3 km** and the links break. We have **15 groups** and **141 noise points**. At **one kilometer** neighborhoods begin to run together. Only **three groups** remain.
-
-DBSCAN lets the number of groups emerge from the data. We still have to choose what counts as dense. A single building downtown can supply four orders. Out in the suburbs that might take several blocks. One radius has a hard time doing justice to both. Those 51 orders are isolated at this particular scale. They still belong in the ledger.
-
-### 22 A Gaussian mixture gives the bridge a split vote
-
-An order at the bridge is close to the downtown crowd and right on the edge of the riverside apartments. Move it a few meters and its neighborhood number might change. Amy would like to know how closely it resembles a typical riverside order.
-
-Replace each pin with a [two-dimensional Gaussian](/en/notes/normal-distribution/). Viewed from above, points of equal density trace ellipses. The mean $\boldsymbol\mu_k$ places the center. The covariance $\boldsymbol\Sigma_k$ sets the orientation and the lengths of the axes. The mixture weight $\pi_k$ tells us the share of orders attributed to this component overall.
-
-This time we fit **$K=5$** components. Four settle over the main neighborhoods. A fifth spreads wide enough to take in scattered homes on the outskirts. We give them their place names after the fit.
-
-$$
-\begin{aligned}
-p(\mathbf x)&=\sum_{k=1}^K\pi_k\,\mathcal N(\mathbf x\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k),\\
-\pi_k&\ge 0,\qquad \sum_k\pi_k=1.
-\end{aligned}
-$$
-
-To draw an ellipse we need to know which orders belong to it. To tell which orders belong to it we need the ellipse. **Expectation maximization**, or EM, takes turns answering those questions.
-
-In the **E-step**, hold the ellipses still. For order $i$, work out how much density each component contributes at that address. Divide by the total contribution from all five. This fraction is the component's **responsibility** for the order.
-
-$$
-\begin{aligned}
-q_{ik}&=\pi_k\,\mathcal N(\mathbf x_i\mid\boldsymbol\mu_k,\boldsymbol\Sigma_k),\\
-r_{ik}&=\frac{q_{ik}}{\sum_j q_{ij}}.
-\end{aligned}
-$$
-
-In the **M-step**, hold those fractions still. When we computed the mean position of the riverside orders before, each address had either one vote or none. Now it can have 0.69 of a vote. Add up the votes for each component, $N_k=\sum_i r_{ik}$, then use them to update its center, shape and share.
-
-$$
-\begin{aligned}
-\boldsymbol\mu_k&=\frac{1}{N_k}\sum_i r_{ik}\mathbf x_i,\\
-\mathbf u_{ik}&=\mathbf x_i-\boldsymbol\mu_k,\\
-\boldsymbol\Sigma_k&=\frac{1}{N_k}\sum_i r_{ik}\mathbf u_{ik}\mathbf u_{ik}^{\mathsf T},\\
-\pi_k&=N_k/n.
-\end{aligned}
-$$
-
-The two steps alternate, keeping the log likelihood of the observed orders from decreasing. This run settles after about **11 rounds**. The riverside ellipse stretches along the bank with an aspect ratio of about **17 to 1**. For the order at the bridge, the riverbank gets **69%** of the vote, downtown **22%**, and the other three components **9%** between them.
-
-![Five Gaussian ellipses cover the city. Four smaller maps compare the treatment of the riverbank and isolated homes.](/images/notes/machine-learning/en/gmm-em-and-four-clusterers.svg)
-
-*Fig. 29 Follow the narrow strip east of the river. The pins divide it, the tree and the dense neighborhoods keep it together, and the ellipse gives the bridge a split vote.*
-
-Those percentages tell us how the model accounts for the order. To find out which coupon the household will actually use, Amy will have to send one.
-
----
-
-## 4 Twenty columns on one sheet of paper
-
-Sending coupons by address soon runs into a snag. In one apartment someone orders a single box of spicy dumplings late at night. Next door a family orders six boxes every weekend. It's a short walk between the two doors and a long way from one useful offer to the other.
-
-![A reader eats alone at night while a family shares dumplings around a table. A small neighborhood map lies between them.](/images/notes/machine-learning/midnight-customers-and-second-kitchen.webp)
-
-*Two households next door to each other might be far apart on another map.*
-
-### 23 Principal component analysis and the direction of a shadow
-
-Amy switches from orders to customers. Her new table has **400 rows, one per customer, and 20 columns**. How often do they order? How much do they spend? What fraction of their orders come late at night? How often do they ask for something spicy, order vegetarian dumplings or use a coupon?
-
-Plot two columns at a time and we need $\binom{20}{2}=190$ scatterplots. By the last one it's hard to remember who was in that little group by the edge of the first.
-
-Start with two columns, the share of orders placed late at night and the share that were spicy. In this sample the two tend to rise together. The dots form a slanted band. If we can keep just one number for each customer, what should it be?
-
-Draw an axis through the center of the cloud. Drop a perpendicular from each dot to the axis and read off the position of its shadow. Turn the axis across the band and the shadows bunch up. Turn it along the band and they spread out. **Principal component analysis** (PCA) takes the direction with the most spread in the projected values as its first principal direction.
-
-Here that one axis retains about **93% of the variance** in the two columns. The variance measures differences between customers. Back at the dartboard in Section 8 we kept one address fixed and measured how much its prediction changed across five training samples.
-
-Add distance from the kitchen as a third column. The dots float up into space. Find the longest direction, then look for the greatest remaining spread in a direction perpendicular to the first. Those two axes span a sheet of paper. Project the dots onto it. The first axis accounts for **73%** of the variance and the second another **24%**. Together they keep **97%**. We lose only the small variations in the thickness of the cloud.
-
-**How do we turn the axis with algebra?** Subtract each column's mean to form the centered matrix $X$. Here we also divide by the column standard deviations. With money, counts and proportions side by side, we'd hate to see the axis swing around just because we changed dollars to cents. For a later prediction task, fit these transformations and the axes inside each training fold.
-
-Pick a unit vector $\mathbf w$. The 400 projected coordinates are $X\mathbf w$. We fix the length at one to compare directions fairly. Doubling the length alone would quadruple the variance.
-
-$$
-\begin{aligned}
-S&=\frac{X^{\mathsf T}X}{n-1},\\
-\operatorname{Var}(X\mathbf w)
-&=\frac{\|X\mathbf w\|^2}{n-1}\\
-&=\mathbf w^{\mathsf T}S\mathbf w.
-\end{aligned}
-$$
-
-There's the covariance matrix $S$ that set the direction of the Gaussian ellipses. Arrange its orthonormal eigenvectors $\mathbf v_1,\ldots,\mathbf v_p$ in decreasing order of eigenvalue. We can write any unit direction as $\mathbf w=\sum_j a_j\mathbf v_j$. Then
-
-$$
-\begin{aligned}
-\mathbf w^{\mathsf T}S\mathbf w
-&=\sum_j a_j^2\lambda_j\\
-&\le\lambda_1\sum_j a_j^2=\lambda_1.
-\end{aligned}
-$$
-
-The projected variance is a weighted average of the eigenvalues. The largest it can reach is $\lambda_1$, and pointing along $\mathbf v_1$ gets us there. For the second axis we have to stay perpendicular to the first. Remove that first option and repeat the argument.
-
-We can also take the singular value decomposition $X=U\Sigma V^{\mathsf T}$ directly. The columns of $V$ give the directions, with eigenvalues $\lambda_j=\sigma_j^2/(n-1)$. Keep the first $m$ columns in $V_m$. Here's the new table and the cumulative fraction of variance it explains.
-
-$$
-\begin{aligned}
-Z&=XV_m,\\
-\mathrm{EVR}_{1:m}&=\frac{\sum_{j=1}^m\lambda_j}{\sum_{j=1}^p\lambda_j}.
-\end{aligned}
-$$
-
-![A line and a plane catch the shadows of two clouds. Below them are twenty variance shares and a scatterplot of 400 customers.](/images/notes/machine-learning/en/pca-projections-and-customer-clouds.svg)
-
-*Fig. 30 These projections use three different tables. In the full twenty-column table the first two axes account for 38% and 28%.*
-
-The $400\times20$ table now fits in $400\times2$. Four clouds come into view. Amy goes back to the original columns and colors the dots by the share of late-night orders. The group on the right lights up. She switches to coupon use. The same group lights up again. **Night owls.**
-
-The group at the bottom orders lunch at the office. Farther up are the families who eat together on weekends. The little group at the very top orders far more dumplings at a time than anyone else. Those customers look like people having friends over.
-
-PCA supplied the coordinates. Amy supplied the names by returning to the ledger. That **66%** has a precise denominator, the total variance in the twenty columns. If the next task is to predict coupon use, a quiet little feature in the remaining 34% might be just the one we need.
-
----
-
-## 5 A neural network learns new coordinates
-
-### 24 The last cut of a multilayer perceptron is still straight
-
-Unfold the map of 600 deliveries one last time. Downtown orders arrive on time. The outer ring runs late. A narrow strip of late orders hugs the east bank. Wherever we moved the logistic regression line in Section 11, something got left on the wrong side.
-
-In Section 13 we thought to add $\mathrm{east}^2+\mathrm{north}^2$ to the table. A straight cut upstairs could then draw a circle downstairs. What would we have added if we hadn't spotted the circle?
-
-Let's change coordinates again. This time we have a different way to judge the new ones. With PCA we looked at the spread of the projected dots. Now we have the late flag. We can ask **how well the new coordinates predict a late delivery**.
-
-Take a logistic regression apart. First comes a weighted sum with a bias, then an S-shaped function $\sigma$. Put sixteen such units side by side. Each sees the same east and north coordinates with its own weights and bias. That gives us sixteen numbers. A second row of sixteen units reads all sixteen numbers from the first. One last unit reports the probability of a late delivery.
-
-This is a **$2\to16\to16\to1$ multilayer perceptron** (MLP). The two inner rows are hidden layers. With the sigmoid activations used in this example, an order travels from left to right in three steps.
-
-$$
-\begin{aligned}
-\mathbf h_1&=\sigma(W_1\mathbf x+\mathbf b_1),\\
-\mathbf h_2&=\sigma(W_2\mathbf h_1+\mathbf b_2),\\
-p&=\sigma(\mathbf w^{\mathsf T}\mathbf h_2+b).
-\end{aligned}
-$$
-
-Count the parameters. The first row gets two weights and a bias per unit, $16\times3=48$. The next gets sixteen weights and a bias per unit, $16\times17=272$. The last unit gets another seventeen. In all, **337 numbers** determine how the map bends.
-
-What if we leave out the hidden activations? Expand the first two layers.
-
-$$
-\begin{aligned}
-&W_2(W_1\mathbf x+\mathbf b_1)+\mathbf b_2\\
-&=(W_2W_1)\mathbf x+(W_2\mathbf b_1+\mathbf b_2).
-\end{aligned}
-$$
-
-A new set of weights and a new bias. Even a hundred such layers collapse to one affine transformation. Put a sigmoid at the end and the set of locations with probability one half is still a straight line. The nonlinear steps in between let the map bend. Another common activation is $\operatorname{ReLU}(z)=\max(0,z)$.
-
-**How does a weight near the input know which way to move?** An order ran late and the network gave it only $p=0.2$. From the binary log loss in Section 11 we get a derivative of $p-y=-0.8$ at the output score $z$. Suppose the weight from one second-layer unit to the output is $0.5$. The derivative with respect to that unit's output is $-0.8\times0.5=-0.4$.
-
-If that unit currently outputs $h=0.5$, going back through its sigmoid multiplies by $h(1-h)=0.25$. By the time we reach its weighted sum, the derivative is $-0.1$. Where a unit feeds several others, add the contributions coming back along all the paths.
-
-This repeated use of the chain rule is **backpropagation**. Once we have the derivatives, a gradient descent step for all the parameters $\theta$ looks familiar.
-
-$$
-\theta\leftarrow\theta-\eta\nabla_\theta L.
-$$
-
-After **432 passes** through the 600 orders, the network's training log loss reaches **0.09**. Logistic regression stopped at **0.575** on the same orders. We still need fresh deliveries to tell us how much better tomorrow evening will go.
-
-![A two-hidden-layer network and its city boundary. A second network with two final hidden units makes the learned coordinates visible.](/images/notes/machine-learning/en/mlp-architecture-and-space-folding.svg)
-
-*Fig. 31 Some units and connections are omitted above. Follow the same orders from left to right through the smaller network below.*
-
-Pause at the lower right of Fig. 31. To see what a hidden layer does, we shrink the second row from sixteen units to **two and retrain**. Take the two numbers those units produce as horizontal and vertical coordinates. Plot all 600 deliveries again.
-
-Downtown used to be surrounded by late orders. Now it's tucked into a corner. The last unit can separate most on-time deliveries with one straight cut along $\mathbf w^{\mathsf T}\mathbf h_2+b=0$. Trace that cut back to east and north and it curves around downtown, pulling in beside the river.
-
-If Sam wants minutes again tomorrow, we can keep the hidden architecture. Let the last layer report a real number directly, $\widehat t=\mathbf w^{\mathsf T}\mathbf h_2+b$. Retrain on actual minutes with mean squared error and we have a regression network.
-
-Put the boundary back in the gallery in Fig. 21. Its closest relative by eye is the RBF SVM. The network learned two layers of coordinates from the labels. The SVM started with a rule for how similarity falls with distance and learned how much weight to give each support vector.
-
-A photo of dumplings, a voice order or a message saying “same as last time, a little less spicy” takes some ingenuity to turn into useful columns by hand. A neural network can learn those representations layer by layer. For our tidy table of distance, weather and time of day, I'd try the gradient boosting model from Section 10 first. That gives the network a score to beat.
-
----
-
-## The next time it rains
-
-Fifteen models later, we've only changed the question a handful of times. When I come across a model I haven't seen before, I like to ask three things.
-
-**What question does it answer?** “38 minutes” and “a 30% chance of running late” take up about the same space on a phone. They need different labels and different losses. With no labels, do we want to put customers into groups or just get a good look at them?
-
-**What shape can it draw?** A straight line can't enclose downtown. The nearest pin has trouble following the riverbank. Sketching the boundary we expect on a scrap of paper often helps more than memorizing another name.
-
-**How does it learn that shape?** A tree compares the error saved by each cut. A mixture alternates between assigning shares and fitting ellipses. A network sends derivatives back along its connections. Sometimes, as with PCA, a single matrix decomposition will do.
-
-When it's our turn, leave next month's orders in a drawer. Validate on earlier months, refitting preprocessing inside each training fold, tuning the settings and keeping complexity in check. If we're predicting the future, the validation period should follow the training period. Once the model and threshold are settled, open the drawer.
-
-One last stop at Amy's desk. How many claims can she check in an evening? How many minutes does an extra review cost? How much does a missed claim cost? Only now do we know what to make of that 99.14% score.
-
-![Starting points for predicting numbers, predicting labels, finding groups and reducing dimensions, with three questions and four final checks.](/images/notes/machine-learning/en/model-choice-compass.svg)
-
-*Fig. 32 Start with the question and pick a first model you can check.*
-
-![Rain on the window again. Ben waits at the counter with his helmet while Amy checks the open refunds ledger.](/images/notes/machine-learning/second-rain-calm-dispatch.webp)
-
-*A month later, another wet evening.*
-
-The countdown gives itself about six extra minutes. The kitchen hands Ben the orders most likely to run late first.
-
-Amy watches the refunds sheet all evening. The most boring spreadsheet in the shop has become her favorite.
-
-Ben trains a model on his treasured shortcuts. About half of them really do save time.
-
-Sam still can't fold a fitted sheet.
+*Note: This note follows the story and four-problem structure of "Machine learning · four problems, 24 ideas" (runtime 01:39:14), with all diagrams redrawn from real fitted data and derivations worked through by hand. Classic references include Pearson (1901), Ester et al. (1996), Breiman (2001), Friedman (2001), Fawcett (2006), Bergstra and Bengio (2012), Chen and Guestrin (2016), and the SVM practice guide by Hsu, Chang, and Lin.*

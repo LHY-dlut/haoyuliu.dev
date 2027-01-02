@@ -1,110 +1,584 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
 
-% === TOP: GMM with K = 5 Ovals (11 EM rounds, 17:1 riverside oval + 69%/22%/9% border soft assignment) ===
-\begin{scope}[shift={(0.75,4.35)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,3.92) {\bi{高斯混合模型（$K=5$ 只椭圆，11 轮 EM 收敛）· 边界订单给出诚实的概率把握}{Gaussian mixture ($K=5$ ovals, 11 EM rounds) · Soft probabilities on the border}};
-
-  % Left sub-panel: True N-S river city map with 5 fitted covariance ovals!
-  \draw[draw=rule,line width=.6pt] (0,0.15) rectangle (6.85,3.45);
-  \draw[draw=smoke,line width=.8pt] (4.35,0.22) -- (4.35,3.38);
-  \draw[draw=smoke,line width=.8pt] (4.55,0.22) -- (4.55,3.38);
-
-  % Oval 5: Wide faint background oval catching the scattered lonely outer houses!
-  \draw[draw=rule,dashed,line width=.75pt] (3.35,1.80) ellipse (3.15cm and 1.48cm);
-  \node[font=\scriptsize,text=muted,lt] at (0.28,3.12) {\itshape\bi{第 5 只大背景椭圆（兜住远郊孤立房）}{5th wide oval (lonely houses)}};
-
-  % Oval 1: Downtown (2 concentric contours)
-  \draw[draw=ink,line width=.85pt] (2.85,1.85) ellipse (0.98cm and 0.72cm);
-  \draw[draw=smoke,line width=.55pt] (2.85,1.85) ellipse (0.55cm and 0.40cm);
-
-  % Oval 2: SW Suburbs
-  \draw[draw=ink,line width=.85pt,rotate around={18:(1.08,0.82)}] (1.08,0.82) ellipse (0.68cm and 0.38cm);
-
-  % Oval 3: NE University
-  \draw[draw=ink,line width=.85pt,rotate around={-12:(5.75,2.88)}] (5.75,2.88) ellipse (0.68cm and 0.35cm);
-
-  % Oval 4: THE 17:1 STRETCHED RIVERSIDE OVAL (TERRACOTTA!)
-  \draw[draw=clay,line width=1.35pt] (4.92,1.58) ellipse (0.22cm and 1.25cm);
-  \draw[draw=clay!65,line width=.65pt] (4.92,1.58) ellipse (0.12cm and 0.82cm);
-  \node[font=\scriptsize\bfseries,text=clay,lt,align=left] at (5.25,1.42) {\bi{长宽比 $17:1$\\吞下整条河岸}{$17:1$ along\\the bank}};
-
-  % Highlighted border order right where bridge meets downtown/riverside!
-  \fill[clay] (4.18,1.78) circle (2.7pt);
-  \draw[draw=clay,line width=.8pt,-{Stealth[length=2.8pt]}] (7.25,2.52) -- (4.32,1.82);
-
-  % Right sub-panel: Soft membership bars + EM two-step summary
-  \begin{scope}[shift={(7.45,0.20)}]
-    \node[font=\scriptsize\bfseries,lt] at (0,3.12) {\bi{交界处这笔订单的软归属概率：}{Border order's soft membership:}};
-
-    \node[font=\scriptsize\bfseries,text=clay,lt] at (0,2.55) {\bi{河岸公寓}{Riverside}};
-    \fill[clay] (1.65,2.42) rectangle ({1.65+4.2*0.69},2.68);
-    \node[font=\scriptsize\bfseries,text=clay,lt] at ({1.75+4.2*0.69},2.55) {69\%};
-
-    \node[font=\scriptsize,lt] at (0,2.05) {\bi{市中心}{Downtown}};
-    \fill[ink] (1.65,1.92) rectangle ({1.65+4.2*0.22},2.18);
-    \node[font=\scriptsize,lt] at ({1.75+4.2*0.22},2.05) {22\%};
-
-    \node[font=\scriptsize,text=muted,lt] at (0,1.55) {\bi{其余三组}{Other 3}};
-    \fill[smoke] (1.65,1.42) rectangle ({1.65+4.2*0.09},1.68);
-    \node[font=\scriptsize,text=muted,lt] at ({1.75+4.2*0.09},1.55) {9\%};
-
-    \draw[draw=rule,line width=.5pt] (0,1.08) -- (6.85,1.08);
-    \node[tinylabel,lt,align=left] at (0,0.42) {\textbf{EM \bi{两步循环}{steps}:}\hspace{0.12cm}\itshape\bi{E 步算每笔订单的责任度。\\M 步按责任度更新位置、形状与权重。}{\textbf{E} Estimate membership weights.\\\textbf{M} Refit the ellipses and shares.}};
+% TOP LEFT: REAL 5-component GMM ellipses (CLIPPED neatly inside box!)
+\begin{scope}[shift={(0.55,3.45)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.52) {\bi{五个高斯成分（11 轮 EM）：河岸 17:1 与背景宽椭圆}{Five Gaussian ellipses (11 EM rounds): 17:1 strip + background}};
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (7.45,4.35);
+  \begin{scope}
+    \clip (0,0) rectangle (7.45,4.35);
+  \fill[card] (4.782,0.04) rectangle (5.071,4.310);
+  \draw[draw=smoke,line width=.48pt] (4.782,0.04) -- (4.782,4.310);
+  \draw[draw=smoke,line width=.48pt] (5.071,0.04) -- (5.071,4.310);
+  \foreach \px/\py in {3.14/2.32, 4.04/2.04, 3.47/2.08, 3.59/2.15, 3.38/2.48, 3.33/2.53, 4.04/3.13, 2.86/2.29, 4.16/2.78, 3.31/1.96, 3.76/1.88, 4.01/2.56, 4.64/3.34, 3.21/2.70, 3.45/2.34, 3.02/1.68, 3.06/2.86, 2.87/2.28, 4.64/1.90, 3.54/1.86, 4.60/1.83, 3.87/1.56, 3.09/2.54, 2.49/1.54, 3.39/2.32, 2.40/2.18, 4.52/2.30, 3.94/2.78, 3.71/1.88, 2.94/2.59, 4.34/1.96, 4.09/2.91, 3.45/1.65, 4.15/1.44, 4.17/3.11, 4.59/1.47, 3.03/2.99, 3.62/2.29, 3.57/1.76, 3.35/1.09, 4.03/3.34, 4.64/1.72, 3.08/2.91, 4.87/3.77, 1.57/1.01} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.85pt);}
+  \foreach \px/\py in {5.27/2.49, 5.31/1.75, 5.24/2.79, 5.38/2.85, 5.29/2.56, 5.32/3.03, 5.29/1.79, 5.19/2.98, 5.29/1.19, 5.24/1.28, 5.07/2.21, 5.32/3.37, 5.25/2.00, 5.35/1.69, 5.34/2.87, 5.22/2.89, 5.39/1.56, 5.28/2.79, 5.37/3.15, 5.28/1.84, 5.18/3.36, 5.30/1.16, 5.11/2.87, 5.30/1.72, 5.46/1.67, 1.86/1.27, 1.76/0.60, 1.14/0.57, 1.87/0.54, 1.85/0.82, 1.74/0.93, 0.98/0.51, 2.34/0.87, 1.43/0.99, 1.99/1.15, 0.56/0.91, 1.80/1.13, 1.79/1.16, 1.45/1.19, 0.55/0.78, 0.58/1.11, 6.45/3.54, 6.52/3.86, 5.54/3.85, 6.73/3.85, 6.58/3.73, 6.21/3.59, 6.83/3.36, 6.12/3.86, 6.25/3.99, 6.67/3.84, 6.01/4.06, 6.49/3.56, 6.83/3.49, 6.75/3.67, 6.63/3.59, 3.63/4.24, 3.27/4.15, 0.96/2.70, 6.69/2.35, 7.13/1.19, 6.72/1.28, 1.90/0.73, 0.95/3.70, 4.45/4.12, 0.34/1.63, 2.87/4.23, 3.62/0.08, 0.31/1.79, 1.44/3.74, 3.78/0.20, 5.50/3.85, 1.41/3.64, 6.45/3.18, 4.67/0.08, 2.63/4.31} {\fill[ink] (\px,\py) circle (0.85pt);}
+  \fill[clay] (3.670,2.079) rectangle (3.780,2.189);
+  \draw[draw=smoke,dashed,line width=.85pt,rotate around={132.1:(3.70,2.52)}] (3.70,2.52) ellipse (3.63cm and 1.99cm);
+  \draw[draw=clay,line width=1.35pt,rotate around={90.4:(5.31,2.30)}] (5.31,2.30) ellipse (1.95cm and 0.09cm);
+  \draw[draw=ink,line width=.9pt,rotate around={151.6:(1.38,0.83)}] (1.38,0.83) ellipse (0.95cm and 0.54cm);
+  \draw[draw=ink,line width=.9pt,rotate around={84.2:(3.67,2.20)}] (3.67,2.20) ellipse (1.51cm and 0.81cm);
+  \draw[draw=ink,line width=.9pt,rotate around={141.5:(6.34,3.72)}] (6.34,3.72) ellipse (0.83cm and 0.41cm);
   \end{scope}
+  % Highlighted bridge-edge order!
+  \draw[draw=clay,fill=soft,line width=1.1pt] (5.03,2.36) circle (3.6pt);
+  \fill[clay] (5.03,2.36) circle (1.5pt);
+  \draw[draw=clay,line width=.7pt] (5.15,2.48) -- (6.43,2.67);
+  \node[tinylabel,text=clay,lt,fill=paper,fill opacity=.95,text opacity=1,inner sep=2pt,rounded corners=1pt] at (5.77,2.69) {\textbf{\bi{桥头交界单}{Bridge order}}};
+  \node[tinylabel,lt] at (0,-0.20) {\bi{虚线大椭圆：第 5 成分兜底外围孤房}{Dashed wide oval: 5th background}};
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (0.75,3.92) -- (15.25,3.92);
+% TOP RIGHT: Bridge order soft assignment (69% / 22% / 9%) + EM loop
+\begin{scope}[shift={(8.65,3.45)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.52) {\bi{桥头那一单的软归属概率}{Soft responsibility at the bridge}};
 
-% === BOTTOM: Tufte 4-panel Side-by-Side Clustering Summary on TRUE N-S RIVER MAP ===
-\node[font=\footnotesize\bfseries,lt] at (0.75,3.48) {\bi{四种聚类方法同城对照 · 每种方法都暗含一种「群组形状假设」}{Four ways to find groups · Every method assumes a shape}};
+  \node[tinylabel,lt] at (0,3.88) {\textbf{\bi{河东河岸公寓}{Riverside flats}}};
+  \fill[clay] (2.45,3.76) rectangle ++(3.60,0.26);
+  \node[tinylabel,text=clay,lt] at (6.18,3.88) {\textbf{69\%}};
 
-\newcommand{\clustmini}{%
-  \draw[draw=rule,line width=.5pt] (0,0) rectangle (3.25,1.95);
-  \draw[draw=smoke,line width=.55pt] (2.10,0.05) -- (2.10,1.90);
-  \draw[draw=smoke,line width=.55pt] (2.20,0.05) -- (2.20,1.90);
-  \foreach \x/\y in {1.25/1.10, 1.45/1.28, 1.65/1.02, 1.38/0.85, 0.45/0.45, 0.62/0.58, 2.42/0.50, 2.42/0.85, 2.42/1.20, 2.75/1.65, 2.95/1.75} {
-    \fill[muted] (\x,\y) circle (1.1pt);
-  }
-}
+  \node[tinylabel,lt] at (0,3.26) {\bi{河西市中心}{Downtown}};
+  \fill[ink] (2.45,3.14) rectangle ++(1.15,0.26);
+  \node[tinylabel,lt] at (3.72,3.26) {22\%};
 
-% 1. K-means
-\begin{scope}[shift={(0.75,0.75)}]
-  \node[tinylabel] at (1.62,2.20) {\textbf{19. K-means}};
-  \clustmini
-  \draw[draw=ink,dashed,line width=.75pt] (0.05,0.85) -- (1.85,0.55) -- (1.95,0.05);
-  \draw[draw=clay,line width=1.15pt] (1.65,1.90) -- (1.92,1.15) -- (3.20,1.05);
-  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{圆团：腰斩河岸带}{Round blobs: cuts strip}};
+  \node[tinylabel,lt] at (0,2.64) {\bi{其余三个成分}{Other three}};
+  \fill[smoke] (2.45,2.52) rectangle ++(0.47,0.26);
+  \node[tinylabel,lt] at (3.04,2.64) {9\%};
+
+  \draw[draw=rule,line width=.5pt] (0,2.15) -- (6.75,2.15);
+  \node[font=\scriptsize\bfseries,lt] at (0,1.76) {\bi{期望最大化（EM）交替两步}{Expectation--Maximization (EM)}};
+  \node[tinylabel,lt,align=left] at (0,0.82) {\bi{• \textbf{E 步}：按住椭圆，算出每单对五成分的责任度 $r_{ik}$\\• \textbf{M 步}：按 $r_{ik}$ 加权投票（如 0.69 票）重算中心与协方差\\• 重复 11 轮稳定，允许细长方向与软边界共存}{• \textbf{E-step}: hold ellipses, compute responsibilities $r_{ik}$\\• \textbf{M-step}: weight mean \& covariance by $r_{ik}$\\• Settles in 11 rounds, handling elongated \& overlapping groups}};
 \end{scope}
 
-% 2. Hierarchical
-\begin{scope}[shift={(4.42,0.75)}]
-  \node[tinylabel] at (1.62,2.20) {\textbf{\bi{20. 层次聚类}{20. Hierarchical}}};
-  \clustmini
-  \draw[draw=ink,line width=.9pt] (2.42,0.88) ellipse (0.18cm and 0.55cm);
-  \draw[draw=ink,dashed,line width=.7pt] (1.45,1.08) circle (0.38cm);
-  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{嵌套树：保全河岸}{Nested tree: keeps strip}};
+\draw[draw=rule,line width=.5pt] (0.55,3.12) -- (15.45,3.12);
+\node[font=\scriptsize\bfseries,lt] at (0.55,2.96) {\bi{四种聚类同城对照（盯着河东狭长带与外围孤房看）}{Four clusterers side by side (watch the east-bank strip and lonely houses)}};
+
+\begin{scope}[shift={(0.55,0.68)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.45,2.10);
+  \fill[card] (2.21,0.04) rectangle (2.35,2.06);
+  \begin{scope}
+    \clip (0,0) rectangle (3.45,2.10);
+  \path[fill=ink] (1.45,1.12) circle (0.72pt);
+  \path[fill=clay] (1.87,0.99) circle (0.72pt);
+  \path[fill=ink] (1.61,1.00) circle (0.72pt);
+  \path[fill=ink] (1.66,1.04) circle (0.72pt);
+  \path[fill=ink] (1.57,1.20) circle (0.72pt);
+  \path[fill=ink] (1.54,1.22) circle (0.72pt);
+  \path[fill=ink] (1.87,1.51) circle (0.72pt);
+  \path[fill=ink] (1.32,1.10) circle (0.72pt);
+  \path[fill=ink] (1.93,1.34) circle (0.72pt);
+  \path[fill=ink] (1.53,0.95) circle (0.72pt);
+  \path[fill=clay] (1.74,0.91) circle (0.72pt);
+  \path[fill=ink] (1.86,1.24) circle (0.72pt);
+  \path[fill=muted] (2.15,1.61) circle (0.72pt);
+  \path[fill=ink] (1.49,1.31) circle (0.72pt);
+  \path[fill=ink] (1.60,1.13) circle (0.72pt);
+  \path[fill=ink] (1.40,0.81) circle (0.72pt);
+  \path[fill=ink] (1.42,1.38) circle (0.72pt);
+  \path[fill=ink] (1.33,1.10) circle (0.72pt);
+  \path[fill=clay] (2.15,0.92) circle (0.72pt);
+  \path[fill=ink] (1.64,0.90) circle (0.72pt);
+  \path[fill=clay] (2.13,0.88) circle (0.72pt);
+  \path[fill=clay] (1.79,0.75) circle (0.72pt);
+  \path[fill=ink] (1.43,1.23) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (1.15,0.74) circle (0.72pt);
+  \path[fill=ink] (1.57,1.12) circle (0.72pt);
+  \path[fill=ink] (1.11,1.05) circle (0.72pt);
+  \path[fill=clay] (2.09,1.11) circle (0.72pt);
+  \path[fill=ink] (1.83,1.34) circle (0.72pt);
+  \path[fill=clay] (1.72,0.91) circle (0.72pt);
+  \path[fill=ink] (1.36,1.25) circle (0.72pt);
+  \path[fill=clay] (2.01,0.95) circle (0.72pt);
+  \path[fill=ink] (1.89,1.40) circle (0.72pt);
+  \path[fill=clay] (1.60,0.80) circle (0.72pt);
+  \path[fill=clay] (1.92,0.70) circle (0.72pt);
+  \path[fill=ink] (1.93,1.50) circle (0.72pt);
+  \path[fill=clay] (2.13,0.71) circle (0.72pt);
+  \path[fill=ink] (1.41,1.44) circle (0.72pt);
+  \path[fill=ink] (1.67,1.11) circle (0.72pt);
+  \path[fill=clay] (1.65,0.85) circle (0.72pt);
+  \path[fill=clay] (1.55,0.53) circle (0.72pt);
+  \path[fill=ink] (1.86,1.61) circle (0.72pt);
+  \path[fill=clay] (2.15,0.83) circle (0.72pt);
+  \path[fill=ink] (1.43,1.40) circle (0.72pt);
+  \path[fill=clay] (2.44,1.20) circle (0.72pt);
+  \path[fill=clay] (2.46,0.85) circle (0.72pt);
+  \path[fill=muted] (2.43,1.35) circle (0.72pt);
+  \path[fill=muted] (2.49,1.37) circle (0.72pt);
+  \path[fill=clay] (2.45,1.24) circle (0.72pt);
+  \path[fill=muted] (2.46,1.46) circle (0.72pt);
+  \path[fill=clay] (2.45,0.86) circle (0.72pt);
+  \path[fill=muted] (2.40,1.44) circle (0.72pt);
+  \path[fill=clay] (2.45,0.58) circle (0.72pt);
+  \path[fill=clay] (2.43,0.62) circle (0.72pt);
+  \path[fill=clay] (2.35,1.07) circle (0.72pt);
+  \path[fill=muted] (2.46,1.62) circle (0.72pt);
+  \path[fill=clay] (2.43,0.97) circle (0.72pt);
+  \path[fill=clay] (2.48,0.82) circle (0.72pt);
+  \path[fill=muted] (2.47,1.38) circle (0.72pt);
+  \path[fill=muted] (2.42,1.39) circle (0.72pt);
+  \path[fill=clay] (2.50,0.75) circle (0.72pt);
+  \path[fill=muted] (2.45,1.35) circle (0.72pt);
+  \path[fill=muted] (2.48,1.52) circle (0.72pt);
+  \path[fill=clay] (2.44,0.89) circle (0.72pt);
+  \path[fill=muted] (2.40,1.62) circle (0.72pt);
+  \path[fill=clay] (2.45,0.56) circle (0.72pt);
+  \path[fill=muted] (2.36,1.39) circle (0.72pt);
+  \path[fill=clay] (2.45,0.83) circle (0.72pt);
+  \path[fill=clay] (2.53,0.81) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.86,0.61) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.82,0.29) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.53,0.28) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.87,0.26) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.86,0.40) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.80,0.45) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.45,0.25) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (1.09,0.42) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.66,0.48) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.92,0.56) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.26,0.44) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.83,0.54) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.83,0.56) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.67,0.57) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.26,0.37) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.27,0.54) circle (0.72pt);
+  \path[fill=muted] (2.99,1.71) circle (0.72pt);
+  \path[fill=muted] (3.02,1.86) circle (0.72pt);
+  \path[fill=muted] (2.57,1.86) circle (0.72pt);
+  \path[fill=muted] (3.12,1.86) circle (0.72pt);
+  \path[fill=muted] (3.05,1.80) circle (0.72pt);
+  \path[fill=muted] (2.87,1.74) circle (0.72pt);
+  \path[fill=muted] (3.16,1.62) circle (0.72pt);
+  \path[fill=muted] (2.84,1.86) circle (0.72pt);
+  \path[fill=muted] (2.90,1.93) circle (0.72pt);
+  \path[fill=muted] (3.09,1.85) circle (0.72pt);
+  \path[fill=muted] (2.79,1.96) circle (0.72pt);
+  \path[fill=muted] (3.00,1.72) circle (0.72pt);
+  \path[fill=muted] (3.16,1.68) circle (0.72pt);
+  \path[fill=muted] (3.12,1.77) circle (0.72pt);
+  \path[fill=muted] (3.07,1.73) circle (0.72pt);
+  \path[fill=ink] (1.68,2.04) circle (0.72pt);
+  \path[fill=ink] (1.52,2.00) circle (0.72pt);
+  \path[fill=ink] (0.45,1.30) circle (0.72pt);
+  \path[fill=muted] (2.26,1.82) circle (0.72pt);
+  \path[fill=muted] (3.10,1.13) circle (0.72pt);
+  \path[fill=clay] (3.30,0.57) circle (0.72pt);
+  \path[fill=clay] (3.11,0.62) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.73,0.49) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.88,0.35) circle (0.72pt);
+  \path[fill=ink] (0.44,1.79) circle (0.72pt);
+  \path[fill=muted] (2.06,1.99) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.16,0.78) circle (0.72pt);
+  \path[fill=ink] (1.33,2.04) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (1.68,0.04) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.14,0.86) circle (0.72pt);
+  \path[fill=ink] (0.67,1.80) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (1.75,0.10) circle (0.72pt);
+  \path[fill=muted] (2.55,1.86) circle (0.72pt);
+  \path[fill=ink] (0.65,1.76) circle (0.72pt);
+  \path[fill=muted] (2.99,1.53) circle (0.72pt);
+  \path[fill=clay] (2.16,0.04) circle (0.72pt);
+  \path[fill=ink] (1.22,2.08) circle (0.72pt);
+
+  \end{scope}
+  \node[tinylabel,below] at (1.73,-0.05) {\bi{19. K-means（切碎河岸）}{19. K-means (splits strip)}};
 \end{scope}
 
-% 3. DBSCAN
-\begin{scope}[shift={(8.09,0.75)}]
-  \node[tinylabel] at (1.62,2.20) {\textbf{21. DBSCAN}};
-  \clustmini
-  \draw[draw=ink,fill=card,fill opacity=.55,line width=.85pt] (2.42,0.88) ellipse (0.18cm and 0.55cm);
-  \foreach \nx/\ny in {0.25/1.68, 2.95/0.28} {\draw[draw=ink,fill=paper,line width=.75pt] (\nx,\ny) circle (1.5pt);}
-  \node[font=\scriptsize,text=muted] at (1.62,-0.32) {\bi{稠密区 $+$ 剔除孤立噪声}{Crowds + leaves noise out}};
+\begin{scope}[shift={(4.38,0.68)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.45,2.10);
+  \fill[card] (2.21,0.04) rectangle (2.35,2.06);
+  \begin{scope}
+    \clip (0,0) rectangle (3.45,2.10);
+  \path[fill=ink] (1.45,1.12) circle (0.72pt);
+  \path[fill=ink] (1.87,0.99) circle (0.72pt);
+  \path[fill=ink] (1.61,1.00) circle (0.72pt);
+  \path[fill=ink] (1.66,1.04) circle (0.72pt);
+  \path[fill=ink] (1.57,1.20) circle (0.72pt);
+  \path[fill=ink] (1.54,1.22) circle (0.72pt);
+  \path[fill=clay] (1.87,1.51) circle (0.72pt);
+  \path[fill=ink] (1.32,1.10) circle (0.72pt);
+  \path[fill=clay] (1.93,1.34) circle (0.72pt);
+  \path[fill=ink] (1.53,0.95) circle (0.72pt);
+  \path[fill=ink] (1.74,0.91) circle (0.72pt);
+  \path[fill=clay] (1.86,1.24) circle (0.72pt);
+  \path[fill=clay] (2.15,1.61) circle (0.72pt);
+  \path[fill=ink] (1.49,1.31) circle (0.72pt);
+  \path[fill=ink] (1.60,1.13) circle (0.72pt);
+  \path[fill=ink] (1.40,0.81) circle (0.72pt);
+  \path[fill=ink] (1.42,1.38) circle (0.72pt);
+  \path[fill=ink] (1.33,1.10) circle (0.72pt);
+  \path[fill=ink] (2.15,0.92) circle (0.72pt);
+  \path[fill=ink] (1.64,0.90) circle (0.72pt);
+  \path[fill=ink] (2.13,0.88) circle (0.72pt);
+  \path[fill=ink] (1.79,0.75) circle (0.72pt);
+  \path[fill=ink] (1.43,1.23) circle (0.72pt);
+  \path[fill=ink] (1.15,0.74) circle (0.72pt);
+  \path[fill=ink] (1.57,1.12) circle (0.72pt);
+  \path[fill=ink] (1.11,1.05) circle (0.72pt);
+  \path[fill=clay] (2.09,1.11) circle (0.72pt);
+  \path[fill=clay] (1.83,1.34) circle (0.72pt);
+  \path[fill=ink] (1.72,0.91) circle (0.72pt);
+  \path[fill=ink] (1.36,1.25) circle (0.72pt);
+  \path[fill=ink] (2.01,0.95) circle (0.72pt);
+  \path[fill=clay] (1.89,1.40) circle (0.72pt);
+  \path[fill=ink] (1.60,0.80) circle (0.72pt);
+  \path[fill=ink] (1.92,0.70) circle (0.72pt);
+  \path[fill=clay] (1.93,1.50) circle (0.72pt);
+  \path[fill=ink] (2.13,0.71) circle (0.72pt);
+  \path[fill=ink] (1.41,1.44) circle (0.72pt);
+  \path[fill=ink] (1.67,1.11) circle (0.72pt);
+  \path[fill=ink] (1.65,0.85) circle (0.72pt);
+  \path[fill=ink] (1.55,0.53) circle (0.72pt);
+  \path[fill=clay] (1.86,1.61) circle (0.72pt);
+  \path[fill=ink] (2.15,0.83) circle (0.72pt);
+  \path[fill=ink] (1.43,1.40) circle (0.72pt);
+  \path[fill=clay] (2.44,1.20) circle (0.72pt);
+  \path[fill=clay] (2.46,0.85) circle (0.72pt);
+  \path[fill=clay] (2.43,1.35) circle (0.72pt);
+  \path[fill=clay] (2.49,1.37) circle (0.72pt);
+  \path[fill=clay] (2.45,1.24) circle (0.72pt);
+  \path[fill=clay] (2.46,1.46) circle (0.72pt);
+  \path[fill=clay] (2.45,0.86) circle (0.72pt);
+  \path[fill=clay] (2.40,1.44) circle (0.72pt);
+  \path[fill=clay] (2.45,0.58) circle (0.72pt);
+  \path[fill=clay] (2.43,0.62) circle (0.72pt);
+  \path[fill=clay] (2.35,1.07) circle (0.72pt);
+  \path[fill=clay] (2.46,1.62) circle (0.72pt);
+  \path[fill=clay] (2.43,0.97) circle (0.72pt);
+  \path[fill=clay] (2.48,0.82) circle (0.72pt);
+  \path[fill=clay] (2.47,1.38) circle (0.72pt);
+  \path[fill=clay] (2.42,1.39) circle (0.72pt);
+  \path[fill=clay] (2.50,0.75) circle (0.72pt);
+  \path[fill=clay] (2.45,1.35) circle (0.72pt);
+  \path[fill=clay] (2.48,1.52) circle (0.72pt);
+  \path[fill=clay] (2.44,0.89) circle (0.72pt);
+  \path[fill=clay] (2.40,1.62) circle (0.72pt);
+  \path[fill=clay] (2.45,0.56) circle (0.72pt);
+  \path[fill=clay] (2.36,1.39) circle (0.72pt);
+  \path[fill=clay] (2.45,0.83) circle (0.72pt);
+  \path[fill=clay] (2.53,0.81) circle (0.72pt);
+  \path[fill=muted] (0.86,0.61) circle (0.72pt);
+  \path[fill=muted] (0.82,0.29) circle (0.72pt);
+  \path[fill=muted] (0.53,0.28) circle (0.72pt);
+  \path[fill=muted] (0.87,0.26) circle (0.72pt);
+  \path[fill=muted] (0.86,0.40) circle (0.72pt);
+  \path[fill=muted] (0.80,0.45) circle (0.72pt);
+  \path[fill=muted] (0.45,0.25) circle (0.72pt);
+  \path[fill=muted] (1.09,0.42) circle (0.72pt);
+  \path[fill=muted] (0.66,0.48) circle (0.72pt);
+  \path[fill=muted] (0.92,0.56) circle (0.72pt);
+  \path[fill=muted] (0.26,0.44) circle (0.72pt);
+  \path[fill=muted] (0.83,0.54) circle (0.72pt);
+  \path[fill=muted] (0.83,0.56) circle (0.72pt);
+  \path[fill=muted] (0.67,0.57) circle (0.72pt);
+  \path[fill=muted] (0.26,0.37) circle (0.72pt);
+  \path[fill=muted] (0.27,0.54) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.99,1.71) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.02,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.57,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.12,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.05,1.80) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.87,1.74) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.16,1.62) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.84,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.90,1.93) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.09,1.85) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.79,1.96) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.00,1.72) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.16,1.68) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.12,1.77) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.07,1.73) circle (0.72pt);
+  \path[fill=ink] (1.68,2.04) circle (0.72pt);
+  \path[fill=ink] (1.52,2.00) circle (0.72pt);
+  \path[fill=ink] (0.45,1.30) circle (0.72pt);
+  \path[fill=clay] (2.26,1.82) circle (0.72pt);
+  \path[fill=clay] (3.10,1.13) circle (0.72pt);
+  \path[fill=clay] (3.30,0.57) circle (0.72pt);
+  \path[fill=clay] (3.11,0.62) circle (0.72pt);
+  \path[fill=muted] (0.73,0.49) circle (0.72pt);
+  \path[fill=muted] (0.88,0.35) circle (0.72pt);
+  \path[fill=ink] (0.44,1.79) circle (0.72pt);
+  \path[fill=clay] (2.06,1.99) circle (0.72pt);
+  \path[fill=muted] (0.16,0.78) circle (0.72pt);
+  \path[fill=ink] (1.33,2.04) circle (0.72pt);
+  \path[fill=ink] (1.68,0.04) circle (0.72pt);
+  \path[fill=muted] (0.14,0.86) circle (0.72pt);
+  \path[fill=ink] (0.67,1.80) circle (0.72pt);
+  \path[fill=ink] (1.75,0.10) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.55,1.86) circle (0.72pt);
+  \path[fill=ink] (0.65,1.76) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.99,1.53) circle (0.72pt);
+  \path[fill=ink] (2.16,0.04) circle (0.72pt);
+  \path[fill=ink] (1.22,2.08) circle (0.72pt);
+
+  \end{scope}
+  \node[tinylabel,below] at (1.73,-0.05) {\bi{20. 层次聚类（整排连片）}{20. Ward (strip intact)}};
 \end{scope}
 
-% 4. GMM (TERRACOTTA)
-\begin{scope}[shift={(11.76,0.75)}]
-  \node[tinylabel,text=clay] at (1.62,2.20) {\textbf{\bi{22. 高斯混合}{22. Gaussian mixture}}};
-  \clustmini
-  \draw[draw=clay,line width=1.2pt] (2.42,0.88) ellipse (0.18cm and 0.58cm);
-  \draw[draw=ink,line width=.75pt] (1.45,1.08) ellipse (0.42cm and 0.30cm);
-  \node[font=\scriptsize\bfseries,text=clay] at (1.62,-0.32) {\bi{软椭圆 $+$ 归属概率}{Stretched ovals + \% sure}};
+\begin{scope}[shift={(8.21,0.68)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.45,2.10);
+  \fill[card] (2.21,0.04) rectangle (2.35,2.06);
+  \begin{scope}
+    \clip (0,0) rectangle (3.45,2.10);
+  \path[fill=ink] (1.45,1.12) circle (0.72pt);
+  \path[fill=ink] (1.87,0.99) circle (0.72pt);
+  \path[fill=ink] (1.61,1.00) circle (0.72pt);
+  \path[fill=ink] (1.66,1.04) circle (0.72pt);
+  \path[fill=ink] (1.57,1.20) circle (0.72pt);
+  \path[fill=ink] (1.54,1.22) circle (0.72pt);
+  \path[fill=ink] (1.87,1.51) circle (0.72pt);
+  \path[fill=ink] (1.32,1.10) circle (0.72pt);
+  \path[fill=ink] (1.93,1.34) circle (0.72pt);
+  \path[fill=ink] (1.53,0.95) circle (0.72pt);
+  \path[fill=ink] (1.74,0.91) circle (0.72pt);
+  \path[fill=ink] (1.86,1.24) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (2.15,1.61) circle (1.4pt);
+  \path[fill=ink] (1.49,1.31) circle (0.72pt);
+  \path[fill=ink] (1.60,1.13) circle (0.72pt);
+  \path[fill=ink] (1.40,0.81) circle (0.72pt);
+  \path[fill=ink] (1.42,1.38) circle (0.72pt);
+  \path[fill=ink] (1.33,1.10) circle (0.72pt);
+  \path[fill=ink] (2.15,0.92) circle (0.72pt);
+  \path[fill=ink] (1.64,0.90) circle (0.72pt);
+  \path[fill=ink] (2.13,0.88) circle (0.72pt);
+  \path[fill=ink] (1.79,0.75) circle (0.72pt);
+  \path[fill=ink] (1.43,1.23) circle (0.72pt);
+  \path[fill=ink] (1.15,0.74) circle (0.72pt);
+  \path[fill=ink] (1.57,1.12) circle (0.72pt);
+  \path[fill=ink] (1.11,1.05) circle (0.72pt);
+  \path[fill=ink] (2.09,1.11) circle (0.72pt);
+  \path[fill=ink] (1.83,1.34) circle (0.72pt);
+  \path[fill=ink] (1.72,0.91) circle (0.72pt);
+  \path[fill=ink] (1.36,1.25) circle (0.72pt);
+  \path[fill=ink] (2.01,0.95) circle (0.72pt);
+  \path[fill=ink] (1.89,1.40) circle (0.72pt);
+  \path[fill=ink] (1.60,0.80) circle (0.72pt);
+  \path[fill=ink] (1.92,0.70) circle (0.72pt);
+  \path[fill=ink] (1.93,1.50) circle (0.72pt);
+  \path[fill=ink] (2.13,0.71) circle (0.72pt);
+  \path[fill=ink] (1.41,1.44) circle (0.72pt);
+  \path[fill=ink] (1.67,1.11) circle (0.72pt);
+  \path[fill=ink] (1.65,0.85) circle (0.72pt);
+  \path[fill=ink] (1.55,0.53) circle (0.72pt);
+  \path[fill=ink] (1.86,1.61) circle (0.72pt);
+  \path[fill=ink] (2.15,0.83) circle (0.72pt);
+  \path[fill=ink] (1.43,1.40) circle (0.72pt);
+  \path[fill=clay] (2.44,1.20) circle (0.72pt);
+  \path[fill=clay] (2.46,0.85) circle (0.72pt);
+  \path[fill=clay] (2.43,1.35) circle (0.72pt);
+  \path[fill=clay] (2.49,1.37) circle (0.72pt);
+  \path[fill=clay] (2.45,1.24) circle (0.72pt);
+  \path[fill=clay] (2.46,1.46) circle (0.72pt);
+  \path[fill=clay] (2.45,0.86) circle (0.72pt);
+  \path[fill=clay] (2.40,1.44) circle (0.72pt);
+  \path[fill=clay] (2.45,0.58) circle (0.72pt);
+  \path[fill=clay] (2.43,0.62) circle (0.72pt);
+  \path[fill=clay] (2.35,1.07) circle (0.72pt);
+  \path[fill=clay] (2.46,1.62) circle (0.72pt);
+  \path[fill=clay] (2.43,0.97) circle (0.72pt);
+  \path[fill=clay] (2.48,0.82) circle (0.72pt);
+  \path[fill=clay] (2.47,1.38) circle (0.72pt);
+  \path[fill=clay] (2.42,1.39) circle (0.72pt);
+  \path[fill=clay] (2.50,0.75) circle (0.72pt);
+  \path[fill=clay] (2.45,1.35) circle (0.72pt);
+  \path[fill=clay] (2.48,1.52) circle (0.72pt);
+  \path[fill=clay] (2.44,0.89) circle (0.72pt);
+  \path[fill=clay] (2.40,1.62) circle (0.72pt);
+  \path[fill=clay] (2.45,0.56) circle (0.72pt);
+  \path[fill=clay] (2.36,1.39) circle (0.72pt);
+  \path[fill=clay] (2.45,0.83) circle (0.72pt);
+  \path[fill=clay] (2.53,0.81) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.86,0.61) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.82,0.29) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.53,0.28) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.87,0.26) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.86,0.40) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.80,0.45) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.45,0.25) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (1.09,0.42) circle (1.4pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.66,0.48) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.92,0.56) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.26,0.44) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.83,0.54) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.83,0.56) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.67,0.57) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.26,0.37) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.27,0.54) circle (0.72pt);
+  \path[fill=muted] (2.99,1.71) circle (0.72pt);
+  \path[fill=muted] (3.02,1.86) circle (0.72pt);
+  \path[fill=muted] (2.57,1.86) circle (0.72pt);
+  \path[fill=muted] (3.12,1.86) circle (0.72pt);
+  \path[fill=muted] (3.05,1.80) circle (0.72pt);
+  \path[fill=muted] (2.87,1.74) circle (0.72pt);
+  \path[fill=muted] (3.16,1.62) circle (0.72pt);
+  \path[fill=muted] (2.84,1.86) circle (0.72pt);
+  \path[fill=muted] (2.90,1.93) circle (0.72pt);
+  \path[fill=muted] (3.09,1.85) circle (0.72pt);
+  \path[fill=muted] (2.79,1.96) circle (0.72pt);
+  \path[fill=muted] (3.00,1.72) circle (0.72pt);
+  \path[fill=muted] (3.16,1.68) circle (0.72pt);
+  \path[fill=muted] (3.12,1.77) circle (0.72pt);
+  \path[fill=muted] (3.07,1.73) circle (0.72pt);
+  \path[fill=ink] (1.68,2.04) circle (0.72pt);
+  \path[fill=ink] (1.52,2.00) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (0.45,1.30) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (2.26,1.82) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (3.10,1.13) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (3.30,0.57) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (3.11,0.62) circle (1.4pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.73,0.49) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (0.88,0.35) circle (0.72pt);
+  \path[fill=clay] (0.44,1.79) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (2.06,1.99) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (0.16,0.78) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (1.33,2.04) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (1.68,0.04) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (0.14,0.86) circle (1.4pt);
+  \path[fill=clay] (0.67,1.80) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (1.75,0.10) circle (1.4pt);
+  \path[fill=muted] (2.55,1.86) circle (0.72pt);
+  \path[fill=clay] (0.65,1.76) circle (0.72pt);
+  \path[fill=muted] (2.99,1.53) circle (0.72pt);
+  \draw[draw=clay,line width=.4pt] (2.16,0.04) circle (1.4pt);
+  \draw[draw=clay,line width=.4pt] (1.22,2.08) circle (1.4pt);
+
+  \end{scope}
+  \node[tinylabel,below] at (1.73,-0.05) {\bi{21. DBSCAN（标出噪声）}{21. DBSCAN (flags noise)}};
 \end{scope}
 
+\begin{scope}[shift={(12.04,0.68)}]
+  \draw[draw=clay,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.45,2.10);
+  \fill[card] (2.21,0.04) rectangle (2.35,2.06);
+  \begin{scope}
+    \clip (0,0) rectangle (3.45,2.10);
+  \path[fill=ink] (1.45,1.12) circle (0.72pt);
+  \path[fill=ink] (1.87,0.99) circle (0.72pt);
+  \path[fill=ink] (1.61,1.00) circle (0.72pt);
+  \path[fill=ink] (1.66,1.04) circle (0.72pt);
+  \path[fill=ink] (1.57,1.20) circle (0.72pt);
+  \path[fill=ink] (1.54,1.22) circle (0.72pt);
+  \path[fill=clay] (1.87,1.51) circle (0.72pt);
+  \path[fill=ink] (1.32,1.10) circle (0.72pt);
+  \path[fill=clay] (1.93,1.34) circle (0.72pt);
+  \path[fill=ink] (1.53,0.95) circle (0.72pt);
+  \path[fill=ink] (1.74,0.91) circle (0.72pt);
+  \path[fill=clay] (1.86,1.24) circle (0.72pt);
+  \path[fill=clay] (2.15,1.61) circle (0.72pt);
+  \path[fill=ink] (1.49,1.31) circle (0.72pt);
+  \path[fill=ink] (1.60,1.13) circle (0.72pt);
+  \path[fill=ink] (1.40,0.81) circle (0.72pt);
+  \path[fill=ink] (1.42,1.38) circle (0.72pt);
+  \path[fill=ink] (1.33,1.10) circle (0.72pt);
+  \path[fill=ink] (2.15,0.92) circle (0.72pt);
+  \path[fill=ink] (1.64,0.90) circle (0.72pt);
+  \path[fill=ink] (2.13,0.88) circle (0.72pt);
+  \path[fill=ink] (1.79,0.75) circle (0.72pt);
+  \path[fill=ink] (1.43,1.23) circle (0.72pt);
+  \path[fill=ink] (1.15,0.74) circle (0.72pt);
+  \path[fill=ink] (1.57,1.12) circle (0.72pt);
+  \path[fill=ink] (1.11,1.05) circle (0.72pt);
+  \path[fill=clay] (2.09,1.11) circle (0.72pt);
+  \path[fill=clay] (1.83,1.34) circle (0.72pt);
+  \path[fill=ink] (1.72,0.91) circle (0.72pt);
+  \path[fill=ink] (1.36,1.25) circle (0.72pt);
+  \path[fill=ink] (2.01,0.95) circle (0.72pt);
+  \path[fill=clay] (1.89,1.40) circle (0.72pt);
+  \path[fill=ink] (1.60,0.80) circle (0.72pt);
+  \path[fill=ink] (1.92,0.70) circle (0.72pt);
+  \path[fill=clay] (1.93,1.50) circle (0.72pt);
+  \path[fill=ink] (2.13,0.71) circle (0.72pt);
+  \path[fill=ink] (1.41,1.44) circle (0.72pt);
+  \path[fill=ink] (1.67,1.11) circle (0.72pt);
+  \path[fill=ink] (1.65,0.85) circle (0.72pt);
+  \path[fill=ink] (1.55,0.53) circle (0.72pt);
+  \path[fill=clay] (1.86,1.61) circle (0.72pt);
+  \path[fill=ink] (2.15,0.83) circle (0.72pt);
+  \path[fill=ink] (1.43,1.40) circle (0.72pt);
+  \path[fill=clay] (2.44,1.20) circle (0.72pt);
+  \path[fill=clay] (2.46,0.85) circle (0.72pt);
+  \path[fill=clay] (2.43,1.35) circle (0.72pt);
+  \path[fill=clay] (2.49,1.37) circle (0.72pt);
+  \path[fill=clay] (2.45,1.24) circle (0.72pt);
+  \path[fill=clay] (2.46,1.46) circle (0.72pt);
+  \path[fill=clay] (2.45,0.86) circle (0.72pt);
+  \path[fill=clay] (2.40,1.44) circle (0.72pt);
+  \path[fill=clay] (2.45,0.58) circle (0.72pt);
+  \path[fill=clay] (2.43,0.62) circle (0.72pt);
+  \path[fill=clay] (2.35,1.07) circle (0.72pt);
+  \path[fill=clay] (2.46,1.62) circle (0.72pt);
+  \path[fill=clay] (2.43,0.97) circle (0.72pt);
+  \path[fill=clay] (2.48,0.82) circle (0.72pt);
+  \path[fill=clay] (2.47,1.38) circle (0.72pt);
+  \path[fill=clay] (2.42,1.39) circle (0.72pt);
+  \path[fill=clay] (2.50,0.75) circle (0.72pt);
+  \path[fill=clay] (2.45,1.35) circle (0.72pt);
+  \path[fill=clay] (2.48,1.52) circle (0.72pt);
+  \path[fill=clay] (2.44,0.89) circle (0.72pt);
+  \path[fill=clay] (2.40,1.62) circle (0.72pt);
+  \path[fill=clay] (2.45,0.56) circle (0.72pt);
+  \path[fill=clay] (2.36,1.39) circle (0.72pt);
+  \path[fill=clay] (2.45,0.83) circle (0.72pt);
+  \path[fill=clay] (2.53,0.81) circle (0.72pt);
+  \path[fill=muted] (0.86,0.61) circle (0.72pt);
+  \path[fill=muted] (0.82,0.29) circle (0.72pt);
+  \path[fill=muted] (0.53,0.28) circle (0.72pt);
+  \path[fill=muted] (0.87,0.26) circle (0.72pt);
+  \path[fill=muted] (0.86,0.40) circle (0.72pt);
+  \path[fill=muted] (0.80,0.45) circle (0.72pt);
+  \path[fill=muted] (0.45,0.25) circle (0.72pt);
+  \path[fill=muted] (1.09,0.42) circle (0.72pt);
+  \path[fill=muted] (0.66,0.48) circle (0.72pt);
+  \path[fill=muted] (0.92,0.56) circle (0.72pt);
+  \path[fill=muted] (0.26,0.44) circle (0.72pt);
+  \path[fill=muted] (0.83,0.54) circle (0.72pt);
+  \path[fill=muted] (0.83,0.56) circle (0.72pt);
+  \path[fill=muted] (0.67,0.57) circle (0.72pt);
+  \path[fill=muted] (0.26,0.37) circle (0.72pt);
+  \path[fill=muted] (0.27,0.54) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.99,1.71) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.02,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.57,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.12,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.05,1.80) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.87,1.74) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.16,1.62) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.84,1.86) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.90,1.93) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.09,1.85) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.79,1.96) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.00,1.72) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.16,1.68) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.12,1.77) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (3.07,1.73) circle (0.72pt);
+  \path[fill=ink] (1.68,2.04) circle (0.72pt);
+  \path[fill=ink] (1.52,2.00) circle (0.72pt);
+  \path[fill=ink] (0.45,1.30) circle (0.72pt);
+  \path[fill=clay] (2.26,1.82) circle (0.72pt);
+  \path[fill=clay] (3.10,1.13) circle (0.72pt);
+  \path[fill=clay] (3.30,0.57) circle (0.72pt);
+  \path[fill=clay] (3.11,0.62) circle (0.72pt);
+  \path[fill=muted] (0.73,0.49) circle (0.72pt);
+  \path[fill=muted] (0.88,0.35) circle (0.72pt);
+  \path[fill=ink] (0.44,1.79) circle (0.72pt);
+  \path[fill=clay] (2.06,1.99) circle (0.72pt);
+  \path[fill=muted] (0.16,0.78) circle (0.72pt);
+  \path[fill=ink] (1.33,2.04) circle (0.72pt);
+  \path[fill=ink] (1.68,0.04) circle (0.72pt);
+  \path[fill=muted] (0.14,0.86) circle (0.72pt);
+  \path[fill=ink] (0.67,1.80) circle (0.72pt);
+  \path[fill=ink] (1.75,0.10) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.55,1.86) circle (0.72pt);
+  \path[fill=ink] (0.65,1.76) circle (0.72pt);
+  \path[draw=ink,fill=paper,line width=.4pt] (2.99,1.53) circle (0.72pt);
+  \path[fill=ink] (2.16,0.04) circle (0.72pt);
+  \path[fill=ink] (1.22,2.08) circle (0.72pt);
+  \draw[draw=smoke,dashed,line width=.55pt,rotate around={132.1:(1.71,1.22)}] (1.71,1.22) ellipse (1.68cm and 0.96cm);
+  \draw[draw=clay,line width=.8pt,rotate around={90.4:(2.46,1.11)}] (2.46,1.11) ellipse (0.90cm and 0.05cm);
+  \draw[draw=ink,line width=.55pt,rotate around={151.6:(0.64,0.40)}] (0.64,0.40) ellipse (0.44cm and 0.26cm);
+  \draw[draw=ink,line width=.55pt,rotate around={84.2:(1.70,1.06)}] (1.70,1.06) ellipse (0.70cm and 0.39cm);
+  \draw[draw=ink,line width=.55pt,rotate around={141.5:(2.94,1.79)}] (2.94,1.79) ellipse (0.38cm and 0.20cm);
+  \end{scope}
+  \node[tinylabel,text=clay,below] at (1.73,-0.05) {\bi{22. 高斯混合（软概率）}{22. GMM (soft ellipses)}};
+\end{scope}
 \end{tikzpicture}
 \end{document}

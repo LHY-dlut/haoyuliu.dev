@@ -1,43 +1,106 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
+\node[font=\footnotesize\bfseries,lt] at (0.55,7.88) {\bi{怎么选模型？先看问题与形状，再守住四条实践习惯}{Choosing a model: match the question and shape, then keep four habits}};
+\draw[draw=rule,line width=.5pt] (0.55,7.52) -- (15.45,7.52);
 
-\node[font=\small\bfseries,lt] at (0.65,8.02) {\bi{选模型时，先看手里的问题}{Choosing a starting point}};
-\draw[draw=rule,line width=.6pt] (0.65,7.68) -- (15.35,7.68);
+% === TOP 4 VISUAL DECISION CARDS (Regression, Classification, Clustering, DimRed & Deep Learning) ===
+% Card 1: Regression
+\begin{scope}[shift={(0.55,3.55)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2.5pt,line width=.55pt] (0,0) rectangle (3.55,3.70);
+  \node[font=\scriptsize\bfseries,lt] at (0.16,3.40) {\bi{猜数值（回归）}{Predict a number}};
+  % Mini icon: line + staircase
+  \begin{scope}[shift={(0.20,2.28)}]
+    \draw[muted] (0,0)--(1.30,0) (0,0)--(0,0.82);
+    \draw[ink,line width=.8pt] (0.08,0.12)--(1.22,0.72);
+    \draw[muted] (1.65,0)--(2.95,0) (1.65,0)--(1.65,0.82);
+    \draw[clay,line width=.85pt] (1.70,0.14)-|(2.05,0.34)-|(2.42,0.54)-|(2.72,0.68)--(2.92,0.68);
+  \end{scope}
+  \node[tinylabel,lt,align=left] at (0.16,1.15) {\bi{• 趋势清晰可解释：\\ \quad 线性 + Ridge / Lasso\\• 表格非线性与交互：\\ \quad 随机森林 / 梯度提升\\• 要讲清规则路径：决策树}{• Clear trend:\\ \quad Linear + Ridge / Lasso\\• Tabular nonlinear:\\ \quad Random forest / Boosting\\• Readable rules: Tree}};
+\end{scope}
 
-% === 4 TASK COMPASS QUADRANTS (Open editorial typography, zero boxes) ===
-\draw[draw=rule,line width=.45pt] (8.00,3.35) -- (8.00,7.50);
-\draw[draw=rule,line width=.45pt] (0.65,5.42) -- (15.35,5.42);
+% Card 2: Classification (includes Neural Network for images/audio/text!)
+\begin{scope}[shift={(4.33,3.55)}]
+  \draw[draw=clay,fill=card!25!paper,rounded corners=2.5pt,line width=.6pt] (0,0) rectangle (3.55,3.70);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (0.16,3.40) {\bi{判类别（分类）}{Predict a label}};
+  % Mini icon: straight cut + curved D-ring + neural net
+  \begin{scope}[shift={(0.20,2.28)}]
+    \draw[rule] (0,0) rectangle (1.30,0.82);
+    \draw[ink,line width=.8pt] (0.75,0.05)--(0.95,0.78);
+    \draw[rule] (1.65,0) rectangle (2.95,0.82);
+    \draw[clay,line width=.85pt] (2.15,0.40) ellipse (0.36cm and 0.28cm);
+    \draw[smoke] (2.60,0.04)--(2.60,0.78);
+  \end{scope}
+  \node[tinylabel,lt,align=left] at (0.14,1.15) {\bi{• 起手基线：逻辑回归\\• 弯边界：RBF / KNN\\• 稀有类：加权+PR/ROC\\• \textbf{图像·声音·文本}：\\ \quad \textbf{神经网络（学特征）}}{• Baseline: Logistic\\• Curved: RBF / KNN\\• Rare: weights+PR/ROC\\• \textbf{Images·audio·text}:\\ \quad \textbf{Neural network}}};
+\end{scope}
 
-% Q1: Predict a number?
-\node[font=\footnotesize\bfseries,lt] at (0.68,7.22) {\bi{一、预测一个数值？（回归）}{1. Predict a number}};
-\node[tinylabel,lt,align=left] at (0.68,6.28) {\bi{先拟合直线，比较 Ridge 和 Lasso。\\表格里交互较多，试随机森林或梯度提升。\\要逐步解释预测，先看浅决策树。}{Fit a line. Try Ridge and Lasso.\\For interactions, try forests or boosting.\\A shallow tree makes each step visible.}};
+% Card 3: Clustering
+\begin{scope}[shift={(8.11,3.55)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2.5pt,line width=.55pt] (0,0) rectangle (3.55,3.70);
+  \node[font=\scriptsize\bfseries,lt] at (0.16,3.40) {\bi{找群组（聚类）}{Find groups}};
+  % Mini icon: pins + dendrogram + ellipses
+  \begin{scope}[shift={(0.20,2.28)}]
+    \foreach \x/\y in {0.30/0.25, 0.72/0.58, 1.10/0.28}{\fill[clay] (\x,\y) circle (1.3pt); \draw[smoke,dashed] (\x,\y) circle (0.16cm);}
+    \draw[ink,line width=.65pt] (1.75,0.08)|-(2.02,0.38)-|(2.18,0.08) (2.48,0.08)|-(2.70,0.48)-|(2.88,0.08) (2.02,0.38)|-(2.36,0.72)-|(2.70,0.48);
+    \draw[clay,dashed,line width=.6pt] (1.68,0.56)--(2.95,0.56);
+  \end{scope}
+  \node[tinylabel,lt,align=left] at (0.16,1.15) {\bi{• 紧凑圆团：K-means\\• 需看层级谱系：层次聚类\\• 细长不规则 + 噪声：\\ \quad DBSCAN\\• 重叠椭圆软概率：GMM}{• Round blobs: K-means\\• Hierarchy: Ward tree\\• Arbitrary + noise:\\ \quad DBSCAN\\• Soft ovals: GMM}};
+\end{scope}
 
-% Q2: Predict a label?
-\node[font=\footnotesize\bfseries,lt] at (8.32,7.22) {\bi{二、预测一个类别？（分类）}{2. Predict a class}};
-\node[tinylabel,lt,align=left] at (8.32,6.28) {\bi{先试逻辑回归。词频可用朴素贝叶斯。\\边界弯曲，试标准化后的 K 近邻或核 SVM。\\稀有事件还要看查准率、查全率和误报数。}{Try logistic regression or word counts with Bayes.\\For curves, scale first and try KNN or a kernel.\\For rare events, count misses and false alarms.}};
+% Card 4: DimRed & Big Picture
+\begin{scope}[shift={(11.89,3.55)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2.5pt,line width=.55pt] (0,0) rectangle (3.55,3.70);
+  \node[font=\scriptsize\bfseries,lt] at (0.16,3.40) {\bi{看清多列（降维）}{See many columns}};
+  % Mini icon: PCA shadow axis + MLP nodes
+  \begin{scope}[shift={(0.20,2.28)}]
+    \foreach \a/\b in {0.22/0.18,0.45/0.34,0.72/0.46,0.98/0.62,1.15/0.70}{\fill[muted] (\a,\b) circle (1pt);}
+    \draw[clay,line width=.85pt,-{Stealth[length=2.3pt]}] (0.15,0.12)--(1.22,0.74);
+    \foreach \y in {0.22,0.60}{\fill[ink] (1.85,\y) circle (1.2pt);}
+    \foreach \y in {0.14,0.41,0.68}{\fill[ink] (2.35,\y) circle (1.2pt);}
+    \fill[clay] (2.85,0.41) circle (1.5pt);
+    \foreach \ya in {0.22,0.60}{\foreach \yb in {0.14,0.41,0.68}{\draw[smoke,line width=.35pt] (1.85,\ya)--(2.35,\yb);}}
+    \foreach \yb in {0.14,0.41,0.68}{\draw[smoke,line width=.4pt] (2.35,\yb)--(2.85,0.41);}
+  \end{scope}
+  \node[tinylabel,lt,align=left] at (0.16,1.15) {\bi{• 二十列压成两轴观察：\\ \quad 主成分分析（PCA）\\• 碰见陌生模型先问三句：\\ \quad 1. 答什么问题？\\ \quad 2. 允许什么形状？\\ \quad 3. 怎样学出来？}{• 20 cols to 2 axes:\\ \quad PCA\\• For any new model ask:\\ \quad 1. What question?\\ \quad 2. What shape?\\ \quad 3. How does it learn?}};
+\end{scope}
 
-% Q3: Find groups?
-\node[font=\footnotesize\bfseries,lt] at (0.68,5.02) {\bi{三、没有标签找群组？（聚类）}{3. Find groups}};
-\node[tinylabel,lt,align=left] at (0.68,4.12) {\bi{紧凑的点群可从 K-means 起步。\\要看分合层次用凝聚树，找稠密区用 DBSCAN。\\片区重叠，试高斯混合模型的软归属。}{K-means suits compact groups.\\Try a tree for nested groups, DBSCAN for density.\\Mixtures allow partial membership.}};
+\draw[draw=rule,line width=.5pt] (0.55,3.18) -- (15.45,3.18);
+\node[font=\scriptsize\bfseries,lt] at (0.55,2.88) {\bi{比记住模型名字更重要的四条实践习惯}{Four habits that matter more than any model name}};
 
-% Q4: See many columns at once?
-\node[font=\footnotesize\bfseries,lt] at (8.32,5.02) {\bi{四、同时看清几十列高维表？（降维）}{4. Reduce dimensions}};
-\node[tinylabel,lt,align=left] at (8.32,4.12) {\bi{先中心化，按量纲决定是否标准化。\\用 SVD 求出主轴，查看累计解释方差。\\画出前两轴，再回原表解释每团点。}{Center the columns. Check their scales.\\Use SVD for PCA and check variance retained.\\Plot two axes and return to the original rows.}};
+% === BOTTOM 4 VISUAL HABIT CARDS (matching 25_four_habits.png!) ===
+% Habit 1: Locked test set
+\begin{scope}[shift={(0.55,0.48)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.55,2.18);
+  \draw[draw=ink,fill=card,rounded corners=1.5pt] (0.22,1.25) rectangle (2.15,1.88);
+  \node[font=\tiny] at (1.18,1.56) {\bi{训练集}{Train}};
+  \draw[draw=clay,dashed,fill=soft,rounded corners=1.5pt,line width=.7pt] (2.32,1.25) rectangle (3.32,1.88);
+  \node[font=\tiny\bfseries,text=clay] at (2.82,1.56) {\bi{上锁}{Lock}};
+  \node[tinylabel,lt,align=left] at (0.18,0.58) {\textbf{\bi{1. 留出测试集}{1. Hold out a test set}}\\\bi{最后才开一次抽屉}{Open only once at the end}};
+\end{scope}
 
-% === BOTTOM: The 3 Universal Questions + The 4 Lifelong Habits ===
-\draw[draw=clay,line width=.9pt] (0.65,3.12) -- (15.35,3.12);
+% Habit 2: 5-fold CV
+\begin{scope}[shift={(4.33,0.48)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.55,2.18);
+  \foreach \r in {0,1,2}{\foreach \c in {0,1,2,3,4}{\pgfmathtruncatemacro{\hi}{(\c==\r)?1:0}\ifnum\hi=1 \fill[clay] ({0.28+\c*0.58},{1.74-\r*0.22}) rectangle ++(0.48,0.14); \else \fill[rule] ({0.28+\c*0.58},{1.74-\r*0.22}) rectangle ++(0.48,0.14); \fi}}
+  \node[tinylabel,lt,align=left] at (0.18,0.58) {\textbf{\bi{2. 交叉验证选型}{2. Cross-validate}}\\\bi{预处理也放进折内}{Keep scaling inside folds}};
+\end{scope}
 
-% Bottom-left: 3 Questions for ANY unfamiliar model
-\node[font=\footnotesize\bfseries,text=clay,lt] at (0.68,2.68) {\bi{遇到从未听说过的新模型，先问这三句话：}{Three questions for an unfamiliar model}};
-\node[tinylabel,lt,align=left] at (0.68,1.52) {\bi{1. 它回答什么问题？\\2. 它允许画出什么形状？\\3. 它怎样从数据里学到这个形状？}{1. What question does it answer?\\2. What shape can it draw?\\3. How does it learn that shape?}};
+% Habit 3: Regularize complexity
+\begin{scope}[shift={(8.11,0.48)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.55,2.18);
+  \draw[smoke,dashed,line width=.65pt] plot[smooth] coordinates {(0.28,1.25)(0.85,1.95)(1.42,1.18)(2.10,1.92)(2.70,1.30)(3.25,1.88)};
+  \draw[clay,line width=1.1pt] plot[smooth] coordinates {(0.28,1.30)(1.25,1.58)(2.25,1.76)(3.25,1.82)};
+  \node[tinylabel,lt,align=left] at (0.18,0.58) {\textbf{\bi{3. 管住复杂度}{3. Regularize}}\\\bi{别把偶然噪声背下来}{Don't memorize noise}};
+\end{scope}
 
-\draw[draw=rule,line width=.45pt] (7.65,0.45) -- (7.65,2.92);
-
-% Bottom-right: 4 Habits that matter more than any single model
-\node[font=\footnotesize\bfseries,lt] at (8.00,2.68) {\bi{交付前再检查四件事}{Four checks before deployment}};
-\node[tinylabel,lt,align=left] at (8.00,1.42) {\bi{1. 先留一批没见过的订单。\\2. 只在训练集内做交叉验证。\\3. 用正则化控制模型复杂度。\\4. 让评分反映出错的实际代价。}{1. Keep a test set untouched.\\2. Tune on validation data.\\3. Control complexity.\\4. Measure the mistakes that matter.}};
-
+% Habit 4: Right metric for the cost
+\begin{scope}[shift={(11.89,0.48)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (3.55,2.18);
+  \node[font=\scriptsize\bfseries,text=muted,lt] at (0.22,1.72) {99.14\% acc};
+  \node[font=\scriptsize\bfseries,text=clay,rt] at (3.35,1.72) {\bi{0 / 43 抓获}{0 / 43 caught}};
+  \draw[draw=clay,line width=.7pt] (0.22,1.42)--(3.35,1.42);
+  \node[tinylabel,lt,align=left] at (0.18,0.58) {\textbf{\bi{4. 选对评分尺子}{4. Pick the right metric}}\\\bi{先问错一单值多少钱}{Ask what each mistake costs}};
+\end{scope}
 \end{tikzpicture}
 \end{document}

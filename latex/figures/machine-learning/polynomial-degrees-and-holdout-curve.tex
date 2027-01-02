@@ -1,88 +1,61 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.6);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.2);
 
-% === TOP: Tufte 3-panel small-multiples strip — Degree 1 vs Degree 2 (sweet spot) vs Degree 15 ===
-\node[font=\footnotesize\bfseries,lt] at (0.75,8.05) {\bi{多项式次数 $D$ · 从过于僵硬到过山车式背诵噪声}{Polynomial degree $D$ · Stiff underfit, sweet spot, and roller-coaster overfit}};
+\begin{scope}[shift={(0.65,4.65)}]
+  \node[font=\scriptsize\bfseries,lt] at (0,2.92) {\bi{1 次 · 欠拟合（训练 4.3）}{Degree 1 · underfit (4.3)}};
+  \draw[draw=muted,line width=.6pt] (0,0) -- (4.35,0);
+  \draw[draw=muted,line width=.6pt] (0,0) -- (0,2.65);
+  \foreach \px/\py in {0.247/0.321, 0.331/0.482, 0.405/0.803, 0.455/0.442, 0.484/0.361, 0.494/0.442, 0.682/0.482, 0.751/0.723, 0.821/0.683, 1.137/1.084, 1.839/1.606, 2.496/1.526, 2.590/1.606, 3.025/1.807, 3.366/1.646, 3.520/2.048, 3.851/1.847, 3.920/2.128, 3.955/2.048, 4.083/2.008} {\fill[muted] (\px,\py) circle (1.2pt);}
+  \draw[draw=ink,line width=1.1pt] plot coordinates {(0.222,0.456) (4.128,2.175)};
 
-% Helper for tiny 10-dot training + 3 open held-out dots in a 4.3 x 2.2 mini-panel
-\newcommand{\miniscatter}{%
-  \draw[draw=rule,line width=.55pt] (0,0) -- (4.35,0);
-  \draw[draw=rule,line width=.55pt] (0,0) -- (0,2.25);
-  \foreach \x/\y in {0.32/0.35, 0.72/0.58, 1.15/0.74, 1.62/1.02, 2.08/1.18, 2.58/1.42, 3.10/1.58, 3.58/1.76, 4.05/1.88} {
-    \fill[ink] (\x,\y) circle (1.35pt);
-  }
-}
+\end{scope}
+\begin{scope}[shift={(5.82,4.65)}]
+  \node[font=\scriptsize\bfseries,lt] at (0,2.92) {\bi{2 次 · 恰当弯曲（训练 3.6）}{Degree 2 · sweet spot (3.6)}};
+  \draw[draw=muted,line width=.6pt] (0,0) -- (4.35,0);
+  \draw[draw=muted,line width=.6pt] (0,0) -- (0,2.65);
+  \foreach \px/\py in {0.247/0.321, 0.331/0.482, 0.405/0.803, 0.455/0.442, 0.484/0.361, 0.494/0.442, 0.682/0.482, 0.751/0.723, 0.821/0.683, 1.137/1.084, 1.839/1.606, 2.496/1.526, 2.590/1.606, 3.025/1.807, 3.366/1.646, 3.520/2.048, 3.851/1.847, 3.920/2.128, 3.955/2.048, 4.083/2.008} {\fill[muted] (\px,\py) circle (1.2pt);}
+  \draw[draw=clay,line width=1.1pt] plot coordinates {(0.222,0.333) (1.180,0.985) (2.163,1.491) (3.145,1.833) (3.636,1.942) (4.128,2.011)};
 
-% Panel 1: Degree 1 (Underfitting)
-\begin{scope}[shift={(0.75,4.95)}]
-  \node[tinylabel,lt] at (0,2.55) {\textbf{\bi{1 次 · 欠拟合}{Degree 1 · Underfit}} \itshape(\bi{训练}{train} 4.3)};
-  \miniscatter
-  \draw[draw=muted,line width=1.1pt] (0.15,0.34) -- (4.20,1.98);
-  \node[tinylabel,text=muted,lt] at (0.20,-0.36) {\itshape\bi{太僵硬，漏掉环路弯曲}{Too stiff for the bend}};
+\end{scope}
+\begin{scope}[shift={(11.00,4.65)}]
+  \node[font=\scriptsize\bfseries,lt] at (0,2.92) {\bi{15 次 · 过拟合（训练 1.8）}{Degree 15 · overfit (1.8)}};
+  \draw[draw=muted,line width=.6pt] (0,0) -- (4.35,0);
+  \draw[draw=muted,line width=.6pt] (0,0) -- (0,2.65);
+  \foreach \px/\py in {0.247/0.321, 0.331/0.482, 0.405/0.803, 0.455/0.442, 0.484/0.361, 0.494/0.442, 0.682/0.482, 0.751/0.723, 0.821/0.683, 1.137/1.084, 1.839/1.606, 2.496/1.526, 2.590/1.606, 3.025/1.807, 3.366/1.646, 3.520/2.048, 3.851/1.847, 3.920/2.128, 3.955/2.048, 4.083/2.008} {\fill[muted] (\px,\py) circle (1.2pt);}
+  \draw[draw=ink,line width=1.1pt] plot coordinates {(0.222,0.734) (0.271,0.254) (0.370,0.658) (0.566,0.289) (0.812,0.738) (0.984,0.708) (1.057,0.786) (1.549,2.610) (2.089,0.329) (2.580,1.626) (3.072,1.801) (3.366,1.680) (3.686,2.430) (3.907,1.898) (4.029,2.610) (4.128,0.020)};
+  \draw[draw=clay,fill=paper,line width=.8pt] (2.076,0.201) circle (2.1pt);
+  \node[tinylabel,text=clay,fill=paper,inner sep=1pt,lt] at (2.299,0.261) {\bi{4.2 km 猜 5 分}{4.2 km: 5 min}};
+  \draw[draw=clay,fill=paper,line width=.8pt] (1.483,2.489) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.56,2.489) -- (1.76,2.489);
+  \node[tinylabel,text=clay,lt,align=left,fill=paper,fill opacity=.94,text opacity=1,inner sep=1.4pt] at (1.80,2.42) {\bi{3 km\\猜 90 分↑}{3 km:\\90 min↑}};
 \end{scope}
 
-% Panel 2: Degree 2 (THE TERRACOTTA SWEET SPOT)
-\begin{scope}[shift={(5.82,4.95)}]
-  \node[tinylabel,text=clay,lt] at (0,2.55) {\textbf{\bi{2 次 · 恰到好处}{Degree 2 · Just right}} \itshape(\bi{训练}{train} 3.6)};
-  \miniscatter
-  \draw[draw=clay,line width=1.45pt] plot[smooth] coordinates {(0.15,0.26) (1.15,0.78) (2.25,1.26) (3.25,1.62) (4.20,1.86)};
-  \node[tinylabel,text=clay,lt] at (0.20,-0.36) {\itshape\bi{顺应真实趋势，不追噪声}{Follows trend, ignores noise}};
+\draw[draw=rule,line width=.5pt] (0.65,4.18) -- (15.35,4.18);
+
+\begin{scope}[shift={(1.15,0.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,2.95) {\bi{训练误差一路下降，留出测试误差在 $D=3$ 触底后于 $D>11$ 冲破天花板}{Training error falls steadily; held-out error bottoms at $D=3$ then spikes past $D=11$}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (13.9,0) node[right,tinylabel] {$D$};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,2.75);
+  \node[tinylabel,rotate=90] at (-0.56,1.38) {RMSE};
+  \foreach \d in {1,2,3,5,7,9,11,13,15} {\draw[rule] ({\d*0.957-0.957},0)--++(0,-0.08); \node[tinylabel,below] at ({\d*0.957-0.957},-0.06) {\d};}
+  \foreach \r in {2,4,6,8,10} {\draw[rule] (0,{\r*0.255})--++(-0.08,0); \node[tinylabel,left] at (-0.06,{\r*0.255}) {\r};}
+
+  % Train curve
+  \draw[draw=muted,dashed,line width=1.0pt] plot coordinates {(0.00,1.10) (0.96,0.92) (1.91,0.89) (2.87,0.87) (3.83,0.84) (4.79,0.82) (5.74,0.76) (6.70,0.74) (7.66,0.71) (8.61,0.66) (9.57,0.61) (10.53,0.56) (11.49,0.51) (12.44,0.48) (13.40,0.46)};
+  \node[tinylabel,rt] at (13.40,0.68) {\bi{训练误差}{Train}};
+
+  % Held-out curve 1..11 then sharp broken-axis shoot-up toward 140!
+  \draw[draw=clay,line width=1.25pt] plot coordinates {(0.00,1.38) (0.96,1.24) (1.91,1.20) (2.87,1.26) (3.83,1.31) (4.79,1.36) (5.74,1.43) (6.70,1.49) (7.66,1.54) (8.61,1.59) (9.57,1.64)};
+  \draw[draw=clay,line width=1.25pt,-{Stealth[length=3.5pt]}] (9.57,1.64) -- (10.43,2.72);
+  \node[font=\scriptsize\bfseries,text=clay,lt] at (10.62,2.48) {\bi{$D=15$ 暴涨至 $\approx 140$ 分↑}{Spikes to $\approx 140$ min at $D=15$ ↑}};
+
+  % Sweet spot D=3
+  \draw[draw=clay,dotted,line width=.7pt] (1.91,0) -- (1.91,1.20);
+  \fill[clay] (1.91,1.20) circle (2.4pt);
+  \node[tinylabel,text=clay,above] at (1.91,1.30) {\textbf{\bi{甜点 $D=3$（4.7 分）}{Sweet spot $D=3$ (4.7)}}};
+  \node[tinylabel,text=clay,lt] at (4.98,1.65) {\bi{留出测试误差}{Held-out test}};
 \end{scope}
-
-% Panel 3: Degree 15 (Overfitting roller coaster)
-\begin{scope}[shift={(10.90,4.95)}]
-  \node[tinylabel,lt] at (0,2.55) {\textbf{\bi{15 次 · 过拟合}{Degree 15 · Overfit}} \itshape(\bi{训练}{train} 1.8)};
-  \miniscatter
-  \draw[draw=ink,line width=.95pt] plot[smooth] coordinates {
-    (0.32,0.35) (0.72,0.58) (1.15,0.74) (1.62,2.18) (2.08,1.18) (2.28,0.16) (2.58,1.42) (3.10,1.58) (3.58,1.76) (3.85,0.48) (4.05,1.88)
-  };
-  % Two absurd predictions on new orders (3 km -> ~90 min peak; 4.2 km -> 5 min plunge)
-  \draw[draw=clay,fill=paper,line width=.85pt] (1.62,2.18) circle (1.9pt);
-  \draw[draw=clay,fill=paper,line width=.85pt] (2.28,0.16) circle (1.9pt);
-  \node[font=\scriptsize,text=clay,lt] at (1.76,2.16) {\bi{3 km 猜 90 分}{3 km $\to$ 90m}};
-  \node[font=\scriptsize,text=clay,lt] at (2.42,0.18) {\bi{4.2 km 猜 5 分}{4.2 km $\to$ 5m}};
-  \node[tinylabel,text=muted,lt] at (0.20,-0.36) {\itshape\bi{背下每次红绿灯的偶然运气}{Memorizes unrepeatable luck}};
-\end{scope}
-
-\draw[draw=rule,line width=.5pt] (0.75,4.15) -- (15.25,4.15);
-
-% === BOTTOM: Training RMSE vs 20-order Held-Out Test RMSE across degrees D = 1..15 ===
-\begin{scope}[shift={(0.95,0.88)}]
-  \node[font=\footnotesize\bfseries,lt] at (-0.20,2.88) {\bi{20 笔训练单 vs. 20 笔留出测试单 · 次数越高，测试误差在 $D>11$ 后暴涨}{20 train orders vs. 20 held-out test orders across degrees $D=1\dots 15$}};
-
-  % x: D=1..15 -> x = (D-1)*0.94 (0..13.16 cm)
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (13.65,0);
-  \node[tinylabel,rt] at (13.65,-0.52) {\itshape\bi{多项式次数 $D$}{Polynomial degree $D$}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,2.45);
-  \node[tinylabel,lt] at (0.14,2.40) {\itshape RMSE (\bi{分}{min})};
-
-  \foreach \d in {1,2,3,5,8,11,13,15} {
-    \pgfmathsetmacro{\dx}{(\d-1)*0.94}
-    \draw[draw=muted,line width=.5pt] (\dx,0.05) -- (\dx,-0.05);
-    \node[font=\scriptsize,text=muted] at (\dx,-0.24) {\d};
-  }
-
-  % Monotonically falling training RMSE (dashed muted: 4.3 -> 3.6 -> 3.2 -> ... -> 1.8)
-  \draw[draw=muted,dashed,line width=1.0pt] plot[smooth] coordinates {
-    (0,0.82) (0.94,0.68) (1.88,0.62) (3.76,0.54) (6.58,0.46) (9.40,0.39) (11.28,0.35) (13.16,0.32)
-  };
-  \node[tinylabel,text=muted,rt] at (8.95,0.22) {\itshape\bi{训练误差一路下降（15 次仅 1.8 分）}{Training RMSE keeps falling (1.8 min at $D=15$)}};
-
-  % Held-out test RMSE: bottoms at D=3 (4.7 min), rises gently, explodes past D=11 to ~140 min!
-  \draw[draw=ink,line width=1.35pt] plot[smooth] coordinates {
-    (0,1.02) (0.94,0.80) (1.88,0.74) (2.82,0.82) (4.70,0.96) (7.52,1.15) (9.40,1.38) (11.28,1.86) (13.16,2.38)
-  };
-
-  % Sweet spot at D=3 (4.7 min) in terracotta + explosion at D=15 (140 min)
-  \draw[draw=clay,dashed,line width=.7pt] (1.88,0) -- (1.88,0.74);
-  \fill[clay] (1.88,0.74) circle (2.6pt);
-  \node[tinylabel,text=clay,lt] at (2.05,1.16) {\textbf{\bi{$D=3$，测试误差 4.7 分钟}{Sweet spot $D=3$ (test 4.7 min)}}};
-
-  \fill[ink] (13.16,2.38) circle (2.3pt);
-  \node[tinylabel,rt] at (12.6,2.53) {\textbf{\bi{测试误差约 140 分钟}{Test RMSE explodes to $\approx 140$ min!}}};
-\end{scope}
-
 \end{tikzpicture}
 \end{document}

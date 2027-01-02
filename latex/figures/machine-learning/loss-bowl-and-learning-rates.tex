@@ -1,105 +1,99 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.5);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
 
-% === LEFT: Data space + 500-step convergence inset ===
-\begin{scope}[shift={(0.95,1.25)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,5.60) {\bi{数据空间 · 等损候选线与 500 步收敛}{Data space · Equal-loss lines \& 500-step descent}};
-
-  % Axes
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.05,0);
-  \node[tinylabel,rt] at (6.05,-0.36) {\itshape\bi{距离 (km)}{Distance (km)}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.82);
-  \node[tinylabel,lt] at (0.14,4.76) {\itshape\bi{分钟}{Minutes}};
-
-  % 20 realistic orders
-  \foreach \km/\mn in {0.5/8, 0.67/12, 0.82/20, 0.92/11, 0.98/9, 1/11, 1.38/12, 1.52/18, 1.66/17, 2.3/27, 3.72/40, 5.05/38, 5.24/40, 6.12/45, 6.81/41, 7.12/51, 7.79/46, 7.93/53, 8/51, 8.26/50} {
-    \fill[ink] ({\km*0.725},{\mn*0.075}) circle (1.6pt);
-  }
-
-  % Three distinct candidate lines all sharing MSE ~ 120
-  \draw[draw=smoke,dashed,line width=.7pt] (0,0.120) -- (5.80,5.210);
-  \node[font=\scriptsize,text=muted] at (6.01,5.21) {A};
-  \draw[draw=smoke,dashed,line width=.7pt] (0,1.500) -- (5.80,2.728);
-  \node[font=\scriptsize,text=muted] at (6.01,2.73) {B};
-  \draw[draw=smoke,dashed,line width=.7pt] (0,1.350) -- (5.80,4.750);
-  \node[font=\scriptsize,text=muted] at (6.01,4.75) {C};
-
-  % Best-fit line
-  \draw[draw=ink,line width=1.3pt] (0,0.67) -- (5.80,3.92);
-  \node[tinylabel,lt,fill=paper,inner xsep=2pt] at (1.65,0.58) {\itshape$\widehat y = 5.42x + 8.92$ \bi{（MSE 18.65）}{(MSE 18.65)}};
-
-  % Clean top-left inset: 500-step loss convergence curve (02_convergence.png)
-  \begin{scope}[shift={(0.32,3.18)}]
-    \fill[paper] (-0.08,-0.25) rectangle (2.62,1.42);
-    \draw[draw=muted,line width=.55pt] (0,0) -- (2.35,0);
-    \draw[draw=muted,line width=.55pt] (0,0) -- (0,1.18);
-    \draw[draw=ink,line width=1.05pt] plot[smooth] coordinates {(0.05,1.08) (0.35,0.46) (0.85,0.18) (1.45,0.14) (2.25,0.135)};
-    \fill[ink] (0.88,0.175) circle (1.5pt);
-    \node[font=\scriptsize,text=muted,lt] at (0.08,1.22) {\itshape\bi{损失随步数收敛}{Loss vs. steps}};
-    \node[font=\scriptsize,text=muted] at (0.88,-0.20) {200};
-    \node[font=\scriptsize,text=muted] at (2.18,-0.20) {500};
-  \end{scope}
+% TOP LEFT: Data space with 3 real L=120 iso-loss lines
+\begin{scope}[shift={(0.80,4.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.40) {\bi{数据空间：三条不同直线，总损失同为 $L=120$}{Data space: three different lines all with $L=120$}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (5.55,0) node[right,tinylabel] {km};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,3.05);
+  \node[tinylabel,lt] at (0.14,2.95) {\bi{分}{min}};
+  \draw[draw=smoke,dashed,line width=.75pt] (0.137,0.000) -- (4.578,3.053);
+  \draw[draw=smoke,dashed,line width=.75pt] (0.000,1.069) -- (5.160,1.869);
+  \draw[draw=smoke,dashed,line width=.75pt] (0.000,1.206) -- (5.160,2.279);
+  \draw[draw=clay,line width=1.15pt] (0,0.419) -- (5.100,2.583);
+  \foreach \px/\py in {0.300/0.376, 0.402/0.564, 0.492/0.939, 0.552/0.517, 0.588/0.423, 0.600/0.517, 0.828/0.564, 0.912/0.845, 0.996/0.798, 1.380/1.268, 2.232/1.879, 3.030/1.785, 3.144/1.879, 3.672/2.114, 4.086/1.926, 4.272/2.395, 4.674/2.161, 4.758/2.489, 4.800/2.395, 4.956/2.348} {\fill[ink] (\px,\py) circle (1.25pt);}
+  \node[tinylabel,text=clay,rt,fill=paper,fill opacity=.92,text opacity=1,inner sep=1.6pt] at (5.45,1.42) {\bi{最优线 $L\approx 19$}{Best $L\approx 19$}};
 \end{scope}
 
-% === RIGHT: Parameter space — (w, b) loss bowl contours + ALL 5 learning-rate paths ===
-\begin{scope}[shift={(8.45,1.25)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,5.60) {\bi{参数空间 · $(w,b)$ 损失碗与五档学习率}{Parameter space · $(w,b)$ bowl \& 5 learning rates}};
-
-  % Axes
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.65,0);
-  \node[tinylabel,rt] at (6.65,-0.36) {\itshape\bi{斜率 $w$}{Slope $w$}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.82);
-  \node[tinylabel,lt] at (0.14,4.76) {\itshape\bi{截距 $b$}{Intercept $b$}};
-
-  % Tilted iso-loss contour ellipses centered at valley (3.55, 2.42)
-  \coordinate (minpt) at (3.55,2.42);
-  \foreach \rx/\ry in {0.42/0.19, 0.92/0.41, 1.55/0.69, 2.25/1.00, 2.95/1.32} {
-    \draw[draw=rule,line width=.55pt,rotate around={-26:(minpt)}] (minpt) ellipse (\rx cm and \ry cm);
-  }
-  \draw[draw=smoke,line width=.75pt,rotate around={-26:(minpt)}] (minpt) ellipse (1.55cm and 0.69cm);
-  \fill[muted] (4.88,1.65) circle (1.9pt); \node[font=\scriptsize,text=muted,above right=1pt] at (4.88,1.65) {A};
-  \fill[muted] (3.11,3.30) circle (1.9pt); \node[font=\scriptsize,text=muted,above] at (3.11,3.34) {B};
-  \fill[muted] (4.20,2.84) circle (1.9pt); \node[font=\scriptsize,text=muted,right] at (4.23,2.84) {C};
-  \node[tinylabel,text=muted,fill=paper,inner xsep=1.5pt] at (4.35,1.22) {\itshape$L=120$};
-
-  % Minimum dot
-  \fill[ink] (minpt) circle (2.6pt);
-  \node[tinylabel,lt,fill=paper,inner xsep=2pt] at (3.72,2.14) {\itshape$(5.42,\,8.94)$};
-
-  % Start point on upper-left ridge (0.95, 3.92) = flat 30-min guess (w=0, b=30)
-  \coordinate (st) at (0.95,3.92);
-  \fill[paper] (st) circle (2.5pt);
-  \draw[draw=ink,line width=.9pt] (st) circle (2.5pt);
-
-  % 1 & 2. eta = 0.002 (crawl) & eta = 0.01 (slow)
-  \draw[draw=muted,dotted,line width=1.15pt,-{Stealth[length=2.8pt]}] (st) -- (1.58,3.58);
-  \draw[draw=smoke,dashed,line width=.85pt,-{Stealth[length=2.8pt]}] (st) .. controls (1.45,3.52) .. (2.28,3.06);
-  \node[tinylabel,lt] at (0.18,4.36) {\itshape$\eta=0.002$ \bi{爬行}{crawl} · $0.01$ \bi{偏慢}{slow}};
-
-  % 3. eta = 0.02: crisp smooth ink descent into minimum (181 steps)
-  \draw[draw=ink,line width=1.25pt,-{Stealth[length=3.4pt]}]
-    (st) .. controls (1.55,3.36) and (2.35,2.85) .. (3.44,2.46);
-
-  % 4. eta = 0.04: muted zigzag bounce toward minimum (90 steps)
-  \draw[draw=muted,line width=.85pt,-{Stealth[length=3pt]}]
-    (1.15,3.68) -- (1.72,2.85) -- (2.18,3.28) -- (2.58,2.52) -- (2.96,2.82) -- (3.42,2.49);
-
-  % Compact bottom-left key (completely clear of all paths)
-  \draw[draw=ink,line width=1.25pt] (0.20,0.82) -- (0.56,0.82);
-  \node[tinylabel,lt,fill=paper,inner xsep=1.5pt] at (0.64,0.82) {\itshape$\eta=0.02$ \bi{（181 步平稳入谷）}{(181 steps)}};
-  \draw[draw=muted,line width=.85pt] (0.20,0.36) -- (0.56,0.36);
-  \node[tinylabel,lt,fill=paper,inner xsep=1.5pt] at (0.64,0.36) {\itshape$\eta=0.04$ \bi{（之字弹跳 90 步）}{(zigzag 90 steps)}};
-
-  % 5. THE ONE TERRACOTTA FOCAL POINT: eta = 0.05 jumps over bowl, 100x worse in 8 steps
-  \draw[draw=clay,line width=1.35pt,-{Stealth[length=3.8pt]}]
-    (1.02,3.85) -- (2.55,1.55) -- (4.65,4.08) -- (6.22,0.58);
-  \foreach \px/\py in {2.55/1.55, 4.65/4.08} {
-    \fill[clay] (\px,\py) circle (1.9pt);
-  }
-  \node[tinylabel,text=clay,rt,fill=paper,inner xsep=2pt] at (6.55,4.88) {\textbf{$\eta=0.05$} \bi{（8 步恶化百倍）}{\itshape 100$\times$ worse in 8 steps}};
+% TOP RIGHT: Parameter space real loss contours + eta=0.02 descent
+\begin{scope}[shift={(8.60,4.55)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.40) {\bi{参数空间 $(w,b)$：真实等高线损失碗与下坡轨迹}{Parameter space $(w,b)$: real loss contours \& descent}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (6.45,0) node[right,tinylabel] {$w$};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,3.05);
+  \node[tinylabel,lt] at (0.14,2.95) {$b$};
+  \draw[draw=rule,line width=.55pt] plot[smooth] coordinates {(4.389,0.345) (4.110,0.416) (3.832,0.540) (3.274,0.913) (2.980,1.289) (2.995,1.394) (3.135,1.439) (3.414,1.386) (3.692,1.271) (4.319,0.858) (4.602,0.488) (4.577,0.383) (4.500,0.348) (4.389,0.345)};
+  \draw[draw=rule,line width=.55pt] plot[smooth] coordinates {(4.502,0.000) (3.553,0.442) (2.713,1.080) (2.346,1.637) (2.416,1.811) (2.508,1.851) (2.647,1.863) (2.995,1.807) (3.414,1.658) (4.389,1.101) (5.088,0.453) (5.230,0.174) (5.197,0.000)};
+  \draw[draw=ink,line width=.7pt] plot[smooth] coordinates {(3.924,0.000) (2.856,0.664) (2.020,1.438) (1.760,2.020) (1.881,2.199) (2.159,2.258) (2.577,2.202) (3.065,2.048) (4.250,1.444) (5.230,0.697) (5.775,0.000)};
+  \draw[draw=rule,line width=.55pt] plot[smooth] coordinates {(3.323,0.000) (2.020,0.932) (1.183,1.811) (0.973,2.194) (0.932,2.508) (1.071,2.717) (1.394,2.813) (1.602,2.814) (1.881,2.780) (2.438,2.638) (3.135,2.370) (3.832,2.026) (5.155,1.175) (6.200,0.222)};
+  \draw[draw=rule,line width=.55pt] plot[smooth] coordinates {(2.685,0.000) (1.741,0.681) (0.906,1.418) (0.322,2.090) (0.000,2.682)};
+  \draw[draw=rule,line width=.55pt] plot[smooth] coordinates {(2.357,3.100) (3.344,2.671) (4.389,2.101) (5.364,1.460) (6.200,0.803)};
+  \draw[draw=clay,line width=1.15pt,-{Stealth[length=3pt]}] plot coordinates {(0.590,2.611) (1.829,2.516) (1.963,2.405) (2.087,2.302) (2.204,2.205) (2.312,2.116) (2.413,2.032) (2.507,1.954) (2.595,1.881) (2.677,1.814) (2.753,1.751) (2.824,1.692) (2.890,1.637) (2.951,1.586) (3.008,1.539) (3.062,1.494) (3.112,1.453) (3.158,1.415) (3.202,1.379) (3.242,1.346) (3.279,1.315) (3.314,1.286) (3.347,1.259) (3.377,1.234) (3.405,1.210) (3.431,1.188) (3.456,1.168) (3.478,1.149) (3.500,1.131) (3.520,1.115) (3.538,1.100) (3.555,1.085) (3.572,1.072) (3.587,1.060) (3.601,1.048) (3.613,1.038) (3.626,1.028) (3.637,1.018) (3.647,1.010) (3.657,1.001) (3.666,0.994)};
+  \fill[ink] (0.590,2.611) circle (1.8pt);
+  \node[tinylabel,lt,fill=paper,fill opacity=.92,text opacity=1,inner sep=1.6pt] at (0.730,2.671) {\bi{起点 $(0,30)$}{Start $(0,30)$}};
+  \fill[clay] (3.791,0.891) circle (2.2pt);
+  \node[tinylabel,text=clay,rt,fill=paper,fill opacity=.95,text opacity=1,inner sep=1.6pt] at (3.58,0.68) {\bi{谷底 $(5.42,8.92)$}{Bottom $(5.42,8.92)$}};
+  \node[tinylabel,lt,fill=paper,fill opacity=.94,text opacity=1,inner sep=1.6pt] at (5.625,0.480) {$L=120$};
 \end{scope}
 
+\draw[draw=rule,line width=.5pt] (0.55,3.82) -- (15.45,3.82);
+\node[font=\footnotesize\bfseries,lt] at (0.55,3.42) {\bi{五档学习率 $\eta$ 在同一只损失碗里的真实轨迹（分开细看）}{Five learning rates $\eta$ on the same bowl (separate panels)}};
+
+\begin{scope}[shift={(0.55,0.72)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.68,2.25);
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.64,0.33) (1.54,0.38) (1.44,0.46) (1.25,0.71) (1.14,0.95) (1.15,1.02) (1.20,1.05) (1.29,1.02) (1.39,0.94) (1.61,0.67) (1.71,0.43) (1.70,0.36) (1.67,0.34) (1.64,0.33)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.47,0.11) (1.10,0.54) (0.81,1.05) (0.72,1.43) (0.76,1.55) (0.86,1.59) (1.00,1.55) (1.17,1.45) (1.59,1.06) (1.93,0.56) (2.12,0.11)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.04,0.11) (0.71,0.55) (0.42,1.04) (0.22,1.48) (0.10,1.87)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(0.93,2.14) (1.27,1.86) (1.64,1.49) (1.98,1.07) (2.27,0.63)};
+  \fill[muted] (1.43,0.69) circle (1.3pt);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(0.31,1.82) (0.56,1.82) (0.66,1.80) (0.70,1.79) (0.73,1.78) (0.74,1.76) (0.75,1.75) (0.76,1.73) (0.77,1.72) (0.78,1.70) (0.79,1.69) (0.80,1.67) (0.81,1.66) (0.81,1.65) (0.82,1.63) (0.83,1.62) (0.84,1.61) (0.85,1.59) (0.86,1.58) (0.86,1.57) (0.87,1.56)};
+  \fill[ink] (0.31,1.82) circle (1.4pt);
+  \node[tinylabel,below] at (1.34,-0.06) {\bi{0.002 · 太慢}{0.002 · too slow}};
+\end{scope}
+\begin{scope}[shift={(3.59,0.72)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.68,2.25);
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.64,0.33) (1.54,0.38) (1.44,0.46) (1.25,0.71) (1.14,0.95) (1.15,1.02) (1.20,1.05) (1.29,1.02) (1.39,0.94) (1.61,0.67) (1.71,0.43) (1.70,0.36) (1.67,0.34) (1.64,0.33)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.47,0.11) (1.10,0.54) (0.81,1.05) (0.72,1.43) (0.76,1.55) (0.86,1.59) (1.00,1.55) (1.17,1.45) (1.59,1.06) (1.93,0.56) (2.12,0.11)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.04,0.11) (0.71,0.55) (0.42,1.04) (0.22,1.48) (0.10,1.87)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(0.93,2.14) (1.27,1.86) (1.64,1.49) (1.98,1.07) (2.27,0.63)};
+  \fill[muted] (1.43,0.69) circle (1.3pt);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(0.31,1.82) (0.74,1.76) (0.79,1.69) (0.83,1.62) (0.87,1.56) (0.91,1.50) (0.94,1.44) (0.98,1.39) (1.01,1.34) (1.04,1.30) (1.06,1.26) (1.09,1.22) (1.11,1.18) (1.13,1.15) (1.15,1.12) (1.17,1.09) (1.19,1.06) (1.20,1.04) (1.22,1.01) (1.23,0.99) (1.25,0.97)};
+  \fill[ink] (0.31,1.82) circle (1.4pt);
+  \node[tinylabel,below] at (1.34,-0.06) {\bi{0.01 · 偏慢}{0.01 · slow}};
+\end{scope}
+\begin{scope}[shift={(6.63,0.72)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.68,2.25);
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.64,0.33) (1.54,0.38) (1.44,0.46) (1.25,0.71) (1.14,0.95) (1.15,1.02) (1.20,1.05) (1.29,1.02) (1.39,0.94) (1.61,0.67) (1.71,0.43) (1.70,0.36) (1.67,0.34) (1.64,0.33)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.47,0.11) (1.10,0.54) (0.81,1.05) (0.72,1.43) (0.76,1.55) (0.86,1.59) (1.00,1.55) (1.17,1.45) (1.59,1.06) (1.93,0.56) (2.12,0.11)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.04,0.11) (0.71,0.55) (0.42,1.04) (0.22,1.48) (0.10,1.87)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(0.93,2.14) (1.27,1.86) (1.64,1.49) (1.98,1.07) (2.27,0.63)};
+  \fill[muted] (1.43,0.69) circle (1.3pt);
+  \draw[draw=clay,line width=.9pt] plot coordinates {(0.31,1.82) (0.74,1.76) (0.79,1.69) (0.83,1.62) (0.87,1.56) (0.91,1.50) (0.95,1.44) (0.98,1.39) (1.01,1.34) (1.04,1.30) (1.06,1.26) (1.09,1.22) (1.11,1.18) (1.13,1.15) (1.15,1.12) (1.17,1.09) (1.19,1.06) (1.21,1.04) (1.22,1.01) (1.23,0.99) (1.25,0.97) (1.26,0.95) (1.27,0.93) (1.28,0.92) (1.29,0.90) (1.30,0.89) (1.31,0.87) (1.32,0.86) (1.32,0.85) (1.33,0.84) (1.34,0.83) (1.34,0.82) (1.35,0.81) (1.36,0.80) (1.36,0.80) (1.36,0.79) (1.37,0.78) (1.37,0.78) (1.38,0.77) (1.38,0.76) (1.38,0.76)};
+  \fill[ink] (0.31,1.82) circle (1.4pt);
+  \node[tinylabel,below] at (1.34,-0.06) {\bi{0.02 · 约181步}{0.02 · ~181 steps}};
+\end{scope}
+\begin{scope}[shift={(9.67,0.72)}]
+  \draw[draw=rule,fill=card!25!paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.68,2.25);
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.64,0.33) (1.54,0.38) (1.44,0.46) (1.25,0.71) (1.14,0.95) (1.15,1.02) (1.20,1.05) (1.29,1.02) (1.39,0.94) (1.61,0.67) (1.71,0.43) (1.70,0.36) (1.67,0.34) (1.64,0.33)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.47,0.11) (1.10,0.54) (0.81,1.05) (0.72,1.43) (0.76,1.55) (0.86,1.59) (1.00,1.55) (1.17,1.45) (1.59,1.06) (1.93,0.56) (2.12,0.11)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.04,0.11) (0.71,0.55) (0.42,1.04) (0.22,1.48) (0.10,1.87)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(0.93,2.14) (1.27,1.86) (1.64,1.49) (1.98,1.07) (2.27,0.63)};
+  \fill[muted] (1.43,0.69) circle (1.3pt);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(0.31,1.82) (0.39,1.76) (0.46,1.70) (0.53,1.65) (0.60,1.59) (0.65,1.54) (0.71,1.50) (0.76,1.45) (0.80,1.41) (0.85,1.37) (0.88,1.33) (0.92,1.30) (0.95,1.27) (0.99,1.23) (1.01,1.20) (1.04,1.18) (1.07,1.15) (1.09,1.12) (1.11,1.10) (1.13,1.08) (1.15,1.06) (1.17,1.04) (1.18,1.02) (1.20,1.00) (1.21,0.98) (1.23,0.97) (1.24,0.95) (1.25,0.94) (1.26,0.92) (1.27,0.91) (1.28,0.90) (1.29,0.89) (1.30,0.88) (1.30,0.87) (1.31,0.86) (1.32,0.85) (1.32,0.84) (1.33,0.83) (1.34,0.82) (1.34,0.82) (1.35,0.81) (1.35,0.80) (1.36,0.80) (1.36,0.79) (1.36,0.79) (1.37,0.78)};
+  \fill[ink] (0.31,1.82) circle (1.4pt);
+  \node[tinylabel,below] at (1.34,-0.06) {\bi{0.04 · 震荡90步}{0.04 · zigzag 90}};
+\end{scope}
+\begin{scope}[shift={(12.71,0.72)}]
+  \draw[draw=clay,fill=card!25!paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.68,2.25);
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.64,0.33) (1.54,0.38) (1.44,0.46) (1.25,0.71) (1.14,0.95) (1.15,1.02) (1.20,1.05) (1.29,1.02) (1.39,0.94) (1.61,0.67) (1.71,0.43) (1.70,0.36) (1.67,0.34) (1.64,0.33)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.47,0.11) (1.10,0.54) (0.81,1.05) (0.72,1.43) (0.76,1.55) (0.86,1.59) (1.00,1.55) (1.17,1.45) (1.59,1.06) (1.93,0.56) (2.12,0.11)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(1.04,0.11) (0.71,0.55) (0.42,1.04) (0.22,1.48) (0.10,1.87)};
+    \draw[draw=rule,line width=.42pt] plot[smooth] coordinates {(0.93,2.14) (1.27,1.86) (1.64,1.49) (1.98,1.07) (2.27,0.63)};
+  \fill[muted] (1.43,0.69) circle (1.3pt);
+  \draw[draw=clay,line width=.9pt] plot coordinates {(0.31,1.82) (1.26,1.82) (0.06,1.72) (1.89,1.77)};
+  \fill[ink] (0.31,1.82) circle (1.4pt);
+  \node[tinylabel,text=clay,below] at (1.34,-0.06) {\bi{0.05 · 8步飞出}{0.05 · diverges!}};
+\end{scope}
 \end{tikzpicture}
 \end{document}

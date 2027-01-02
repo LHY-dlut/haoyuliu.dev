@@ -1,108 +1,148 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.2);
 
-% === TOP LEFT: Hinge Loss max(0, 1 - y f) vs Log Loss (exact zero past curb!) ===
-\begin{scope}[shift={(0.80,4.55)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,3.70) {\bi{铰链损失 vs. 对数损失 · 路沿之外罚金精确归零}{Hinge loss vs. log loss · Exact zero outside the street}};
-
-  % x = y_i f(x_i) from -2.5 to +2.2 -> mapped as x_cm = (\val + 2.5)*1.32 (0..6.2 cm); y_cm = loss * 0.72
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.45,0);
-  \node[tinylabel,rt] at (6.45,-0.52) {\itshape\bi{带符号间隔深度 $y_i f(\mathbf{x}_i)$（半街宽为单位）}{Margin depth $y_i f(\mathbf{x}_i)$ (in half-widths)}};
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (3.30,0) -- (3.30,3.25);
-  \node[tinylabel,lt] at (3.42,3.20) {\itshape\bi{罚金}{Fine}};
-
-  % Key x ticks: -1.5 (odd order on soft street -> x=1.32), 0 (centerline -> x=3.30), +1 (curb -> x=4.62)
-  \draw[draw=rule,dashed,line width=.6pt] (4.62,0) -- (4.62,2.65);
-  \node[font=\scriptsize,text=muted] at (4.62,-0.22) {$+1$ \bi{（路沿）}{(curb)}};
-  \node[font=\scriptsize,text=muted] at (3.30,-0.22) {$0$};
-
-  % Log loss ln(1 + exp(-z)) (never reaches zero!)
-  \draw[draw=smoke,dashed,line width=.9pt]
-    plot[domain=-2.3:2.1,samples=50,smooth] ({(\x+2.5)*1.32}, {0.72*ln(1+exp(-\x))});
-  \node[font=\scriptsize,text=muted,lt] at (4.72,0.52) {\itshape\bi{对数损失永不为 0}{log loss $>0$}};
-
-  % Hinge loss max(0, 1 - z) in crisp ink + terracotta zero flat
-  \draw[draw=ink,line width=1.4pt] ({(-2.3+2.5)*1.32},{0.72*3.3}) -- (4.62,0);
-  \draw[draw=clay,line width=1.65pt] (4.62,0) -- (6.25,0);
-  \fill[clay] (4.62,0) circle (2.2pt);
-  \node[font=\scriptsize\bfseries,text=clay,above right] at (4.68,0.88) {\bi{街外精确付 0}{Exact 0 outside}};
-
-  % Three concrete orders marked on the hinge ramp (800 m soft street):
-  % 1. Odd order across line (y f ~ -1.5 -> fine ~ 2.5): x = 1.32, y = 1.80
-  \fill[clay] (1.32,1.80) circle (2.4pt);
-  \node[font=\scriptsize\bfseries,text=clay,right] at (1.42,1.92) {\bi{异常单付约 2.5}{Outlier ($2.5$)}};
-  % 2. Former curb order 150 m inside street (y f ~ +0.63 -> fine ~ 0.37): x = 4.13, y = 0.27
-  \fill[ink] (4.13,0.27) circle (2.1pt);
-  \node[font=\scriptsize,left] at (3.12,0.32) {\bi{进街 150 m，付约 $1/3$}{150 m in ($0.37$)}};
+% TOP LEFT: Hinge loss vs Log loss
+\begin{scope}[shift={(0.85,4.65)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.02) {\bi{铰链损失：站到路沿外（$y_i f_i\ge 1$）罚金精确归零}{Hinge loss: exact zero beyond the curb ($y_i f_i \ge 1$)}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (6.35,0) node[right,tinylabel] {$y_i f_i$};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (3.60,0) -- (3.60,2.68);
+  \node[tinylabel,lt] at (3.74,2.55) {\bi{罚金}{loss}};
+  % x = 3.60 + m * 1.15; m in [-2.8, 2.2]
+  \draw[draw=smoke,dashed,line width=.85pt] plot[domain=-2.3:2.1,samples=40] ({3.60+\x*1.15},{0.68*ln(1+exp(-\x))});
+  \node[tinylabel,rt] at (6.10,0.42) {\bi{对数损失}{Log loss}};
+  \draw[draw=clay,line width=1.25pt] (0.55,2.52) -- (4.75,0) -- (6.15,0);
+  \fill[clay] (4.75,0) circle (2pt); \node[tinylabel,below] at (4.75,-0.04) {$+1$};
+  \fill[ink] (3.60,0.69) circle (1.8pt); \node[tinylabel,below] at (3.60,-0.04) {0};
+  \fill[clay] (1.87,1.72) circle (2.2pt);
+  \node[tinylabel,text=clay,lt] at (2.02,1.86) {\bi{异常单跨界付 $\approx 2.5$}{Odd order $\approx 2.5$}};
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (8.10,4.25) -- (8.10,8.25);
+\draw[draw=rule,line width=.55pt] (8.15,4.45) -- (8.15,7.75);
 
-% === TOP RIGHT: Soft-Margin 0.81 km Street Accounting (11 SVs, loss 6.99 vs 9.77) ===
-\begin{scope}[shift={(8.50,4.55)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,3.70) {\bi{加入一笔深入东岸 640 m 的准时单}{With the 640m odd order back · 11 support vectors}};
-
-  \node[tinylabel,lt,align=left] at (0,2.85) {\itshape\bi{$\bullet$ 强行分对异常单，仍有至少 28 笔超时单判错。\\$\bullet$ 同比缩小打分，街宽增至 8 km，罚金超过 150。\\$\bullet$ 街宽取 0.81 km，总损失从 9.77 降至 6.99。}{Even the best turn misses 28 late trips.\\Scale scores by 0.1 for an 8 km street, fines $>150$.\\At 0.81 km, total loss falls from 9.77 to 6.99.}};
-
-  % Visual breakdown bar of the 11 support vectors at C = 1
-  \draw[draw=rule,line width=.5pt] (0,1.72) -- (6.80,1.72);
-  \node[font=\scriptsize\bfseries,lt] at (0,1.32) {\bi{$C=1$ 时的 11 个支持向量}{Eleven support vectors at $C=1$}};
-
-  \fill[ink] (0.20,0.68) circle (2.3pt);
-  \node[font=\scriptsize,lt] at (0.42,0.68) {\textbf{2} \bi{单恰踩路沿}{on curbs}};
-
-  \fill[muted] (2.45,0.68) circle (2.3pt);
-  \node[font=\scriptsize,lt] at (2.67,0.68) {\textbf{8} \bi{单在街内}{inside street}};
-
-  \fill[clay] (5.25,0.68) circle (2.5pt);
-  \node[font=\scriptsize\bfseries,text=clay,lt] at (5.47,0.68) {\textbf{1} \bi{异常单}{odd order}};
+% TOP RIGHT: Total loss trade-off & 11 SVs
+\begin{scope}[shift={(8.65,4.65)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.02) {\bi{放回河东异常单后，退一步拓宽街道反而更省总损失}{With the odd order back, a wider street lowers total loss}};
+  \node[tinylabel,lt,align=left] at (0,1.65) {\bi{死守 0.56 km 窄街：总损失 \textbf{9.77}（$\|\mathbf w\|_2$ 太大）\\改走 0.81 km 软间隔街：总损失降至 \textbf{6.99}\\\\此时仅 \textbf{11 个支持向量}撑起整条街：\\2 笔恰踩路沿 · 8 笔在街内 · 1 笔跨界异常单\\其余 418 笔稳在街外，罚金与权重系数全为零}{Old 0.56 km street: total loss \textbf{9.77}\\Soft 0.81 km street ($C=1$): total loss drops to \textbf{6.99}\\\\Held up by \textbf{11 support vectors}:\\2 on the curbs · 8 inside the street · 1 across the center\\All other 418 orders pay zero}};
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (0.75,3.82) -- (15.25,3.82);
+\draw[draw=rule,line width=.5pt] (0.65,4.08) -- (15.35,4.08);
 
-% === BOTTOM: Tufte 3-panel small-multiples strip — C = 0.01 vs C = 1 vs C = 100 ===
-\node[font=\footnotesize\bfseries,lt] at (0.75,3.38) {\bi{超参数 $C$ 控制「宽街道」与「少违规」的天平（由交叉验证选定）}{Hyperparameter $C$ balances street width against intrusion fines}};
-
-\newcommand{\cpanel}[3]{% halfwidth_cm, center_x, line_color
-  \draw[draw=rule,line width=.5pt] (0,0) rectangle (4.35,2.05);
-  \fill[card] ({#2-#1},0.02) rectangle ({#2+#1},2.03);
-  \draw[draw=muted,dashed,line width=.65pt] ({#2-#1},0.02) -- ({#2-#1},2.03);
-  \draw[draw=muted,dashed,line width=.65pt] ({#2+#1},0.02) -- ({#2+#1},2.03);
-  \draw[draw=#3,line width=1.35pt] (#2,0.02) -- (#2,2.03);
-  % West on-time open dots
-  \foreach \x/\y in {0.45/0.45, 0.85/1.45, 1.25/0.85, 1.55/1.62, 1.72/0.52, 1.82/1.22} {
-    \draw[draw=ink,fill=paper,line width=.65pt] (\x,\y) circle (1.35pt);
-  }
-  % East late filled dots
-  \foreach \x/\y in {2.52/0.58, 2.68/1.48, 2.95/0.92, 3.25/1.65, 3.58/0.48, 3.88/1.25} {
-    \fill[ink] (\x,\y) circle (1.35pt);
-  }
-  % The 1 odd on-time order deep on the east side at (3.12, 1.22)
-  \draw[draw=clay,fill=paper,line width=1.1pt] (3.12,1.22) circle (1.9pt);
-}
-
-% C = 0.01 (huge >2 km street with ~100 orders inside)
-\begin{scope}[shift={(0.75,0.72)}]
-  \node[tinylabel] at (2.18,2.30) {\textbf{$C = 0.01$}};
-  \cpanel{1.35}{2.18}{ink}
-  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{街宽 $\approx 2.4$ km（容忍 $\approx 100$ 单进街）}{Width $\approx 2.4$ km ($\approx 100$ inside)}};
+\begin{scope}[shift={(0.65,0.78)}]
+  \draw[draw=rule,fill=paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (4.45,2.75);
+  \fill[card] (2.28,0.05) rectangle (2.74,2.70);
+  \fill[soft,fill opacity=.35] (1.20,0.05) rectangle (3.81,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (1.20,0.05) -- (1.20,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (3.81,0.05) -- (3.81,2.70);
+  \draw[draw=ink,line width=1.15pt] (2.51,0.05) -- (2.51,2.70);
+  \foreach \px/\py in {0.89/1.07, 0.35/0.87, 1.12/1.95, 0.39/0.87, 1.98/0.75, 1.98/1.76, 1.98/0.89, 1.63/1.14, 0.23/1.54, 0.29/2.50, 1.76/1.38, 0.72/1.95, 0.13/2.27, 1.43/0.97, 0.40/2.25, 1.13/2.35, 0.27/1.38, 0.13/1.37, 0.73/1.71, 1.24/0.67, 1.06/1.71} {\draw[draw=muted,fill=paper,line width=.45pt] (\px,\py) circle (1.1pt);}
+  \foreach \px/\py in {3.11/1.61, 3.36/1.29, 3.19/0.72, 3.22/1.49, 3.06/1.96, 3.14/1.49, 3.31/2.03, 3.28/2.56, 3.15/1.69, 3.17/1.88, 3.20/2.25, 3.04/1.47, 3.15/0.77, 3.09/2.10, 2.97/2.19, 3.19/2.60, 2.96/1.35, 3.06/0.16, 3.16/1.32, 3.19/0.58, 3.20/2.65, 3.26/1.97, 3.08/1.02, 2.97/2.11, 3.26/0.65, 2.97/0.76, 3.25/2.06, 3.07/1.84, 3.03/2.08, 3.21/1.03, 3.33/0.49, 3.15/1.15, 3.14/1.96, 2.93/2.24, 3.29/2.39, 3.18/2.63, 3.13/0.83, 3.35/2.22, 2.95/2.65, 3.09/0.74, 3.13/0.38, 3.22/2.13, 3.17/0.69, 3.31/2.49, 3.46/0.63} {\fill[ink] (\px,\py) circle (1.1pt);}
+  \draw[draw=clay,line width=.55pt] (1.98,0.75) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.98,1.76) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.98,0.89) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.63,1.14) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.76,1.38) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.43,0.97) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (1.24,0.67) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.11,1.61) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.36,1.29) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.19,0.72) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.22,1.49) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.06,1.96) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.14,1.49) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.31,2.03) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.28,2.56) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.15,1.69) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.17,1.88) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.20,2.25) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.04,1.47) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.15,0.77) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.09,2.10) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.97,2.19) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.19,2.60) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.96,1.35) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.06,0.16) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.16,1.32) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.19,0.58) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.20,2.65) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.26,1.97) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.08,1.02) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.97,2.11) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.26,0.65) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.97,0.76) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.25,2.06) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.07,1.84) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.03,2.08) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.21,1.03) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.33,0.49) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.15,1.15) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.14,1.96) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.93,2.24) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.29,2.39) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.18,2.63) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.13,0.83) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.35,2.22) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (2.95,2.65) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.09,0.74) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.13,0.38) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.22,2.13) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.17,0.69) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.31,2.49) circle (2.1pt);
+  \draw[draw=clay,line width=.55pt] (3.46,0.63) circle (2.1pt);
+  % Odd on-time order deep on east bank!
+  \draw[draw=clay,line width=.9pt] (3.28,1.38) circle (3.0pt);
+  \draw[draw=ink,fill=paper,line width=.65pt] (3.28,1.38) circle (1.5pt);
+  \node[tinylabel,below] at (2.23,-0.06) {\bi{$C=0.01$：2.4 km（约 100 单进街）}{$C=0.01$: 2.4 km ($\sim 100$ inside)}};
 \end{scope}
-
-% C = 1 (TERRACOTTA SWEET SPOT: 0.81 km, 11 SVs)
-\begin{scope}[shift={(5.82,0.72)}]
-  \node[tinylabel,text=clay] at (2.18,2.30) {\textbf{$C = 1$}};
-  \cpanel{0.54}{2.18}{clay}
-  \node[font=\scriptsize\bfseries,text=clay] at (2.18,-0.32) {\bi{街宽 $\approx 0.81$ km（11 个支持向量）}{Width $\approx 0.81$ km (11 SVs, balanced)}};
+\begin{scope}[shift={(5.78,0.78)}]
+  \draw[draw=clay,fill=paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (4.45,2.75);
+  \fill[card] (2.28,0.05) rectangle (2.74,2.70);
+  \fill[soft,fill opacity=.35] (2.07,0.05) rectangle (2.95,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (2.07,0.05) -- (2.07,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (2.95,0.05) -- (2.95,2.70);
+  \draw[draw=clay,line width=1.15pt] (2.51,0.05) -- (2.51,2.70);
+  \foreach \px/\py in {0.89/1.07, 0.35/0.87, 1.12/1.95, 0.39/0.87, 1.98/0.75, 1.98/1.76, 1.98/0.89, 1.63/1.14, 0.23/1.54, 0.29/2.50, 1.76/1.38, 0.72/1.95, 0.13/2.27, 1.43/0.97, 0.40/2.25, 1.13/2.35, 0.27/1.38, 0.13/1.37, 0.73/1.71, 1.24/0.67, 1.06/1.71} {\draw[draw=muted,fill=paper,line width=.45pt] (\px,\py) circle (1.1pt);}
+  \foreach \px/\py in {3.11/1.61, 3.36/1.29, 3.19/0.72, 3.22/1.49, 3.06/1.96, 3.14/1.49, 3.31/2.03, 3.28/2.56, 3.15/1.69, 3.17/1.88, 3.20/2.25, 3.04/1.47, 3.15/0.77, 3.09/2.10, 2.97/2.19, 3.19/2.60, 2.96/1.35, 3.06/0.16, 3.16/1.32, 3.19/0.58, 3.20/2.65, 3.26/1.97, 3.08/1.02, 2.97/2.11, 3.26/0.65, 2.97/0.76, 3.25/2.06, 3.07/1.84, 3.03/2.08, 3.21/1.03, 3.33/0.49, 3.15/1.15, 3.14/1.96, 2.93/2.24, 3.29/2.39, 3.18/2.63, 3.13/0.83, 3.35/2.22, 2.95/2.65, 3.09/0.74, 3.13/0.38, 3.22/2.13, 3.17/0.69, 3.31/2.49, 3.46/0.63} {\fill[ink] (\px,\py) circle (1.1pt);}
+  \draw[draw=clay,line width=.65pt] (2.13,2.09) circle (2.4pt);
+  \draw[draw=ink,fill=paper,line width=.5pt] (2.13,2.09) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.19,1.62) circle (2.4pt);
+  \draw[draw=ink,fill=paper,line width=.5pt] (2.19,1.62) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.15,1.03) circle (2.4pt);
+  \draw[draw=ink,fill=paper,line width=.5pt] (2.15,1.03) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.23,0.56) circle (2.4pt);
+  \draw[draw=ink,fill=paper,line width=.5pt] (2.23,0.56) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.82,2.23) circle (2.4pt);
+  \fill[ink] (2.82,2.23) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.78,1.74) circle (2.4pt);
+  \fill[ink] (2.78,1.74) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.83,0.88) circle (2.4pt);
+  \fill[ink] (2.83,0.88) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.80,0.42) circle (2.4pt);
+  \fill[ink] (2.80,0.42) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.06,1.33) circle (2.4pt);
+  \draw[draw=ink,fill=paper,line width=.5pt] (2.06,1.33) circle (1.2pt);
+  \draw[draw=clay,line width=.65pt] (2.93,1.20) circle (2.4pt);
+  \fill[ink] (2.93,1.20) circle (1.2pt);
+  % Odd on-time order deep on east bank!
+  \draw[draw=clay,line width=.9pt] (3.28,1.38) circle (3.0pt);
+  \draw[draw=ink,fill=paper,line width=.65pt] (3.28,1.38) circle (1.5pt);
+  \node[tinylabel,text=clay,below] at (2.23,-0.06) {\bi{$C=1$：0.81 km（2 沿+8 街内+1 异常）}{$C=1$: 0.81 km (2+8+1 SVs)}};
 \end{scope}
+\begin{scope}[shift={(10.90,0.78)}]
+  \draw[draw=rule,fill=paper,rounded corners=2pt,line width=.5pt] (0,0) rectangle (4.45,2.75);
+  \fill[card] (2.28,0.05) rectangle (2.74,2.70);
+  \fill[soft,fill opacity=.35] (2.21,0.05) rectangle (2.81,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (2.21,0.05) -- (2.21,2.70);
+  \draw[draw=smoke,dashed,line width=.65pt] (2.81,0.05) -- (2.81,2.70);
+  \draw[draw=ink,line width=1.15pt] (2.51,0.05) -- (2.51,2.70);
+  \foreach \px/\py in {0.89/1.07, 0.35/0.87, 1.12/1.95, 0.39/0.87, 1.98/0.75, 1.98/1.76, 1.98/0.89, 1.63/1.14, 0.23/1.54, 0.29/2.50, 1.76/1.38, 0.72/1.95, 0.13/2.27, 1.43/0.97, 0.40/2.25, 1.13/2.35, 0.27/1.38, 0.13/1.37, 0.73/1.71, 1.24/0.67, 1.06/1.71} {\draw[draw=muted,fill=paper,line width=.45pt] (\px,\py) circle (1.1pt);}
+  \foreach \px/\py in {3.11/1.61, 3.36/1.29, 3.19/0.72, 3.22/1.49, 3.06/1.96, 3.14/1.49, 3.31/2.03, 3.28/2.56, 3.15/1.69, 3.17/1.88, 3.20/2.25, 3.04/1.47, 3.15/0.77, 3.09/2.10, 2.97/2.19, 3.19/2.60, 2.96/1.35, 3.06/0.16, 3.16/1.32, 3.19/0.58, 3.20/2.65, 3.26/1.97, 3.08/1.02, 2.97/2.11, 3.26/0.65, 2.97/0.76, 3.25/2.06, 3.07/1.84, 3.03/2.08, 3.21/1.03, 3.33/0.49, 3.15/1.15, 3.14/1.96, 2.93/2.24, 3.29/2.39, 3.18/2.63, 3.13/0.83, 3.35/2.22, 2.95/2.65, 3.09/0.74, 3.13/0.38, 3.22/2.13, 3.17/0.69, 3.31/2.49, 3.46/0.63} {\fill[ink] (\px,\py) circle (1.1pt);}
 
-% C = 100 (narrows back to ~0.56 km clean street)
-\begin{scope}[shift={(10.90,0.72)}]
-  \node[tinylabel] at (2.18,2.30) {\textbf{$C = 100$}};
-  \cpanel{0.34}{2.18}{ink}
-  \node[font=\scriptsize,text=muted] at (2.18,-0.32) {\bi{缩回 $\approx 0.56$ km（罚金极重）}{Narrows back to $\approx 0.56$ km}};
+  % Odd on-time order deep on east bank!
+  \draw[draw=clay,line width=.9pt] (3.28,1.38) circle (3.0pt);
+  \draw[draw=ink,fill=paper,line width=.65pt] (3.28,1.38) circle (1.5pt);
+  \node[tinylabel,below] at (2.23,-0.06) {\bi{$C=100$：缩回 0.56 km 窄街}{$C=100$: shrinks to 0.56 km}};
 \end{scope}
-
 \end{tikzpicture}
 \end{document}

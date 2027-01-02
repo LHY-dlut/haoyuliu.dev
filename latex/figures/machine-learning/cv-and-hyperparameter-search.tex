@@ -3,71 +3,81 @@
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
 \path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.8);
 
-% === TOP BANNER: The Peeking Trap (06_test_peeking.png & 06_leakage.png) ===
-\node[font=\scriptsize\bfseries,lt] at (0.80,7.28) {\bi{偷看陷阱：把 90 组设置直接拿到测试集挑最低分}{Peeking trap: picking the best of 90 settings on the test set}};
-\node[tinylabel,lt] at (0.80,6.84) {\itshape\bi{用同一批订单选参数和报成绩，误差低至 4.0 分钟，却没留订单独立检验。}{Overfits to the test set's luck ($D=15,\lambda=1$ looks like 4.0 min) with no untouched orders left}};
-\draw[draw=rule,line width=.55pt] (0.80,6.48) -- (15.20,6.48);
+% LEFT: 5-fold CV + locked test set
+\begin{scope}[shift={(0.65,0.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.45) {\bi{五折交叉验证：折内选型，测试集只开一次}{Five-fold CV: tune in train, open test once}};
 
-% === LEFT: 5-fold CV strictly inside training + locked held-out test vault ===
-\begin{scope}[shift={(0.80,1.02)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,4.98) {\bi{五折交叉验证 · 测试集全程上锁}{5-fold CV · Locked test vault}};
-  \node[tinylabel,lt] at (0,4.52) {\itshape\bi{标准化与特征选择均关在每折训练段内}{Scaling fits strictly inside each training fold}};
+  \node[tinylabel,text=clay,lt] at (0,5.88) {\bi{误区：拿测试集挑 90 组 $\to$ 虚报 4.0 分}{Pitfall: picking on test $\to$ optimistic 4.0 min}};
 
-  \foreach \k in {1,...,5} {
-    \pgfmathsetmacro{\yy}{3.98 - \k*0.64}
-    \node[tinylabel,rt] at (0.82,\yy) {\itshape\bi{折 \k}{F\k}};
-    \foreach \j in {1,...,5} {
-      \pgfmathsetmacro{\xx}{0.95 + (\j-1)*0.88}
-      \ifnum\j=\k
-        \fill[ink] (\xx,{\yy-0.18}) rectangle ({\xx+0.80},{\yy+0.18});
+  % 5 rows of 5 folds + locked test block on the right
+  \foreach \r in {0,1,2,3,4} {
+    \pgfmathtruncatemacro{\foldnum}{\r+1}
+    \node[tinylabel,rt] at (0.72,{5.05-\r*0.66}) {\bi{第 \foldnum 折}{Fold \foldnum}};
+    \foreach \c in {0,1,2,3,4} {
+      \pgfmathtruncatemacro{\isval}{(\c==\r)?1:0}
+      \ifnum\isval=1
+        \draw[draw=clay,fill=soft,rounded corners=1.5pt,line width=.7pt] ({0.92+\c*0.92},{4.82-\r*0.66}) rectangle ++(0.82,0.44);
+        \node[font=\tiny\bfseries,text=clay] at ({1.33+\c*0.92},{5.04-\r*0.66}) {\bi{验证}{Val}};
       \else
-        \draw[draw=muted,line width=.6pt] (\xx,{\yy-0.18}) rectangle ({\xx+0.80},{\yy+0.18});
+        \draw[draw=rule,fill=card,rounded corners=1.5pt,line width=.5pt] ({0.92+\c*0.92},{4.82-\r*0.66}) rectangle ++(0.82,0.44);
+        \node[font=\tiny,text=muted] at ({1.33+\c*0.92},{5.04-\r*0.66}) {\bi{训练}{Train}};
       \fi
     }
   }
-  \node[tinylabel] at (2.7,0.16) {\itshape\bi{黑格评分：$D=2,\lambda=0.1$，均值 4.2 分钟}{CV $D=2,\lambda=0.1$ (4.2 min)}};
+  % Locked test set column
+  \draw[draw=ink,dashed,fill=paper,rounded corners=2.5pt,line width=.75pt] (5.68,2.18) rectangle (7.28,5.26);
+  \node[font=\scriptsize\bfseries,align=center] at (6.48,4.05) {\bi{留出\\测试集}{Held-out\\test set}};
+  \node[font=\tiny,text=muted,align=center] at (6.48,3.05) {\bi{全程上锁\\最后开一次}{Locked till\\final check}};
 
-  % Crisp divider + widened unbroken locked test strip
-  \draw[draw=rule,dashed,line width=.75pt] (5.52,0.50) -- (5.52,4.10);
-  \foreach \ky in {0.85,1.15,1.45,1.75,2.05,2.35,2.65,2.95,3.25,3.55} {
-    \draw[draw=rule,line width=.45pt] (5.74,\ky) -- (7.10,\ky+0.22);
-  }
-  \node[fill=paper,inner xsep=2pt,font=\scriptsize\bfseries,align=center] at (6.42,2.27) {\bi{测试集\\只开一次}{Test\\once}};
-  \draw[draw=ink,line width=.9pt] (5.74,0.62) rectangle (7.10,3.88);
-  \node[tinylabel] at (6.42,0.16) {\itshape\bi{测试 4.9 分钟}{Test 4.9 min}};
+  \draw[draw=rule,line width=.5pt] (0,1.72) -- (7.15,1.72);
+  \node[tinylabel,lt,align=left] at (0,0.82) {\bi{五折均分选出：$D=2,\;\lambda=0.1$（CV 均分 \textbf{4.2 分}）\\重训后打开测试集一次：诚实得分 \textbf{4.9 分}\\注意：标准化与特征筛选必须在每一折的训练段内重算}{CV winner: $D=2,\;\lambda=0.1$ (mean \textbf{4.2 min})\\Final single test check: honest \textbf{4.9 min}\\Refit scaling/selection inside every training fold}};
 \end{scope}
 
-% === RIGHT: Grid (3x3 -> 3 unique) vs Random (9 -> 9 unique terracotta ticks) ===
-\begin{scope}[shift={(8.85,1.02)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,4.98) {\bi{网格搜索 vs. 随机搜索（同为 9 次预算）}{Grid vs. random search (9 trials each)}};
-  \node[tinylabel,lt] at (0,4.52) {\itshape\bi{90 组 $\times$ 5 折 $=450$ 次；横轴为真正关键的超参数}{450 fits across 90 settings and 5 folds}};
+\draw[draw=rule,line width=.55pt] (8.25,0.55) -- (8.25,7.25);
 
-  % Sub-panel A: 3x3 Grid
-  \draw[draw=muted,line width=.7pt] (0.20,1.42) rectangle (2.70,3.88);
-  \node[tinylabel] at (1.45,4.10) {\itshape\bi{网格 3$\times$3}{3$\times$3 grid}};
-  \foreach \gx in {0.62, 1.45, 2.28} {
-    \draw[draw=rule,dashed,line width=.5pt] (\gx,0.80) -- (\gx,3.78);
-    \foreach \gy in {1.84, 2.65, 3.46} {
-      \fill[muted] (\gx,\gy) circle (2.2pt);
+% RIGHT: Bergstra & Bengio (2012) Grid vs Random search WITH top peaked g(x) and left flat h(y)!
+\begin{scope}[shift={(8.75,0.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,6.45) {\bi{同样 9 次试验：网格 vs 随机搜索}{Nine trials: grid vs random search}};
+  \node[tinylabel,lt] at (0,5.96) {\bi{若只有横轴重要（上方窄峰为最佳区）}{When only horizontal knob matters (top peak)}};
+
+  % GRID 3x3 at (0.75, 1.35), box 2.5 x 2.5
+  \begin{scope}[shift={(0.75,1.25)}]
+    % Top narrow peak objective g(x) — peaks between grid columns!
+    \draw[draw=clay,line width=1.0pt,fill=soft,fill opacity=.5] plot[domain=0:2.5,samples=50] (\x,{2.70 + 1.15*exp(-((\x-0.96)/0.22)^2)});
+    \node[tinylabel,text=clay,above] at (0.96,3.88) {\bi{窄优区}{peak}};
+    % Left flat curve h(y)
+    \draw[draw=smoke,line width=.8pt] plot[domain=0:2.5,samples=20] ({-0.25 - 0.14*sin(\x*70)},\x);
+    % Grid box
+    \draw[draw=ink,line width=.65pt] (0,0) rectangle (2.5,2.5);
+    \foreach \gx in {0.42,1.25,2.08} {
+      \draw[draw=rule,dotted,line width=.55pt] (\gx,0) -- (\gx,3.15);
+      \foreach \gy in {0.42,1.25,2.08} {\fill[ink] (\gx,\gy) circle (1.8pt);}
+      \fill[ink] (\gx,2.70) circle (1.5pt);
     }
-    \draw[draw=ink,line width=1.15pt] (\gx,0.70) -- (\gx,0.90);
-  }
-  \draw[draw=muted,line width=.7pt] (0.20,0.80) -- (2.70,0.80);
-  \node[tinylabel] at (1.45,0.16) {\itshape\bi{关键轴仅试 3 个值}{Only 3 unique values}};
+    \node[font=\scriptsize\bfseries,below] at (1.25,-0.12) {\bi{网格搜索（仅 3 刻度）}{Grid (3 distinct x)}};
+    \node[tinylabel,below] at (1.25,-0.52) {\bi{恰好跨过窄峰}{Misses narrow peak}};
+  \end{scope}
 
-  % Sub-panel B: 9 Random draws
-  \draw[draw=muted,line width=.7pt] (3.65,1.42) rectangle (6.15,3.88);
-  \node[tinylabel,text=clay] at (4.90,4.10) {\textbf{\bi{随机 9 次}{9 random}}};
-  \foreach \rx/\ry in {
-    3.82/3.52, 4.08/2.08, 4.35/3.12, 4.62/1.72, 4.90/3.66, 5.18/2.60, 5.45/1.95, 5.72/3.24, 5.98/2.38
-  } {
-    \draw[draw=clay!45,dashed,line width=.45pt] (\rx,0.80) -- (\rx,\ry);
-    \fill[clay] (\rx,\ry) circle (2.2pt);
-    \draw[draw=clay,line width=1.25pt] (\rx,0.68) -- (\rx,0.92);
-  }
-  \draw[draw=clay,line width=.8pt] (3.65,0.80) -- (6.15,0.80);
-  \node[tinylabel,text=clay] at (4.90,0.16) {\textbf{\bi{关键轴试出 9 个不同值}{9 unique values tested}}};
+  % RANDOM 9 trials at (4.15, 1.25), box 2.5 x 2.5
+  \begin{scope}[shift={(4.15,1.25)}]
+    % Identical top narrow peak g(x)
+    \draw[draw=clay,line width=1.0pt,fill=soft,fill opacity=.5] plot[domain=0:2.5,samples=50] (\x,{2.70 + 1.15*exp(-((\x-0.96)/0.22)^2)});
+    \draw[draw=smoke,line width=.8pt] plot[domain=0:2.5,samples=20] ({-0.25 - 0.14*sin(\x*70)},\x);
+    \draw[draw=ink,line width=.65pt] (0,0) rectangle (2.5,2.5);
+    \foreach \rx/\ry/\hit in {0.18/0.65/0, 0.48/2.10/0, 0.72/1.35/0, 0.97/0.40/1, 1.28/1.85/0, 1.56/0.95/0, 1.84/2.25/0, 2.08/1.45/0, 2.34/0.55/0} {
+      \draw[draw=rule,dotted,line width=.45pt] (\rx,0) -- (\rx,2.70);
+      \ifnum\hit=1
+        \draw[draw=clay,dashed,line width=.7pt] (\rx,0.40) -- (\rx,3.85);
+        \fill[clay] (\rx,\ry) circle (2.3pt);
+        \fill[clay] (\rx,3.85) circle (2.3pt);
+      \else
+        \fill[ink] (\rx,\ry) circle (1.7pt);
+        \fill[muted] (\rx,2.70) circle (1.3pt);
+      \fi
+    }
+    \node[font=\scriptsize\bfseries,text=clay,below] at (1.25,-0.12) {\bi{随机搜索（9 不同刻度）}{Random (9 distinct x)}};
+    \node[tinylabel,text=clay,below] at (1.25,-0.52) {\bi{直接踩中窄峰顶}{Hits the peak}};
+  \end{scope}
 \end{scope}
-
 \end{tikzpicture}
 \end{document}

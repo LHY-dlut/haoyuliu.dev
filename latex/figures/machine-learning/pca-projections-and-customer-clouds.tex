@@ -1,116 +1,103 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
 
-% === TOP LEFT: 2D Warmup (Night share vs Spicy share) — Wrong line bunches up, PC1 keeps 93%! ===
-\begin{scope}[shift={(0.75,4.75)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,3.48) {\bi{1. 两列投到一根轴 · 保留 93\%}{1. Late nights and spicy food}};
-
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0,0) -- (4.85,0);
-  \node[font=\scriptsize,text=muted,rt] at (4.85,-0.27) {\itshape\bi{夜间下单比例}{Late-night share}};
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,2.95);
-  \node[font=\scriptsize,text=muted,lt] at (0.10,2.90) {\itshape\bi{嗜辣比例}{Spicy share}};
-
-  % Wrong perpendicular line (shadows bunch up!)
-  \draw[draw=rule,dashed,line width=.75pt] (1.35,2.65) -- (3.15,0.25);
-  \node[font=\scriptsize,text=muted,lt] at (1.52,2.87) {\itshape\bi{横切：影子挤成一团}{Across: shadows bunch}};
-
-  % THE TERRACOTTA PC1 AXIS along the slanted band (angle ~28 deg)
-  \draw[draw=clay,line width=1.4pt,-{Stealth[length=3.6pt]}] (0.35,0.38) -- (4.55,2.52);
-  \node[font=\scriptsize\bfseries,text=clay,rt] at (4.95,1.48) {PC1 (93\%)};
-
-  % Slanted cloud of customer dots + perpendicular projection rays onto PC1
-  \foreach \t/\h in {0.12/0.22, 0.20/-0.18, 0.28/0.25, 0.36/-0.14, 0.45/0.20, 0.54/-0.22, 0.62/0.16, 0.72/-0.18, 0.80/0.22, 0.88/-0.12} {
-    \pgfmathsetmacro{\px}{0.35 + 4.20*\t}
-    \pgfmathsetmacro{\py}{0.38 + 2.14*\t}
-    \pgfmathsetmacro{\dx}{\px - 0.45*\h}
-    \pgfmathsetmacro{\dy}{\py + 0.89*\h}
-    \draw[draw=clay!45,line width=.5pt] (\dx,\dy) -- (\px,\py);
-    \fill[ink] (\dx,\dy) circle (1.5pt);
-    \fill[clay] (\px,\py) circle (1.4pt);
-  }
+% TOP LEFT: 2 columns -> 1 axis (93% along vs 7% across) + 1D projected shadow strip!
+\begin{scope}[shift={(0.65,4.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.02) {\bi{1. 两列压一列：顺着斜带投影保留 93\% 方差}{1. Two columns to one: 93\% variance along the band}};
+  \draw[draw=muted,line width=.6pt,-{Stealth[length=2.6pt]}] (0.20,0.52) -- (3.35,0.52) node[right,tinylabel] {\bi{夜间}{Night}};
+  \draw[draw=muted,line width=.6pt,-{Stealth[length=2.6pt]}] (0.20,0.52) -- (0.20,2.62);
+  \node[tinylabel,lt] at (0.32,2.52) {\bi{辣味}{Spicy}};
+  \foreach \ax/\ay in {1.32/1.16, 2.50/2.23, 1.00/1.20, 0.74/0.84, 1.25/1.06, 2.28/1.49, 2.07/1.85, 1.88/1.62, 1.23/1.19, 2.60/1.81, 2.55/2.10, 1.72/1.18, 1.64/0.95, 2.04/1.55, 2.15/1.32, 1.60/1.54, 1.58/1.38, 1.52/1.39, 1.95/1.89, 2.61/2.03, 0.83/0.58, 0.80/0.84, 2.15/1.81, 1.46/1.22, 2.30/1.53, 1.88/1.36, 1.64/1.21, 2.69/1.95, 1.31/1.14, 1.81/1.65, 1.87/1.49, 0.89/0.97, 0.69/0.81, 2.24/1.91, 1.83/1.17, 2.18/1.61} {\fill[muted] (\ax,\ay) circle (1.05pt);}
+  % PC1 axis along band
+  \draw[draw=clay,line width=1.2pt,-{Stealth[length=3pt]}] (0.42,0.72) -- (2.98,2.08);
+  \node[tinylabel,text=clay,lt] at (3.05,2.10) {\bi{主轴 93\%}{Along 93\%}};
+  % Orthogonal across axis (7%)
+  \draw[draw=smoke,dashed,line width=.8pt] (1.30,2.05) -- (2.00,0.68);
+  \node[tinylabel,lt] at (1.98,0.75) {\bi{横穿 7\%}{Across 7\%}};
+  % 1D shadow strip below
+  \draw[draw=clay,line width=.85pt] (0.25,0.22) -- (3.15,0.22);
+  \foreach \ax/\ay in {1.43/0.22, 2.83/0.22, 1.03/0.22, 0.44/0.22, 1.13/0.22, 2.25/0.22, 2.43/0.22, 1.76/0.22, 1.13/0.22, 2.80/0.22, 2.83/0.22, 1.47/0.22, 1.40/0.22, 1.96/0.22, 2.24/0.22, 1.98/0.22, 1.46/0.22, 1.49/0.22, 2.05/0.22, 2.80/0.22, 0.40/0.22, 0.52/0.22, 2.37/0.22, 1.54/0.22, 2.41/0.22, 1.76/0.22, 1.54/0.22, 2.90/0.22, 1.29/0.22, 2.06/0.22, 1.77/0.22, 0.58/0.22, 0.73/0.22, 2.53/0.22, 1.71/0.22, 2.14/0.22} {\fill[clay] (\ax,\ay) circle (1.0pt);}
+  \node[tinylabel,lt] at (3.35,0.22) {\bi{1D 投影影子}{1D shadow}};
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (6.45,4.55) -- (6.45,8.25);
+\draw[draw=rule,line width=.55pt] (7.85,4.65) -- (7.85,7.95);
 
-% === TOP RIGHT: 3D (+ Distance to kitchen) projected onto 2D Orthogonal Flat Sheet (73% + 24% = 97%) ===
-\begin{scope}[shift={(6.95,4.75)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,3.48) {\bi{2. 三列投到一张平面 · 保留 97\%}{2. Add distance and project onto a plane}};
-
-  % 3D tilted flat plane spanned by PC1 and perpendicular PC2
-  \fill[card,opacity=.65] (0.55,0.55) -- (5.45,1.25) -- (7.45,2.65) -- (2.55,1.95) -- cycle;
-  \draw[draw=muted,line width=.7pt] (0.55,0.55) -- (5.45,1.25) -- (7.45,2.65) -- (2.55,1.95) -- cycle;
-
-  % PC1 (longest stretch: 73%) & PC2 (right angle: 24%)
-  \draw[draw=clay,line width=1.35pt,-{Stealth[length=3.4pt]}] (1.65,1.05) -- (6.25,1.98);
-  \node[font=\scriptsize\bfseries,text=clay,below right] at (4.65,1.62) {PC1 (73\%)};
-  \draw[draw=ink,line width=1.15pt,-{Stealth[length=3.2pt]}] (3.45,1.42) -- (4.35,2.38);
-  \node[font=\scriptsize\bfseries,above left] at (4.05,\bi{2.18}{2.62}) {PC2 (24\%)};
-  % Right-angle marker
-  \draw[draw=ink,line width=.55pt] (3.68,1.47) -- (3.83,1.63) -- (3.60,1.58);
-
-  % Floating 3D dots dropping tiny shadows onto the flat sheet
-  \foreach \x/\y/\dz in {2.15/1.25/0.55, 2.95/1.55/0.42, 4.15/1.78/-0.35, 5.05/1.92/0.48, 5.65/2.15/0.38, 3.35/1.95/0.52} {
-    \draw[draw=rule,dashed,line width=.5pt] (\x,{\y+\dz}) -- (\x,\y);
-    \fill[muted] (\x,\y) circle (1.3pt);
-    \fill[ink] (\x,{\y+\dz}) circle (1.6pt);
-  }
-  \node[tinylabel,lt] at (0.35,0.02) {\itshape\bi{三个数压成平面上两个数，累计保留 $73\%+24\%=\mathbf{97\%}$ 方差}{3 numbers $\to$ 2 on the flat sheet, keeping $73\%+24\%=\mathbf{97\%}$}};
+% TOP RIGHT: 3 columns -> 2 orthogonal axes (73% + 24% = 97% clustered sheet!)
+\begin{scope}[shift={(8.35,4.85)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.02) {\bi{2. 三列压两列：两根正交主轴撑起一张纸（73\% + 24\% = 97\%）}{2. Three columns to two orthogonal axes (73\% + 24\% = 97\%)}};
+  % 2D projected plane showing 3 visible customer clouds + orthogonal PC1/PC2 axes!
+  \begin{scope}[shift={(0.20,0.18)}]
+    \draw[draw=rule,fill=card!25!paper,rounded corners=2pt] (0,0) rectangle (4.35,2.55);
+    \draw[draw=clay,line width=1.1pt,-{Stealth[length=3pt]}] (0.35,1.25) -- (4.05,1.25) node[above left,tinylabel,text=clay] {PC1 (73\%)};
+    \draw[draw=ink,line width=.95pt,-{Stealth[length=3pt]}] (2.15,0.22) -- (2.15,2.38) node[right,tinylabel] {PC2 (24\%)};
+    \draw[draw=ink,line width=.5pt] (2.15,1.42) -- (2.32,1.42) -- (2.32,1.25);
+    \foreach \ax/\ay in {0.85/0.82,1.05/0.95,0.92/0.68,1.18/0.78,0.78/1.02,1.12/1.10} {\fill[ink] (\ax,\ay) circle (1.2pt);}
+    \foreach \ax/\ay in {2.05/1.85,2.22/1.98,1.92/1.72,2.35/1.80,2.10/2.05,2.28/1.68} {\draw[draw=ink,fill=paper,line width=.5pt] (\ax,\ay) circle (1.2pt);}
+    \foreach \ax/\ay in {3.25/0.95,3.45/1.12,3.12/1.22,3.55/0.88,3.35/0.75,3.62/1.05} {\fill[clay] (\ax,\ay) circle (1.2pt);}
+  \end{scope}
+  % Variance retention bar (73% + 24% = 97%)
+  \begin{scope}[shift={(4.90,0.45)}]
+    \node[tinylabel,lt] at (0,1.95) {\bi{保留方差}{Kept}};
+    \fill[clay] (0,0.00) rectangle (0.55,1.28);
+    \fill[ink]  (0,1.28) rectangle (0.55,1.70);
+    \draw[draw=rule] (0,0) rectangle (0.55,1.76);
+    \node[tinylabel,text=clay,lt] at (0.68,0.64) {73\%};
+    \node[tinylabel,lt] at (0.68,1.48) {24\%};
+    \node[tinylabel,lt] at (0,-0.30) {\textbf{= 97\%}};
+  \end{scope}
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (0.75,4.18) -- (15.25,4.18);
+\draw[draw=rule,line width=.5pt] (0.55,4.45) -- (15.45,4.45);
 
-% === BOTTOM LEFT: 20-Column Customer Table Variance Shares (38% + 28% = 66%, found via SVD) ===
-\begin{scope}[shift={(0.75,0.82)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,2.92) {\bi{3. 二十个主成分的方差占比（示意）}{3. Share kept by each of the 20 components (via SVD)}};
-
-  \draw[draw=muted,line width=.7pt] (0,0.35) -- (6.45,0.35);
-  % PC1 = 38% (height 2.10 cm, terracotta), PC2 = 28% (height 1.55 cm, ink), PC3..12 dropping fast!
-  \fill[clay] (0.20,0.35) rectangle (0.68,2.45);
-  \node[font=\scriptsize\bfseries,text=clay,above] at (0.44,2.46) {38\%};
-  \node[font=\scriptsize,below] at (0.44,0.32) {PC1};
-
-  \fill[ink] (0.86,0.35) rectangle (1.34,1.90);
-  \node[font=\scriptsize\bfseries,above] at (1.10,1.91) {28\%};
-  \node[font=\scriptsize,below] at (1.10,0.32) {PC2};
-
-  \foreach \i/\h in {0/.38,1/.28,2/.20,3/.17,4/.14,5/.12,6/.10,7/.09,8/.08,9/.07,10/.06,11/.05,12/.04,13/.035,14/.025,15/.02,16/.018,17/.012} {
-    \pgfmathsetmacro{\bx}{1.56 + \i*0.27}
-    \fill[smoke] (\bx,0.35) rectangle ({\bx+0.19},{0.35+\h});
-  }
-  \node[font=\scriptsize,text=muted,below] at (3.65,0.32) {\itshape PC3 $\cdots$ PC20};
-
-  \node[tinylabel,lt,align=left] at (1.85,1.82) {\textbf{\bi{前两轴保留 66\% 的方差}{Two axes}}\\\itshape\bi{其余十八轴合计 34\%。}{66\% of total variance}};
+% BOTTOM LEFT: ALL 20 principal components scree bars (38% + 28% = 66%)!
+\begin{scope}[shift={(0.85,0.72)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.38) {\bi{3. 完整 20 列账本：全部 20 个主成分方差占比}{3. Full 20-column table: all 20 variance shares}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (6.20,0);
+  \node[tinylabel,below] at (3.10,-0.26) {\bi{主成分 1–20}{PC 1--20}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,2.55) node[above,tinylabel] {EVR};
+  \fill[clay] (0.12,0) rectangle ++(0.21,2.128);
+  \fill[clay] (0.42,0) rectangle ++(0.21,1.568);
+  \fill[smoke] (0.72,0) rectangle ++(0.21,0.308);
+  \fill[smoke] (1.02,0) rectangle ++(0.21,0.246);
+  \fill[smoke] (1.32,0) rectangle ++(0.21,0.202);
+  \fill[smoke] (1.62,0) rectangle ++(0.21,0.168);
+  \fill[smoke] (1.92,0) rectangle ++(0.21,0.146);
+  \fill[smoke] (2.22,0) rectangle ++(0.21,0.123);
+  \fill[smoke] (2.52,0) rectangle ++(0.21,0.106);
+  \fill[smoke] (2.82,0) rectangle ++(0.21,0.095);
+  \fill[smoke] (3.12,0) rectangle ++(0.21,0.084);
+  \fill[smoke] (3.42,0) rectangle ++(0.21,0.073);
+  \fill[smoke] (3.72,0) rectangle ++(0.21,0.067);
+  \fill[smoke] (4.02,0) rectangle ++(0.21,0.056);
+  \fill[smoke] (4.32,0) rectangle ++(0.21,0.050);
+  \fill[smoke] (4.62,0) rectangle ++(0.21,0.045);
+  \fill[smoke] (4.92,0) rectangle ++(0.21,0.039);
+  \fill[smoke] (5.22,0) rectangle ++(0.21,0.034);
+  \fill[smoke] (5.52,0) rectangle ++(0.21,0.034);
+  \fill[smoke] (5.82,0) rectangle ++(0.21,0.028);
+  \node[tinylabel,text=clay,above] at (0.36,2.16) {38\%};
+  \node[tinylabel,text=clay,above] at (0.86,1.60) {28\%};
+  \node[tinylabel,lt,align=left] at (1.55,1.72) {\textbf{\bi{前两轴合留 66\%}{Top 2 keep 66\%}}\\ \bi{余下 18 轴合占 34\%}{Remaining 18 hold 34\%}};
+  \foreach \k in {1,2,5,10,15,20} {\node[font=\tiny,text=muted,below] at ({0.22+(\k-1)*0.30},-0.05) {\k};}
 \end{scope}
 
-\draw[draw=rule,line width=.5pt] (7.65,0.55) -- (7.65,3.95);
+\draw[draw=rule,line width=.55pt] (7.85,0.55) -- (7.85,4.22);
 
-% === BOTTOM RIGHT: 400 Customers Plotted on (PC1, PC2) -> 4 Clear Behavioral Clouds! ===
-\begin{scope}[shift={(8.10,0.82)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,2.92) {\bi{4. 400 位老客投到 $(\mathrm{PC1},\mathrm{PC2})$ · 四群人自然浮现}{4. 400 customers in two dimensions}};
-
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0,0.35) -- (6.95,0.35);
-  \node[font=\scriptsize,text=muted,rt] at (6.95,-0.02) {\itshape PC1 (38\%)};
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0.35,0.10) -- (0.35,2.58);
-  \node[font=\scriptsize,text=muted,lt] at (0.46,2.52) {\itshape PC2 (28\%)};
-
-  % Cloud 1 (far right): Night owls + coupons
-  \foreach \x/\y in {5.35/0.85, 5.62/1.05, 5.85/0.78, 5.52/0.68, 6.05/0.95, 5.75/1.18} {\fill[ink] (\x,\y) circle (1.5pt);}
-  \node[font=\scriptsize\bfseries,above] at (5.72,1.24) {\bi{夜猫子领券党}{Night owls \& coupons}};
-
-  % Cloud 2 (low down): Office lunch crowd
-  \foreach \x/\y in {1.45/0.62, 1.72/0.75, 1.98/0.58, 1.62/0.52, 2.15/0.70} {\fill[muted] (\x,\y) circle (1.5pt);}
-  \node[font=\scriptsize,text=muted,right] at (2.25,0.62) {\bi{写字楼午餐群}{Office lunches}};
-
-  % Cloud 3 (above them): Weekend families
-  \foreach \x/\y in {1.55/1.45, 1.82/1.62, 2.08/1.38, 1.72/1.30, 1.95/1.55} {\draw[draw=ink,fill=paper,line width=.7pt] (\x,\y) circle (1.5pt);}
-  \node[font=\scriptsize,right] at (2.20,1.48) {\bi{周末家庭客}{Families}};
-
-  % Cloud 4 (very top — TERRACOTTA): Party hosts ordering the most dumplings by far!
-  \foreach \x/\y in {3.35/2.25, 3.62/2.42, 3.88/2.18, 3.52/2.10, 4.08/2.32} {\fill[clay] (\x,\y) circle (1.75pt);}
-  \node[font=\scriptsize\bfseries,text=clay,right] at (4.20,2.28) {\bi{聚餐大户（单量最大）}{Party hosts (biggest orders)}};
+% BOTTOM RIGHT: REAL 4-group 400-customer PC1 x PC2 cloud WITH original column clues!
+\begin{scope}[shift={(8.55,0.72)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,3.38) {\bi{4. 400 位顾客落回两轴：回原表上色认出四团人}{4. 400 customers on PC1 $\times$ PC2, named from original columns}};
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (6.65,3.15);
+  \foreach \cx/\cy in {3.26/0.58, 3.55/0.15, 3.52/0.38, 3.28/0.84, 4.09/1.05, 2.69/0.77, 2.94/0.48, 3.59/0.82, 3.40/0.37, 3.58/0.71, 3.94/1.07, 4.57/0.38, 3.57/0.42, 3.57/0.66, 2.77/0.62, 3.06/0.39, 3.32/0.64, 3.45/0.50, 3.33/0.73, 3.46/0.41, 2.95/0.41, 4.32/0.77, 3.88/0.87, 3.93/0.35, 3.75/0.76, 3.30/0.93, 2.94/0.67, 3.46/0.21, 3.54/0.74, 2.98/0.69, 3.84/0.78, 2.33/0.98, 2.95/0.94, 3.15/0.71, 3.01/0.73, 3.47/0.68, 3.41/0.66, 3.16/0.76, 2.72/0.40, 3.78/0.49, 3.29/0.24, 3.85/0.59, 2.39/0.81, 3.51/0.38, 3.97/0.62} {\path[fill=clay] (\cx,\cy) circle (1.15pt);}
+  \foreach \cx/\cy in {5.30/2.00, 5.40/2.14, 5.31/2.19, 5.32/1.86, 6.37/1.65, 5.00/1.93, 4.89/2.04, 5.54/2.28, 5.38/1.82, 5.23/2.27, 5.15/1.83, 5.58/2.14, 5.57/1.53, 5.24/2.45, 5.61/2.17, 5.46/2.09, 5.20/2.05, 5.22/1.98, 5.53/1.88, 6.19/2.05, 5.26/2.04, 5.31/2.31, 4.82/2.26, 4.58/2.32, 5.55/2.15, 4.40/1.82, 5.49/2.37, 4.99/1.96, 5.64/1.88, 5.35/1.84, 4.50/2.15, 5.83/2.39, 5.12/2.20, 5.35/1.77, 5.17/1.84, 4.67/2.15, 5.05/3.00, 5.69/1.88, 4.80/2.36, 4.51/2.06, 5.21/2.27, 5.23/1.67, 6.07/1.95, 5.09/1.99, 4.69/2.20} {\path[fill=ink] (\cx,\cy) circle (1.15pt);}
+  \foreach \cx/\cy in {2.68/2.48, 3.67/2.54, 2.74/2.32, 2.41/2.56, 3.22/2.09, 2.77/2.21, 2.95/2.63, 2.58/2.24, 3.49/2.30, 3.06/2.35, 3.19/2.32, 2.80/2.50, 2.76/2.53, 2.11/2.58, 3.37/2.15, 1.92/2.30, 1.63/2.51, 2.95/2.54, 2.77/1.91, 2.62/2.45, 1.97/2.56, 3.08/2.07, 2.91/2.76, 2.79/2.51, 2.58/2.10, 1.48/2.43, 3.50/2.32, 2.46/2.47, 3.06/2.30, 2.59/2.13, 2.61/2.12, 3.82/2.23, 3.69/2.44, 2.12/2.19, 3.02/2.34, 2.55/2.21, 1.97/2.55, 3.07/2.47, 2.99/2.82, 2.67/2.19, 2.99/2.07, 2.54/2.26, 3.38/2.06, 3.01/2.18, 2.54/2.10} {\path[draw=ink,fill=paper,line width=.5pt] (\cx,\cy) circle (1.15pt);}
+  \foreach \cx/\cy in {0.84/1.80, 0.81/1.52, 0.61/2.15, 1.05/2.17, 1.37/1.88, 1.14/1.88, 0.28/2.10, 0.95/1.86, 0.80/1.79, 0.80/2.02, 1.12/1.62, 0.84/2.06, 0.55/1.62, 1.32/1.83, 0.96/1.87, 0.75/2.22, 1.67/1.66, 1.25/2.40, 1.61/1.74, 2.12/2.00, 0.77/1.88, 0.85/1.85, 1.23/2.25, 0.28/2.10, 1.11/2.17, 1.33/2.11, 1.22/1.78, 1.07/1.86, 0.66/1.70, 1.10/1.91, 1.97/1.55, 1.11/1.52, 0.98/2.20, 0.71/2.07, 0.70/1.54, 0.85/2.49, 1.15/1.99, 1.31/1.71, 1.09/2.05, 0.93/1.44, 1.71/1.29, 1.49/1.83, 0.46/2.26, 1.52/1.72, 1.32/1.73} {\path[draw=clay,fill=paper,line width=.55pt] (\cx,\cy) circle (1.15pt);}
+  \node[font=\tiny\bfseries,text=clay,fill=paper,fill opacity=.95,text opacity=1,inner sep=2pt,rounded corners=1pt,align=center] at (2.85,0.42) {\bi{夜猫子\\夜间·辣味·用券}{Night owls\\late·spicy·coupon}};
+  \node[font=\tiny\bfseries,fill=paper,fill opacity=.88,text opacity=1,inner sep=1.2pt,align=center] at (5.42,1.12) {\bi{写字楼午餐\\午间·自提}{Office lunch\\lunch·pickup}};
+  \node[font=\tiny\bfseries,fill=paper,fill opacity=.95,text opacity=1,inner sep=2pt,rounded corners=1pt,align=center] at (1.35,2.78) {\bi{周末家庭\\晚餐·素食}{Families\\dinner·veggie}};
+  \node[font=\tiny\bfseries,text=clay,fill=paper,fill opacity=.88,text opacity=1,inner sep=1.2pt,align=center] at (1.25,0.88) {\bi{聚餐大户\\客单价·份数}{Party orders\\spend·qty}};
+  \node[tinylabel,below] at (3.33,-0.05) {PC1 (38\%)};
 \end{scope}
-
 \end{tikzpicture}
 \end{document}

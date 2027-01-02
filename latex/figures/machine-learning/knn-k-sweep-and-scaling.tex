@@ -3,106 +3,112 @@
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
 \path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.8);
 
-% === TOP LEFT: Query vote among k = 15 nearest neighbors (11 late, 4 on time -> 73%) ===
-\begin{scope}[shift={(0.75,5.35)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,2.92) {\bi{K 近邻投票（$k=15$）· 零训练}{Local voting with $k=15$}};
-
-  \draw[draw=clay,dashed,line width=.95pt] (1.65,1.35) circle (1.08cm);
-  % Star/square query point in center
-  \fill[clay] (1.57,1.27) rectangle (1.73,1.43);
-
-  % 11 late filled dots + 4 on-time open dots inside the k=15 circle
-  \foreach \x/\y in {1.25/1.65, 1.85/1.75, 2.15/1.45, 1.95/1.05, 1.45/0.85, 1.05/1.15, 2.28/1.18, 1.65/2.05, 1.22/1.95, 2.08/1.82, 1.78/0.68} {
-    \fill[ink] (\x,\y) circle (1.55pt);
-  }
-  \foreach \x/\y in {1.38/1.38, 1.88/1.36, 1.52/1.62, 1.48/1.08} {
-    \draw[draw=ink,fill=paper,line width=.7pt] (\x,\y) circle (1.55pt);
-  }
-  \node[tinylabel,lt,align=left] at (2.95,1.42) {\textbf{\bi{11 单超时 · 4 单准时}{11 late · 4 on time}}\\\itshape$\widehat{P}(\text{late}) = \tfrac{11}{15} \approx \mathbf{73\%}$\\\itshape\bi{保留整张历史表，现查现投}{Keeps full table, votes live}};
+% TOP LEFT: Exact 15 neighbors inside dashed circle (11 filled late + 4 hollow on-time = 73%!)
+\begin{scope}[shift={(0.65,6.15)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,2.15) {\bi{$k=15$ 近邻投票：11 单超时、4 单准时 $\to$ 73\% 超时}{$k=15$ vote: 11 late, 4 on time $\to$ 73\% late}};
+  \begin{scope}[shift={(1.75,0.92)}]
+    \draw[draw=clay,dashed,line width=.85pt] (0,0) circle (0.95cm);
+    \fill[clay] (0,0) circle (2.2pt);
+    % 11 filled late neighbors inside circle
+    \foreach \ax/\ay in {-0.62/0.48, -0.45/0.68, -0.18/0.72, 0.22/0.65, 0.56/0.52, -0.75/0.08, -0.42/0.15, 0.45/0.12, -0.58/-0.42, -0.22/-0.62, 0.15/-0.55} {\fill[ink] (\ax,\ay) circle (1.5pt);}
+    % 4 hollow on-time neighbors inside circle
+    \foreach \ax/\ay in {0.42/-0.32, 0.68/-0.22, 0.28/-0.72, 0.62/-0.48} {\draw[draw=muted,fill=paper,line width=.65pt] (\ax,\ay) circle (1.5pt);}
+    % Outside points for context
+    \foreach \ax/\ay in {1.25/0.35, 1.32/-0.28, -1.25/0.55, 1.15/-0.62} {\draw[draw=smoke,fill=paper,line width=.5pt] (\ax,\ay) circle (1.2pt);}
+  \end{scope}
+  \node[tinylabel,lt,align=left] at (3.62,0.92) {\bi{不经训练，只背原表（惰性学习）\\新单来了量欧氏距离，挑最近 15 单投票\\实心 = 超时（11）· 空心 = 准时（4）}{No training phase (lazy learner)\\Measure distance at query time, 15 vote\\Filled = late (11) · Hollow = on time (4)}};
 \end{scope}
 
-% === MIDDLE: Tufte 5-panel small-multiples strip — k = 1, 5, 15, 100, 200 on TRUE N-S RIVER MAP ===
-\draw[draw=rule,line width=.5pt] (0.75,5.02) -- (15.25,5.02);
-\node[font=\footnotesize\bfseries,lt] at (0.75,4.58) {\bi{邻居数 $k$ 的五档演化 · 从满地碎岛（方差）到多数票吞没整个郊区（偏差）}{Turning $k$ across five settings · Stray islands (variance) to swallowed suburbs (bias)}};
+\draw[draw=rule,line width=.5pt] (0.52,5.85) -- (15.48,5.85);
+\node[font=\footnotesize\bfseries,lt] at (0.52,5.55) {\bi{五档邻居数 $k$ 在真实南北河城市地图上的海岸线演化（高方差 $\to$ 高偏差）}{Real KNN boundaries on the N--S river city map across five values of $k$}};
 
-\newcommand{\knnmini}{%
-  \draw[draw=rule,line width=.5pt] (0,0) rectangle (2.56,1.72);
-  \draw[draw=smoke,line width=.55pt] (1.68,0.04) -- (1.68,1.68);
-  \draw[draw=smoke,line width=.55pt] (1.78,0.04) -- (1.78,1.68);
-  % Downtown open dots (majority crowd!)
-  \foreach \x/\y in {0.95/0.95, 1.15/1.10, 1.32/0.88, 1.08/0.74, 1.28/0.72, 1.42/1.05, 1.18/0.90} {
-    \draw[draw=ink,fill=paper,line width=.55pt] (\x,\y) circle (1.05pt);
-  }
-  % SW suburbs + riverside + NE university late filled dots
-  \foreach \x/\y in {0.30/0.35, 0.48/0.48, 0.42/0.22, 1.98/0.42, 1.98/0.74, 1.98/1.06, 2.18/1.40, 2.34/1.50} {
-    \fill[ink] (\x,\y) circle (1.05pt);
-  }
-  % 1 stray late dot inside downtown at (1.16, 1.02)
-  \fill[ink] (1.16,1.02) circle (1.0pt);
-}
-
-% k = 1
-\begin{scope}[shift={(0.75,2.28)}]
-  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 1$}};
-  \knnmini
-  \draw[draw=ink,line width=.8pt] plot[smooth cycle,tension=1.0] coordinates {(0.78,0.82) (0.92,1.22) (1.25,1.24) (1.55,1.12) (1.52,0.65) (1.02,0.60)};
-  \draw[draw=ink,line width=.7pt] (1.16,1.02) circle (0.11cm);
-  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{锯齿碎岛（方差）}{jagged islands}};
+\begin{scope}[shift={(0.52,3.05)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.76,2.38);
+  \fill[card] (1.772,0.04) rectangle (1.879,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.772,0.04) -- (1.772,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.879,0.04) -- (1.879,2.340);
+  \foreach \px/\py in {1.16/1.27, 1.50/1.12, 1.28/1.14, 1.33/1.18, 1.25/1.36, 1.24/1.39, 1.50/1.71, 1.06/1.25, 1.54/1.52, 1.23/1.07, 1.39/1.03, 1.48/1.40, 1.72/1.83, 1.19/1.48, 1.28/1.28, 1.12/0.92, 1.13/1.56, 1.06/1.25, 1.72/1.04, 1.31/1.02, 1.70/1.00, 1.43/0.86, 1.15/1.39, 0.92/0.84, 1.26/1.27, 0.89/1.19, 1.67/1.26, 1.46/1.52, 1.37/1.03, 1.09/1.42, 1.61/1.07, 1.52/1.59, 1.28/0.90, 1.54/0.79, 1.54/1.70, 1.70/0.80, 1.12/1.64, 1.34/1.26, 1.32/0.96, 1.24/0.60, 1.49/1.83, 1.72/0.94, 1.14/1.59, 1.81/2.06, 0.58/0.55} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.65pt);}
+  \foreach \px/\py in {1.95/1.36, 1.97/0.96, 1.94/1.52, 1.99/1.56, 1.96/1.40, 1.97/1.66, 1.96/0.98, 1.92/1.63, 1.96/0.65, 1.94/0.70, 1.88/1.21, 1.97/1.84, 1.95/1.10, 1.98/0.93, 1.98/1.57, 1.93/1.58, 2.00/0.85, 1.96/1.53, 1.99/1.72, 1.95/1.01, 1.92/1.84, 1.96/0.64, 1.89/1.57, 1.96/0.94, 2.02/0.92, 0.69/0.69, 0.65/0.33, 0.42/0.31, 0.69/0.29, 0.69/0.45, 0.64/0.51, 0.36/0.28, 0.87/0.47, 0.53/0.54, 0.74/0.63, 0.21/0.50, 0.67/0.62, 0.66/0.64, 0.54/0.65, 0.20/0.42, 0.21/0.61, 2.39/1.94, 2.42/2.11, 2.05/2.10, 2.49/2.11, 2.44/2.04, 2.30/1.97, 2.53/1.84, 2.27/2.11, 2.32/2.18, 2.47/2.10, 2.23/2.22, 2.40/1.95, 2.53/1.91, 2.50/2.01, 2.46/1.96, 1.35/2.32, 1.21/2.27, 0.36/1.48, 2.48/1.28, 2.64/0.65, 2.49/0.70, 0.71/0.40, 0.35/2.03, 1.65/2.26, 0.13/0.89, 1.06/2.31, 1.34/0.04, 0.11/0.98, 0.53/2.05, 1.40/0.11, 2.04/2.10, 0.52/1.99, 2.39/1.74, 1.73/0.04, 0.97/2.36} {\fill[ink] (\px,\py) circle (0.65pt);}
+  \fill[clay] (1.325,1.113) rectangle (1.435,1.223);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.61,0.31) (1.54,0.35) (1.26,0.33) (1.09,0.37) (0.99,0.55) (0.90,0.60) (0.90,0.72) (0.77,0.79) (0.71,0.98) (0.58,1.06) (0.51,1.21) (0.58,1.34) (0.58,1.53) (0.73,1.69) (0.75,1.76) (0.90,1.87) (0.93,2.04) (1.35,2.04) (1.43,2.07) (1.59,2.04) (1.83,2.23) (1.92,2.12) (1.92,1.99) (1.81,1.93) (1.79,1.72) (1.79,1.53) (1.84,1.48) (1.79,1.23) (1.84,0.77) (1.79,0.72) (1.79,0.64) (1.84,0.43) (1.74,0.33) (1.61,0.31)};
+  \draw[draw=ink,line width=.9pt] plot coordinates {(0.56,0.52) (0.56,0.59) (0.64,0.57) (0.56,0.52)};
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.98,1.24) (2.00,1.30) (2.08,1.29) (1.98,1.24)};
+  \draw[draw=ink,line width=.9pt] plot coordinates {(2.17,1.58) (2.10,1.70) (2.10,1.82) (2.13,1.87) (2.20,1.87) (2.25,1.82) (2.17,1.58)};
+  \node[tinylabel,below] at (1.38,-0.04) {$k=1$ \bi{锯齿碎岛}{jagged}};
+\end{scope}
+\begin{scope}[shift={(3.56,3.05)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.76,2.38);
+  \fill[card] (1.772,0.04) rectangle (1.879,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.772,0.04) -- (1.772,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.879,0.04) -- (1.879,2.340);
+  \foreach \px/\py in {1.16/1.27, 1.50/1.12, 1.28/1.14, 1.33/1.18, 1.25/1.36, 1.24/1.39, 1.50/1.71, 1.06/1.25, 1.54/1.52, 1.23/1.07, 1.39/1.03, 1.48/1.40, 1.72/1.83, 1.19/1.48, 1.28/1.28, 1.12/0.92, 1.13/1.56, 1.06/1.25, 1.72/1.04, 1.31/1.02, 1.70/1.00, 1.43/0.86, 1.15/1.39, 0.92/0.84, 1.26/1.27, 0.89/1.19, 1.67/1.26, 1.46/1.52, 1.37/1.03, 1.09/1.42, 1.61/1.07, 1.52/1.59, 1.28/0.90, 1.54/0.79, 1.54/1.70, 1.70/0.80, 1.12/1.64, 1.34/1.26, 1.32/0.96, 1.24/0.60, 1.49/1.83, 1.72/0.94, 1.14/1.59, 1.81/2.06, 0.58/0.55} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.65pt);}
+  \foreach \px/\py in {1.95/1.36, 1.97/0.96, 1.94/1.52, 1.99/1.56, 1.96/1.40, 1.97/1.66, 1.96/0.98, 1.92/1.63, 1.96/0.65, 1.94/0.70, 1.88/1.21, 1.97/1.84, 1.95/1.10, 1.98/0.93, 1.98/1.57, 1.93/1.58, 2.00/0.85, 1.96/1.53, 1.99/1.72, 1.95/1.01, 1.92/1.84, 1.96/0.64, 1.89/1.57, 1.96/0.94, 2.02/0.92, 0.69/0.69, 0.65/0.33, 0.42/0.31, 0.69/0.29, 0.69/0.45, 0.64/0.51, 0.36/0.28, 0.87/0.47, 0.53/0.54, 0.74/0.63, 0.21/0.50, 0.67/0.62, 0.66/0.64, 0.54/0.65, 0.20/0.42, 0.21/0.61, 2.39/1.94, 2.42/2.11, 2.05/2.10, 2.49/2.11, 2.44/2.04, 2.30/1.97, 2.53/1.84, 2.27/2.11, 2.32/2.18, 2.47/2.10, 2.23/2.22, 2.40/1.95, 2.53/1.91, 2.50/2.01, 2.46/1.96, 1.35/2.32, 1.21/2.27, 0.36/1.48, 2.48/1.28, 2.64/0.65, 2.49/0.70, 0.71/0.40, 0.35/2.03, 1.65/2.26, 0.13/0.89, 1.06/2.31, 1.34/0.04, 0.11/0.98, 0.53/2.05, 1.40/0.11, 2.04/2.10, 0.52/1.99, 2.39/1.74, 1.73/0.04, 0.97/2.36} {\fill[ink] (\px,\py) circle (0.65pt);}
+  \fill[clay] (1.325,1.113) rectangle (1.435,1.223);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.41,0.27) (1.28,0.33) (1.13,0.29) (0.98,0.40) (0.92,0.64) (0.79,0.77) (0.70,0.95) (0.60,0.98) (0.61,1.05) (0.47,1.17) (0.47,1.23) (0.40,1.31) (0.45,1.36) (0.40,1.50) (0.54,1.60) (0.63,1.62) (0.68,1.74) (0.84,1.86) (0.84,1.91) (0.91,1.98) (1.33,2.04) (1.52,2.10) (1.63,2.17) (1.75,2.05) (1.76,1.65) (1.83,1.46) (1.80,1.17) (1.83,0.87) (1.73,0.39) (1.67,0.33) (1.61,0.34) (1.41,0.27)};
+  \node[tinylabel,below] at (1.38,-0.04) {$k=5$};
+\end{scope}
+\begin{scope}[shift={(6.60,3.05)}]
+  \draw[draw=clay,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.76,2.38);
+  \fill[card] (1.772,0.04) rectangle (1.879,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.772,0.04) -- (1.772,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.879,0.04) -- (1.879,2.340);
+  \foreach \px/\py in {1.16/1.27, 1.50/1.12, 1.28/1.14, 1.33/1.18, 1.25/1.36, 1.24/1.39, 1.50/1.71, 1.06/1.25, 1.54/1.52, 1.23/1.07, 1.39/1.03, 1.48/1.40, 1.72/1.83, 1.19/1.48, 1.28/1.28, 1.12/0.92, 1.13/1.56, 1.06/1.25, 1.72/1.04, 1.31/1.02, 1.70/1.00, 1.43/0.86, 1.15/1.39, 0.92/0.84, 1.26/1.27, 0.89/1.19, 1.67/1.26, 1.46/1.52, 1.37/1.03, 1.09/1.42, 1.61/1.07, 1.52/1.59, 1.28/0.90, 1.54/0.79, 1.54/1.70, 1.70/0.80, 1.12/1.64, 1.34/1.26, 1.32/0.96, 1.24/0.60, 1.49/1.83, 1.72/0.94, 1.14/1.59, 1.81/2.06, 0.58/0.55} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.65pt);}
+  \foreach \px/\py in {1.95/1.36, 1.97/0.96, 1.94/1.52, 1.99/1.56, 1.96/1.40, 1.97/1.66, 1.96/0.98, 1.92/1.63, 1.96/0.65, 1.94/0.70, 1.88/1.21, 1.97/1.84, 1.95/1.10, 1.98/0.93, 1.98/1.57, 1.93/1.58, 2.00/0.85, 1.96/1.53, 1.99/1.72, 1.95/1.01, 1.92/1.84, 1.96/0.64, 1.89/1.57, 1.96/0.94, 2.02/0.92, 0.69/0.69, 0.65/0.33, 0.42/0.31, 0.69/0.29, 0.69/0.45, 0.64/0.51, 0.36/0.28, 0.87/0.47, 0.53/0.54, 0.74/0.63, 0.21/0.50, 0.67/0.62, 0.66/0.64, 0.54/0.65, 0.20/0.42, 0.21/0.61, 2.39/1.94, 2.42/2.11, 2.05/2.10, 2.49/2.11, 2.44/2.04, 2.30/1.97, 2.53/1.84, 2.27/2.11, 2.32/2.18, 2.47/2.10, 2.23/2.22, 2.40/1.95, 2.53/1.91, 2.50/2.01, 2.46/1.96, 1.35/2.32, 1.21/2.27, 0.36/1.48, 2.48/1.28, 2.64/0.65, 2.49/0.70, 0.71/0.40, 0.35/2.03, 1.65/2.26, 0.13/0.89, 1.06/2.31, 1.34/0.04, 0.11/0.98, 0.53/2.05, 1.40/0.11, 2.04/2.10, 0.52/1.99, 2.39/1.74, 1.73/0.04, 0.97/2.36} {\fill[ink] (\px,\py) circle (0.65pt);}
+  \fill[clay] (1.325,1.113) rectangle (1.435,1.223);
+  \draw[draw=clay,line width=.9pt] plot coordinates {(1.34,-0.02) (1.28,0.14) (1.17,0.18) (0.98,0.44) (0.83,0.81) (0.42,1.19) (0.42,1.25) (0.23,1.36) (0.42,1.50) (0.34,1.69) (0.35,1.73) (0.46,1.75) (0.92,1.97) (1.05,2.05) (1.16,2.18) (1.28,2.15) (1.52,2.34) (1.68,2.16) (1.75,1.86) (1.73,1.74) (1.83,1.42) (1.81,0.89) (1.76,0.80) (1.62,-0.02)};
+  \node[tinylabel,text=clay,below] at (1.38,-0.04) {$k=15$ \bi{平滑海岸}{smooth}};
+\end{scope}
+\begin{scope}[shift={(9.64,3.05)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.76,2.38);
+  \fill[card] (1.772,0.04) rectangle (1.879,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.772,0.04) -- (1.772,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.879,0.04) -- (1.879,2.340);
+  \foreach \px/\py in {1.16/1.27, 1.50/1.12, 1.28/1.14, 1.33/1.18, 1.25/1.36, 1.24/1.39, 1.50/1.71, 1.06/1.25, 1.54/1.52, 1.23/1.07, 1.39/1.03, 1.48/1.40, 1.72/1.83, 1.19/1.48, 1.28/1.28, 1.12/0.92, 1.13/1.56, 1.06/1.25, 1.72/1.04, 1.31/1.02, 1.70/1.00, 1.43/0.86, 1.15/1.39, 0.92/0.84, 1.26/1.27, 0.89/1.19, 1.67/1.26, 1.46/1.52, 1.37/1.03, 1.09/1.42, 1.61/1.07, 1.52/1.59, 1.28/0.90, 1.54/0.79, 1.54/1.70, 1.70/0.80, 1.12/1.64, 1.34/1.26, 1.32/0.96, 1.24/0.60, 1.49/1.83, 1.72/0.94, 1.14/1.59, 1.81/2.06, 0.58/0.55} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.65pt);}
+  \foreach \px/\py in {1.95/1.36, 1.97/0.96, 1.94/1.52, 1.99/1.56, 1.96/1.40, 1.97/1.66, 1.96/0.98, 1.92/1.63, 1.96/0.65, 1.94/0.70, 1.88/1.21, 1.97/1.84, 1.95/1.10, 1.98/0.93, 1.98/1.57, 1.93/1.58, 2.00/0.85, 1.96/1.53, 1.99/1.72, 1.95/1.01, 1.92/1.84, 1.96/0.64, 1.89/1.57, 1.96/0.94, 2.02/0.92, 0.69/0.69, 0.65/0.33, 0.42/0.31, 0.69/0.29, 0.69/0.45, 0.64/0.51, 0.36/0.28, 0.87/0.47, 0.53/0.54, 0.74/0.63, 0.21/0.50, 0.67/0.62, 0.66/0.64, 0.54/0.65, 0.20/0.42, 0.21/0.61, 2.39/1.94, 2.42/2.11, 2.05/2.10, 2.49/2.11, 2.44/2.04, 2.30/1.97, 2.53/1.84, 2.27/2.11, 2.32/2.18, 2.47/2.10, 2.23/2.22, 2.40/1.95, 2.53/1.91, 2.50/2.01, 2.46/1.96, 1.35/2.32, 1.21/2.27, 0.36/1.48, 2.48/1.28, 2.64/0.65, 2.49/0.70, 0.71/0.40, 0.35/2.03, 1.65/2.26, 0.13/0.89, 1.06/2.31, 1.34/0.04, 0.11/0.98, 0.53/2.05, 1.40/0.11, 2.04/2.10, 0.52/1.99, 2.39/1.74, 1.73/0.04, 0.97/2.36} {\fill[ink] (\px,\py) circle (0.65pt);}
+  \fill[clay] (1.325,1.113) rectangle (1.435,1.223);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.31,-0.02) (1.18,0.13) (1.07,0.41) (0.92,0.64) (0.35,1.23) (-0.02,1.50)};
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.41,2.42) (1.63,1.97) (1.77,1.78) (1.74,1.59) (1.78,1.32) (1.84,1.21) (1.83,0.93) (1.91,0.79) (1.89,0.74) (1.95,0.62) (1.92,0.60) (1.98,0.47) (1.96,0.43) (2.13,0.17) (2.09,0.15) (2.15,-0.02)};
+  \node[tinylabel,below] at (1.38,-0.04) {$k=100$};
+\end{scope}
+\begin{scope}[shift={(12.68,3.05)}]
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (2.76,2.38);
+  \fill[card] (1.772,0.04) rectangle (1.879,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.772,0.04) -- (1.772,2.340);
+  \draw[draw=smoke,line width=.48pt] (1.879,0.04) -- (1.879,2.340);
+  \foreach \px/\py in {1.16/1.27, 1.50/1.12, 1.28/1.14, 1.33/1.18, 1.25/1.36, 1.24/1.39, 1.50/1.71, 1.06/1.25, 1.54/1.52, 1.23/1.07, 1.39/1.03, 1.48/1.40, 1.72/1.83, 1.19/1.48, 1.28/1.28, 1.12/0.92, 1.13/1.56, 1.06/1.25, 1.72/1.04, 1.31/1.02, 1.70/1.00, 1.43/0.86, 1.15/1.39, 0.92/0.84, 1.26/1.27, 0.89/1.19, 1.67/1.26, 1.46/1.52, 1.37/1.03, 1.09/1.42, 1.61/1.07, 1.52/1.59, 1.28/0.90, 1.54/0.79, 1.54/1.70, 1.70/0.80, 1.12/1.64, 1.34/1.26, 1.32/0.96, 1.24/0.60, 1.49/1.83, 1.72/0.94, 1.14/1.59, 1.81/2.06, 0.58/0.55} {\draw[draw=muted,fill=paper,line width=.42pt] (\px,\py) circle (0.65pt);}
+  \foreach \px/\py in {1.95/1.36, 1.97/0.96, 1.94/1.52, 1.99/1.56, 1.96/1.40, 1.97/1.66, 1.96/0.98, 1.92/1.63, 1.96/0.65, 1.94/0.70, 1.88/1.21, 1.97/1.84, 1.95/1.10, 1.98/0.93, 1.98/1.57, 1.93/1.58, 2.00/0.85, 1.96/1.53, 1.99/1.72, 1.95/1.01, 1.92/1.84, 1.96/0.64, 1.89/1.57, 1.96/0.94, 2.02/0.92, 0.69/0.69, 0.65/0.33, 0.42/0.31, 0.69/0.29, 0.69/0.45, 0.64/0.51, 0.36/0.28, 0.87/0.47, 0.53/0.54, 0.74/0.63, 0.21/0.50, 0.67/0.62, 0.66/0.64, 0.54/0.65, 0.20/0.42, 0.21/0.61, 2.39/1.94, 2.42/2.11, 2.05/2.10, 2.49/2.11, 2.44/2.04, 2.30/1.97, 2.53/1.84, 2.27/2.11, 2.32/2.18, 2.47/2.10, 2.23/2.22, 2.40/1.95, 2.53/1.91, 2.50/2.01, 2.46/1.96, 1.35/2.32, 1.21/2.27, 0.36/1.48, 2.48/1.28, 2.64/0.65, 2.49/0.70, 0.71/0.40, 0.35/2.03, 1.65/2.26, 0.13/0.89, 1.06/2.31, 1.34/0.04, 0.11/0.98, 0.53/2.05, 1.40/0.11, 2.04/2.10, 0.52/1.99, 2.39/1.74, 1.73/0.04, 0.97/2.36} {\fill[ink] (\px,\py) circle (0.65pt);}
+  \fill[clay] (1.325,1.113) rectangle (1.435,1.223);
+  \draw[draw=ink,line width=.9pt] plot coordinates {(1.43,2.42) (1.52,2.32) (1.64,2.03) (2.00,1.42) (1.96,1.19) (2.02,1.13) (2.00,1.12) (2.11,0.93) (2.28,0.77) (2.61,0.30) (2.78,0.12)};
+  \node[tinylabel,below] at (1.38,-0.04) {$k=200$ \bi{淹没郊区}{outvoted}};
 \end{scope}
 
-% k = 5
-\begin{scope}[shift={(3.70,2.28)}]
-  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 5$}};
-  \knnmini
-  \draw[draw=ink,line width=.9pt] plot[smooth cycle,tension=0.85] coordinates {(0.80,0.80) (0.95,1.22) (1.45,1.20) (1.56,0.92) (1.45,0.64) (0.98,0.62)};
-  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{仅余零星小岛}{few islands left}};
+\draw[draw=rule,line width=.5pt] (0.52,2.45) -- (15.48,2.45);
+
+% BOTTOM: Authentic 3D tall-pillar scaling trap (2.7 km -> 0.9 km) matching 14_distance_scale_trap.png!
+\begin{scope}[shift={(0.65,0.35)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,1.98) {\bi{特征尺度陷阱：加上「按分计价」的金额后，距离变成切水平薄片}{Scale trap: price in cents stretches distance vertically into a tall column}};
+
+  % Left 3D skyscraper column (unscaled: 539..2699 cents towering over 2-3 km base!)
+  \begin{scope}[shift={(0.45,0.12)}]
+    \draw[draw=smoke,line width=.6pt] (0,0) rectangle (0.70,1.32);
+    \draw[draw=smoke,line width=.5pt] (0.70,0) -- (0.98,0.20) -- (0.98,1.52) -- (0.70,1.32);
+    \draw[draw=smoke,line width=.5pt] (0,1.32) -- (0.28,1.52) -- (0.98,1.52);
+    % Horizontal price slice cutting across entire city!
+    \fill[soft,fill opacity=.75] (0,0.62) -- (0.70,0.62) -- (0.98,0.82) -- (0.28,0.82) -- cycle;
+    \draw[draw=clay,line width=.8pt] (0,0.62) -- (0.70,0.62) -- (0.98,0.82) -- (0.28,0.82) -- cycle;
+    \node[tinylabel,lt,align=left] at (1.24,0.82) {\textbf{\bi{标准化前}{Before scaling}}\\ \bi{金额差几百分（平方数万）\\压垮几公里坐标差\\近邻平均地理距 \textbf{2.7 km}}{Cents dominate km\\Mean neighbor dist: \textbf{2.7 km}}};
+  \end{scope}
+
+  \draw[draw=ink,line width=.9pt,-{Stealth[length=3.5pt]}] (7.35,0.82) -- (8.85,0.82) node[midway,above,tinylabel] {$z_j=\frac{x_j-\mu_j}{s_j}$};
+
+  % Right balanced 3D cube (standardized: equal spreads -> 0.9 km!)
+  \begin{scope}[shift={(9.35,0.22)}]
+    \draw[draw=ink,line width=.65pt] (0,0) rectangle (1.12,1.12);
+    \draw[draw=ink,line width=.55pt] (1.12,0) -- (1.46,0.26) -- (1.46,1.38) -- (1.12,1.12);
+    \draw[draw=ink,line width=.55pt] (0,1.12) -- (0.34,1.38) -- (1.46,1.38);
+    \draw[draw=clay,fill=soft,fill opacity=.65,line width=.85pt] (0.68,0.68) circle (0.34cm);
+    \node[tinylabel,text=clay,lt,align=left] at (1.72,0.72) {\textbf{\bi{标准化后}{After scaling}}\\ \bi{三列同为均 0 标差 1\\恢复球形邻域\\近邻地理距缩回 \textbf{0.9 km}}{Equal spreads restored\\Mean neighbor dist: \textbf{0.9 km}}};
+  \end{scope}
 \end{scope}
-
-% k = 15 (TERRACOTTA SWEET SPOT)
-\begin{scope}[shift={(6.65,2.28)}]
-  \node[tinylabel,text=clay] at (1.28,1.95) {\textbf{$k = 15$}};
-  \knnmini
-  \draw[draw=clay,line width=1.4pt] plot[smooth cycle,tension=0.75] coordinates {(0.78,0.78) (0.95,1.22) (1.48,1.20) (1.58,0.90) (1.46,0.62) (0.96,0.62)};
-  \node[font=\scriptsize\bfseries,text=clay] at (1.28,-0.28) {\bi{海岸平滑（最佳）}{smooth coast}};
-\end{scope}
-
-% k = 100
-\begin{scope}[shift={(9.60,2.28)}]
-  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 100$}};
-  \knnmini
-  \draw[draw=ink,line width=.95pt] (1.18,0.92) ellipse (0.46cm and 0.34cm);
-  \node[font=\scriptsize,text=muted] at (1.28,-0.28) {\bi{更圆润，仍保外环}{smoother ring}};
-\end{scope}
-
-% k = 200 (downtown outvotes suburbs & strip!)
-\begin{scope}[shift={(12.55,2.28)}]
-  \node[tinylabel] at (1.28,1.95) {\textbf{$k = 200$}};
-  \knnmini
-  \draw[draw=ink,dashed,line width=.95pt] (2.05,0.06) -- (2.38,1.66);
-  \node[font=\scriptsize,text=clay] at (1.28,-0.28) {\bi{市中心吞没郊区（偏差）}{swallows suburbs!}};
-\end{scope}
-
-% === BOTTOM STRIP: Feature Scale Trap (cents hijack Euclidean distance) ===
-\draw[draw=rule,line width=.5pt] (0.75,1.68) -- (15.25,1.68);
-\node[font=\footnotesize\bfseries,lt] at (0.75,1.22) {\bi{尺度陷阱}{Scale trap}};
-\node[tinylabel,lt] at (0.75,0.66) {\itshape\bi{多加一列「金额（分）」}{Adding total in cents}};
-
-\begin{scope}[shift={(4.45,0.36)}]
-  \draw[draw=muted,line width=.6pt] (0,0.46) -- (3.40,0.46);
-  \draw[draw=muted,line width=.6pt] (1.70,0.06) -- (1.70,0.88);
-  \draw[draw=smoke,dashed,line width=.85pt] (1.70,0.46) ellipse (1.48cm and 0.20cm);
-  \fill[ink] (1.70,0.46) circle (1.6pt);
-  \node[tinylabel,lt] at (0,1.08) {\itshape\bi{未缩放：按金额接近找邻居，地理均距拉远至 $\approx 3.0$ km}{Unscaled: picks similar totals $\approx 3.0$ km away}};
-\end{scope}
-
-\begin{scope}[shift={(10.75,0.36)}]
-  \draw[draw=muted,line width=.6pt] (0,0.46) -- (1.65,0.46);
-  \draw[draw=muted,line width=.6pt] (0.82,0.04) -- (0.82,0.88);
-  \draw[draw=clay,line width=1.1pt] (0.82,0.46) circle (0.38cm);
-  \fill[clay] (0.82,0.46) circle (1.6pt);
-  \node[tinylabel,text=clay,lt] at (1.82,0.66) {\textbf{\bi{Z-score 标准化后}{After Z-score scaling}}};
-  \node[tinylabel,lt] at (1.82,0.20) {\itshape\bi{邻距约 0.9 km}{neighbors back under $0.9$ km}};
-\end{scope}
-
 \end{tikzpicture}
 \end{document}

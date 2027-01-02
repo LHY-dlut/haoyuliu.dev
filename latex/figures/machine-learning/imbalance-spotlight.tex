@@ -1,71 +1,64 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.2);
 
-% === SPOTLIGHT CONE over high-score right end ===
-% Lamp housing at (12.0, 6.75)
-\fill[card,opacity=.85] (11.72,6.45) -- (9.35,1.72) -- (15.05,1.72) -- (12.28,6.45) -- cycle;
-\draw[draw=ink,fill=paper,line width=.95pt] (11.65,6.45) -- (11.88,6.88) -- (12.12,6.88) -- (12.35,6.45) -- cycle;
-\draw[draw=ink,line width=.8pt] (12.00,6.88) -- (12.00,7.25);
+% LEFT: Faithful 18_roc_curve.png vertical 0..1 score strip with horizontal threshold t sweeping down!
+\begin{scope}[shift={(0.85,1.05)}]
+  \node[font=\footnotesize\bfseries,lt] at (-0.25,5.55) {\bi{1. 按打分从高到低排开}{1. Claims sorted by score}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,5.27);
+  \node[tinylabel,lt] at (0.14,5.17) {$p$};
+  \foreach \v in {0.0,0.5,1.0} {\draw[rule] (0,{\v*5.15})--++(-0.08,0); \node[tinylabel,left] at (-0.08,{\v*5.15}) {\v};}
 
-% Right edge of cone (muted)
-\draw[draw=smoke,line width=.7pt] (12.28,6.45) -- (15.05,1.72);
+  % Shaded region above threshold t = 0.5
+  \fill[soft,fill opacity=.45] (0.05,2.58) rectangle (2.15,5.15);
+  \foreach \px/\py in {1.82/0.00, 1.16/0.00, 1.30/0.00, 1.36/0.00, 1.41/0.00, 0.48/0.00, 0.46/0.00, 0.80/0.00, 0.55/0.00, 1.47/0.00, 1.06/0.00, 0.62/0.00, 0.95/0.00, 0.65/0.00, 1.47/0.00, 0.95/0.00, 1.63/0.00, 1.41/0.00, 1.05/0.00, 1.21/0.00, 1.85/0.00, 1.43/0.00, 0.99/0.00, 0.94/0.00, 1.63/0.00, 1.29/0.00, 1.39/0.00, 0.59/0.00, 1.02/0.00, 0.38/0.00, 1.15/0.00, 0.38/0.00, 1.33/0.00, 0.57/0.00, 0.46/0.00, 0.60/0.00, 0.98/0.00, 1.08/0.00, 0.73/0.00, 1.29/0.00, 1.26/0.00, 0.67/0.00, 0.92/0.00, 1.75/0.00, 1.09/0.00, 1.57/0.00, 1.37/0.00, 1.33/0.00, 1.68/0.00, 0.41/0.00, 1.18/0.00, 1.69/0.00, 1.18/0.00, 0.37/0.00, 1.76/0.00, 1.46/0.00, 0.92/0.00, 0.62/0.00, 0.38/0.00, 1.75/0.00, 1.60/0.00, 0.54/0.00, 0.59/0.00, 1.41/0.00, 0.56/0.00, 1.21/0.00, 0.89/0.00, 1.22/0.01, 1.32/0.01, 0.80/0.01, 0.80/0.01, 0.63/0.01, 1.79/0.01, 1.01/0.01, 0.45/0.01, 1.09/0.01, 1.33/0.01, 1.69/0.02, 0.84/0.02, 1.53/0.02, 1.35/0.02, 1.74/0.03, 0.85/0.03, 0.65/0.04, 0.37/0.04, 1.18/0.07, 1.24/0.10, 0.94/0.15, 1.69/0.28, 0.71/0.30} {\draw[draw=smoke,fill=paper,line width=.45pt] (\px,\py) circle (1.0pt);}
+  \foreach \px/\py in {1.04/0.03, 1.18/0.04, 1.55/0.05, 0.83/0.09, 1.20/0.14, 0.95/0.15, 1.38/0.16, 1.15/0.37, 0.77/0.84, 1.12/1.02, 0.82/1.48, 0.60/1.63, 0.67/1.75, 0.93/2.15, 0.57/2.22, 1.40/3.11, 1.43/3.23, 0.57/3.25, 1.13/3.42, 1.03/3.47, 0.99/3.49, 0.63/3.55, 1.58/3.69, 0.88/3.75, 1.58/3.90, 0.99/4.08, 0.78/4.14, 0.83/4.31, 0.82/4.45, 1.44/4.61, 1.46/4.68, 1.44/4.73, 0.84/4.77, 0.88/4.82, 1.14/4.93, 1.33/4.95, 1.33/5.00, 1.48/5.01, 1.39/5.10, 1.12/5.10, 1.31/5.13, 1.39/5.14, 0.76/5.14} {\fill[clay] (\px,\py) circle (1.35pt);}
 
-% THE ONE TERRACOTTA FOCAL POINT: left edge of spotlight = decision threshold
-\draw[draw=clay,line width=1.55pt] (11.72,6.45) -- (9.35,1.72);
-\draw[draw=clay,dashed,line width=.9pt] (9.35,1.72) -- (9.35,1.18);
-\node[tinylabel,text=clay,align=center] at (9.35,0.82) {\textbf{\bi{阈值（光圈边缘）}{Threshold (beam edge)}}};
-
-% === 5,000 REFUND CLAIMS AS A ROW OF VERTICAL STROKES ===
-\draw[draw=rule,line width=.65pt] (0.95,1.72) -- (15.10,1.72);
-
-% Legitimate thin ticks across full row
-\foreach \i in {0,1,...,88} {
-  \pgfmathsetmacro{\xx}{1.05 + \i*0.158}
-  \draw[draw=smoke,line width=.48pt] (\xx,1.72) -- (\xx,2.32);
-}
-
-% 43 fraudulent bold dark strokes (mostly concentrated at high score right end, plus a few missed ones to the left)
-\foreach \xx in {5.65, 7.10, 8.42, 9.68, 10.18, 10.65, 11.12, 11.58, 11.92, 12.25, 12.60, 12.92, 13.22, 13.52, 13.84, 14.12, 14.42, 14.70, 14.92} {
-  \draw[draw=ink,line width=1.55pt] (\xx,1.72) -- (\xx,2.92);
-}
-
-% Callouts for FN / TP / FP
-\draw[draw=muted,line width=.6pt] (7.10,3.02) -- (6.75,3.72) -- (6.20,3.72);
-\node[tinylabel,rt,align=right] at (6.12,3.72) {\textbf{FN} \itshape\bi{光圈外的欺诈（漏报）}{missed fraud}};
-
-\draw[draw=muted,line width=.6pt] (13.22,3.02) -- (13.45,4.15) -- (13.85,4.15);
-\node[tinylabel,lt,align=left] at (13.92,4.15) {\textbf{TP}\\\itshape\bi{拦下欺诈}{caught}};
-
-\draw[draw=muted,line width=.6pt] (10.42,2.38) -- (10.85,3.55);
-\node[tinylabel,lt] at (10.92,3.62) {\textbf{FP} \itshape\bi{误伤正常单}{false alarm}};
-
-\node[tinylabel,lt] at (1.05,2.72) {\itshape\bi{TN · 放行的正常申请}{TN · legitimate passed}};
-
-% Score direction arrow
-\draw[draw=muted,line width=.7pt,-{Stealth[length=3.5pt]}] (1.05,1.18) -- (7.45,1.18);
-\node[tinylabel,lt] at (1.05,0.82) {\itshape\bi{模型预测欺诈分数由低到高}{Model fraud score (low to high)}};
-\node[tinylabel,rt] at (15.05,0.82) {\itshape\bi{光圈内即报警}{Lit = flagged}};
-
-% A separate, finite example. Descending scores have labels + - + - -.
-\begin{scope}[shift={(1.15,4.72)}]
- \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (3.07,0) node[right,font=\scriptsize,text=muted] {FPR};
- \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,2.20);
- \node[tinylabel,lt] at (.12,2.37) {TPR};
- \draw[rule,dotted] (0,0)--(2.70,1.91);
- \draw[ink,line width=1.1pt] (0,0)--(0,.955)--(.90,.955)--(.90,1.91)--(2.70,1.91);
- \foreach \x/\y in {0/0,0/.955,.90/.955,.90/1.91,1.80/1.91,2.70/1.91}
-   \fill[ink] (\x,\y) circle (1.6pt);
- \node[tinylabel,below] at (.90,-.02) {$1/3$};
- \node[tinylabel,left] at (-.03,.955) {$1/2$};
- \node[tinylabel,lt] at (1.12,.53) {$\mathrm{AUC}=5/6$};
- \node[font=\footnotesize\bfseries,lt] at (4.08,1.97) {\bi{只看五笔，从高分往下读}{Five claims, highest score first}};
- \foreach \x in {4.27,5.51}{\fill[clay] (\x,1.36) circle (2.7pt);}
- \foreach \x in {4.89,6.13,6.75}{\draw[ink,line width=.8pt,fill=paper] (\x,1.36) circle (2.7pt);}
- \node[tinylabel,lt] at (4.08,.80) {\bi{实心是骗赔，向上走 $1/2$}{Fraud (solid) moves up $1/2$}};
- \node[tinylabel,lt] at (4.08,.36) {\bi{空心是正常，向右走 $1/3$}{Legitimate (open) moves right $1/3$}};
+  % Horizontal threshold line sweeping down
+  \draw[draw=clay,line width=1.2pt] (-0.08,2.58) -- (2.25,2.58);
+  \draw[draw=clay,line width=.8pt,-{Stealth[length=2.8pt]}] (2.20,2.58) -- (2.20,1.29);
+  \node[tinylabel,text=clay,lt] at (2.32,2.58) {\bi{阈值 $t$ 向下扫}{Threshold $t$ sweeps down}};
+  \node[tinylabel,text=clay,lt,fill=paper,fill opacity=.94,text opacity=1,inner sep=1.8pt,rounded corners=1pt] at (0.18,4.53) {\bi{线上方：报警}{Flagged}};
+  \node[tinylabel,lt] at (0.18,0.72) {\bi{线下方：放行}{Cleared}};
 \end{scope}
 
+% CENTER: Real full ROC curve traced by sweeping t from 1 down to 0
+\begin{scope}[shift={(5.15,1.05)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{2. 扫遍全部阈值画出 ROC 曲线}{2. Sweeping every $t$ traces ROC}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (4.85,0);
+  \node[tinylabel,below] at (2.42,-0.14) {FPR};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,5.00) node[above,tinylabel] {TPR};
+  \draw[draw=rule,dashed,line width=.7pt] (0,0) -- (4.75,4.75);
+  \fill[soft,fill opacity=.45] (0,0) -- plot coordinates {(0.00,0.00) (0.01,3.64) (0.06,3.98) (0.11,3.98) (0.11,4.20) (0.13,4.31) (0.16,4.31) (0.16,4.42) (0.22,4.42) (0.26,4.64) (0.36,4.64) (0.36,4.75) (4.75,4.75)} -- (4.75,0) -- cycle;
+  \draw[draw=clay,line width=1.35pt] plot coordinates {(0.00,0.00) (0.01,3.64) (0.06,3.98) (0.11,3.98) (0.11,4.20) (0.13,4.31) (0.16,4.31) (0.16,4.42) (0.22,4.42) (0.26,4.64) (0.36,4.64) (0.36,4.75) (4.75,4.75)};
+  \fill[ink] (0.04,2.09) circle (2.2pt);
+  \node[tinylabel,lt] at (0.24,2.09) {$t=0.5$};
+  \node[tinylabel,text=clay] at (2.61,1.66) {\textbf{\bi{面积 = AUC $\approx 0.99$}{Area = AUC $\approx 0.99$}}};
+  \node[tinylabel,fill=paper,fill opacity=.92,text opacity=1,inner sep=1.4pt] at (3.08,0.62) {\bi{虚线对角 = 随机乱排（AUC 0.5）}{Diagonal = random (0.5)}};
+\end{scope}
+
+\draw[draw=rule,line width=.55pt] (10.75,0.65) -- (10.75,6.65);
+
+% RIGHT: Clean 5-claim hand calculation (high->low top to bottom, matching the left strip!)
+\begin{scope}[shift={(11.25,1.05)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{3. 五笔小算例：手算 AUC}{3. Five-claim hand check}};
+  \node[tinylabel,lt] at (0,5.02) {\bi{从高分到低分：骗、正、骗、正、正}{High to low: F, H, F, H, H}};
+  % Vertical mini strip matching direction of Panel 1!
+  \foreach \idx/\isF in {1/1, 2/0, 3/1, 4/0, 5/0} {
+    \ifnum\isF=1 \fill[clay] (0.22,{4.65-\idx*0.28}) circle (2.0pt); \else \draw[draw=muted,fill=paper,line width=.6pt] (0.22,{4.65-\idx*0.28}) circle (2.0pt); \fi
+  }
+  \node[tinylabel,lt,align=left] at (0.55,3.82) {\bi{遇骗赔向上 $+1/2$\\遇正常向右 $+1/3$}{Fraud: up $+1/2$\\Honest: right $+1/3$}};
+
+  % 5-step ROC staircase (3.2 x 2.4 cm)
+  \begin{scope}[shift={(0.35,0.55)}]
+    \draw[draw=muted,line width=.6pt] (0,0) rectangle (3.3,2.2);
+    \draw[draw=rule,dotted] (1.1,0)--(1.1,2.2) (2.2,0)--(2.2,2.2) (0,1.1)--(3.3,1.1);
+    \fill[soft,fill opacity=.55] (0,0)--(0,1.1)--(1.1,1.1)--(1.1,2.2)--(3.3,2.2)--(3.3,0)--cycle;
+    \draw[draw=clay,line width=1.25pt] (0,0)--(0,1.1)--(1.1,1.1)--(1.1,2.2)--(3.3,2.2);
+    \node[font=\scriptsize\bfseries,text=clay] at (2.15,0.72) {$\mathrm{AUC} = \frac{5}{6}$};
+    \node[tinylabel,below] at (1.65,-0.08) {\bi{6 对跨类比较赢 5 次}{5 wins of 6 pairs}};
+  \end{scope}
+\end{scope}
 \end{tikzpicture}
 \end{document}

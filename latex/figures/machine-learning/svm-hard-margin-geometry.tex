@@ -1,96 +1,69 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.8);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
 
-% === LEFT: N-S River Corridor — Tight line (35m) vs Logistic (164m) vs SVM Widest Street (278m each side = 0.56 km) ===
-\begin{scope}[shift={(0.75,0.95)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,6.22) {\bi{聚焦南北向河道 · 最宽街道仅由 3 个支持向量撑起}{Zooming in on the N--S river · Widest street held up by 3 orders}};
+% LEFT: Zoomed N-S river & widest 0.56 km street (ZERO overlapping labels!)
+\begin{scope}[shift={(0.65,1.10)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.75) {\bi{放大东侧河道：最宽马路 0.56 km（单侧 278 m）}{Zoomed N--S river: widest 0.56 km street (278 m half)}};
 
-  % Shaded 0.56 km widest street centered at x = 3.55 (curbs at x = 2.85 and x = 4.25 -> half-width 0.70 cm = 278 m)
-  \fill[card] (2.85,0.45) rectangle (4.25,5.35);
-  \draw[draw=ink,dashed,line width=.8pt] (2.85,0.45) -- (2.85,5.35);
-  \draw[draw=ink,dashed,line width=.8pt] (4.25,0.45) -- (4.25,5.35);
+  % River band behind the margin
+  \fill[card] (2.92,0.10) rectangle (3.60,5.15);
+  % Margin curbs & center
+  \draw[draw=smoke,dashed,line width=.8pt] (2.85,0.10) -- (2.82,5.15);
+  \draw[draw=smoke,dashed,line width=.8pt] (3.67,0.10) -- (3.64,5.15);
+  \draw[draw=clay,line width=1.4pt] (3.26,0.10) -- (3.23,5.15);
+  % Competitor: logistic regression slanted slightly (164 m)
+  \draw[draw=muted,dotted,line width=.85pt] (2.54,0.10) -- (3.87,5.15);
 
-  % Faint N-S river water ripples running right down the middle of the street!
-  \draw[draw=rule,line width=.55pt] (3.42,0.45) -- (3.42,5.35);
-  \draw[draw=rule,line width=.55pt] (3.68,0.45) -- (3.68,5.35);
+  % Scatter points
+  \foreach \px/\py in {1.06/1.17, 1.20/2.09, 0.32/0.80, 1.06/3.59, 1.37/2.80, 0.86/2.51, 0.38/0.79, 0.99/2.33, 2.54/0.57, 2.54/4.06, 2.54/2.44, 2.07/0.88, 2.54/0.84, 1.82/2.03, 2.07/1.30, 2.44/0.68, 0.16/2.03, 0.25/3.82, 1.54/1.09, 2.24/1.73, 0.83/2.81, 0.25/0.81, 1.54/2.03, 1.80/0.99, 1.20/3.09, 0.40/3.36, 1.39/3.55, 0.22/1.75, 2.48/2.13, 0.84/2.35, 1.03/4.06, 1.54/0.43, 2.54/0.46, 1.30/2.35} {\draw[draw=muted,fill=paper,line width=.55pt] (\px,\py) circle (1.45pt);}
+  \foreach \px/\py in {4.09/2.16, 4.43/1.58, 4.19/0.52, 4.24/1.95, 4.02/2.82, 4.12/1.94, 4.35/2.96, 4.31/3.94, 4.13/2.33, 4.16/2.66, 4.21/3.37, 3.99/1.91, 4.13/0.60, 4.06/3.08, 3.90/3.24, 4.19/4.00, 3.88/1.68, 4.15/1.62, 4.19/0.26, 4.21/4.11, 4.28/2.84, 4.04/1.08, 3.90/3.09, 4.28/0.39, 3.90/0.58, 4.27/3.00, 4.03/2.60, 3.97/3.05, 4.22/1.09, 4.13/1.32, 4.12/2.83, 3.84/3.35, 4.33/3.62, 4.18/4.07, 4.10/0.72, 4.41/3.31, 3.87/4.10, 4.06/0.56, 3.69/3.01, 4.24/3.14, 4.16/0.46, 4.35/3.81, 4.56/0.35} {\fill[ink] (\px,\py) circle (1.45pt);}
 
-  % Alternative inferior lines (tight downtown line 35m & logistic line 164m)
-  \draw[draw=smoke,dotted,line width=.85pt] (2.48,0.45) -- (2.78,5.35);
-  \node[font=\scriptsize,text=muted,rt] at (2.44,4.95) {\bi{贴边线（仅 35 m）}{Tight line (35 m)}};
-  \draw[draw=muted,dash pattern=on 3pt off 2pt,line width=.8pt] (3.08,0.45) -- (3.85,5.35);
-  \node[font=\scriptsize,text=muted,lt] at (3.92,5.08) {\bi{逻辑回归（164 m）}{Logistic (164 m)}};
+  % 3 Support Vectors sitting cleanly ON the curbs!
+  \draw[draw=clay,line width=1.0pt] (2.85,3.42) circle (3.5pt);
+  \draw[draw=ink,fill=paper,line width=.65pt] (2.85,3.42) circle (1.7pt);
+  \draw[draw=clay,line width=1.0pt] (2.85,1.51) circle (3.5pt);
+  \draw[draw=ink,fill=paper,line width=.65pt] (2.85,1.51) circle (1.7pt);
+  \draw[draw=clay,line width=1.0pt] (3.66,2.60) circle (3.5pt);
+  \fill[ink] (3.66,2.60) circle (1.7pt);
 
-  % THE ONE TERRACOTTA FOCAL CENTERLINE: 3.60*east + 0.03*north - 7.24 = 0 (east ~ 2.01 km)
-  \draw[draw=clay,line width=1.45pt] (3.55,0.45) -- (3.55,5.35);
-  \node[font=\scriptsize\bfseries,text=clay,above] at (3.55,5.38) {$3.60\,\mathrm{east}+0.03\,\mathrm{north}-7.24=0$};
+  % Clean width bracket neatly below title (zero overlap!)
+  \draw[draw=clay,line width=.85pt,{Stealth[length=2.8pt]}-{Stealth[length=2.8pt]}] (2.83,4.85) -- (3.65,4.85);
+  \node[tinylabel,text=clay,fill=paper,inner sep=1pt,above] at (3.25,4.92) {$2/\|\mathbf w\|_2 \approx 0.56$ km};
 
-  % Street width callout: 2 / ||w|| = 0.56 km (278 m each side)
-  \draw[{Stealth[length=3pt]}-{Stealth[length=3pt]},draw=ink,line width=.85pt] (2.85,2.75) -- (4.25,2.75);
-  \node[font=\scriptsize\bfseries,fill=card,inner sep=1.5pt] at (3.55,3.02) {$\frac{2}{\|\mathbf{w}\|_2} \approx 0.56$ km};
-  \node[font=\scriptsize,text=muted] at (3.55,2.46) {\itshape(278 m $+$ 278 m)};
-
-  % West side: Downtown on-time orders (open circles; arbitrary interior ones don't budge street!)
-  \foreach \x/\y in {0.65/1.25, 1.15/2.10, 0.85/3.35, 1.55/4.20, 1.95/1.55, 1.42/2.85, 2.15/4.65, 2.25/2.35} {
-    \draw[draw=ink,fill=paper,line width=.75pt] (\x,\y) circle (1.7pt);
-  }
-  % East side: Riverside flats late orders (filled ink dots)
-  \foreach \x/\y in {4.95/1.15, 5.45/1.95, 5.15/3.10, 5.85/3.85, 4.88/4.55, 6.15/2.55, 5.55/4.85, 6.32/1.45} {
-    \fill[ink] (\x,\y) circle (1.7pt);
-  }
-
-  % THE 3 SUPPORT VECTORS resting strictly on the curbs (2 west on-time, 1 east late)
-  \draw[draw=clay,fill=paper,line width=1.4pt] (2.85,3.72) circle (2.7pt);
-  \draw[draw=clay,fill=paper,line width=1.4pt] (2.85,1.42) circle (2.7pt);
-  \fill[clay] (4.25,2.05) circle (2.7pt);
-
-  \node[tinylabel,lt] at (0.20,0.02) {\itshape\bi{只留三个支持向量重训，分界线位置不变。}{The same street with just three orders}};
+  \node[tinylabel,lt] at (0.05,-0.45) {\bi{贴边线 35 m · 逻辑回归 164 m · \textbf{SVM 278 m}（仅靠 3 个红圈支持向量撑起）}{Edge 35 m · Logistic 164 m · \textbf{SVM 278 m} (held by 3 SVs)}};
 \end{scope}
 
-\draw[draw=rule,line width=.55pt] (8.25,0.65) -- (8.25,7.25);
+\draw[draw=rule,line width=.55pt] (7.65,0.65) -- (7.65,7.05);
 
-% === RIGHT: Normal vector w, bias b, and 3 concrete signed-distance calculations ===
-\begin{scope}[shift={(8.75,0.95)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,6.22) {\bi{法向量 $\mathbf{w}$ 与三笔真实订单的带符号距离}{Normal vector $\mathbf{w}$ \& signed distances in km}};
+% RIGHT: Normal vector w=(3.60, 0.03) + TRUE coordinates of the 3 signed-distance orders!
+\begin{scope}[shift={(8.35,1.10)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.75) {\bi{点积算带符号距离：$d_\pm(\mathbf x) = (\mathbf w^\mathsf T\mathbf x + b)/\|\mathbf w\|_2$}{Signed distance in km: $d_\pm(\mathbf x)=(\mathbf w^\mathsf T\mathbf x+b)/\|\mathbf w\|_2$}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.55,0) node[right,tinylabel] {\bi{东}{east}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,5.05);
+  \node[tinylabel,lt] at (0.14,4.95) {\bi{北}{north}};
 
-  % Coordinate axes (Kitchen at (1.15, 1.25), 1 km = 1.15 cm)
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0.35,1.25) -- (6.35,1.25);
-  \node[tinylabel,rt] at (6.35,0.86) {\itshape east (km)};
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (1.15,0.45) -- (1.15,5.35);
-  \node[tinylabel,lt] at (1.26,5.30) {\itshape north (km)};
+  % Line east = 2.01
+  \draw[draw=clay,line width=1.35pt] (3.26,0) -- (3.22,5.00);
+  \node[tinylabel,text=clay,below] at (3.26,-0.12) {$\mathrm{east}\approx 2.01$};
 
-  \fill[ink] (1.07,1.17) rectangle (1.23,1.33);
-  \node[font=\scriptsize,below left] at (1.12,1.22) {\bi{厨房}{0}};
+  % Normal vector w=(3.60, 0.03) pointing due east
+  \draw[draw=ink,line width=1.15pt,-{Stealth[length=3.5pt]}] (3.25,1.05) -- (5.09,1.06);
+  \node[tinylabel,lt,fill=paper,fill opacity=.94,text opacity=1,inner sep=1.4pt] at (3.44,1.38) {$\mathbf w=(3.60,\,0.03)$};
 
-  % Boundary line at east = 2.01 km -> x = 1.15 + 2.01*1.15 = 3.46
-  \draw[draw=clay,line width=1.35pt] (3.46,0.55) -- (3.46,5.25);
-  \node[font=\scriptsize,text=clay,below] at (3.46,0.52) {$\mathrm{east}\approx 2.01$};
+  % TRUE 3 orders matching 12_signed_distance.png (shifted cleanly left of right border!)
+  \draw[draw=smoke,dashed,line width=.75pt] (3.23,4.63) -- (4.96,4.63);
+  \fill[ink] (4.96,4.63) circle (2.4pt);
+  \node[tinylabel,align=left,lt] at (5.11,4.63) {$(3.16,3.57)$\\$+1.18$ km};
 
-  % Normal vector w = (3.60, 0.03) pointing straight east across the river!
-  \draw[draw=ink,line width=1.3pt,-{Stealth[length=4pt]}] (3.46,4.55) -- (4.85,4.56);
-  \node[font=\scriptsize\bfseries,above] at (4.22,4.60) {$\mathbf{w}=(3.60,\,0.03)$};
-  \node[font=\scriptsize,text=muted,lt] at (3.62,4.18) {\itshape\bi{河呈南北向 $\Rightarrow w_2\approx 0$}{N--S river $\Rightarrow w_2\approx 0$}};
+  \draw[draw=smoke,dashed,line width=.75pt] (3.25,3.00) -- (4.00,3.00);
+  \fill[ink] (4.00,3.00) circle (2.4pt);
+  \node[tinylabel,align=left,lt] at (4.16,3.00) {$(2.51,1.79)$\\$+0.51$ km};
 
-  % Order 1: Downtown on-time (0.94, 1.38) -> x = 1.15 + 1.08 = 2.23, y = 1.25 + 1.59 = 2.84 -> dist = -1.06 km
-  \draw[draw=ink,dashed,line width=.75pt,{Stealth[length=2.6pt]}-] (2.23,2.84) -- (3.46,2.84);
-  \draw[draw=ink,fill=paper,line width=.9pt] (2.23,2.84) circle (2.2pt);
-  \node[font=\scriptsize\bfseries,above] at (2.82,2.88) {$-1.06$ km};
-  \node[font=\scriptsize,text=muted,anchor=\bi{east}{north}] at (\bi{2.15}{2.23},\bi{2.84}{2.72}) {$(0.94,1.38)$};
-
-  % Order 2: Near-street late (2.5, 1.8) -> x = 1.15 + 2.87 = 4.02, y = 1.25 + 2.07 = 3.32 -> dist = +0.50 km
-  \draw[draw=clay,dashed,line width=.75pt,-{Stealth[length=2.6pt]}] (3.46,3.32) -- (4.02,3.32);
-  \fill[clay] (4.02,3.32) circle (2.2pt);
-  \node[font=\scriptsize\bfseries,text=clay,right] at (4.10,3.32) {$(2.5,1.8)\;\; +0.50$ km};
-
-  % Order 3: Deep-flats late (east ~ 3.21) -> x = 4.84, y = 1.95 -> dist = +1.20 km
-  \draw[draw=ink,dashed,line width=.75pt,-{Stealth[length=2.6pt]}] (3.46,1.95) -- (4.84,1.95);
-  \fill[ink] (4.84,1.95) circle (2.2pt);
-  \node[font=\scriptsize\bfseries,above] at (4.18,1.98) {$+1.20$ km};
-  \node[font=\scriptsize,text=muted,right] at (4.92,1.95) {\bi{河岸深处}{deep flats}};
-
-  \node[tinylabel,lt] at (0,0.02) {\itshape$d_\pm(\mathbf{x}) = \dfrac{\mathbf{w}^{\mathsf T}\mathbf{x}+b}{\|\mathbf{w}\|_2}$\bi{：正号落超时侧，负号落准时侧}{: $+$ late side, $-$ on-time side}};
+  \draw[draw=smoke,dashed,line width=.75pt] (1.68,2.63) -- (3.25,2.63);
+  \draw[draw=ink,fill=paper,line width=.8pt] (1.68,2.63) circle (2.4pt);
+  \node[tinylabel,align=center,below] at (1.68,2.48) {$(0.94,1.38)$\\$-1.06$ km};
 \end{scope}
-
 \end{tikzpicture}
 \end{document}

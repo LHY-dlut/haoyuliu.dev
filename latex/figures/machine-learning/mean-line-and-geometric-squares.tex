@@ -1,96 +1,84 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
 
-% === LEFT: Flat 30-min mean guess — signed errors cancel, geometric squares average 270 ===
-\begin{scope}[shift={(0.95,1.25)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,5.52) {\bi{常数猜测 $\bar{y}=30$ 分钟 · 有符号误差抵消为零}{Flat average $\bar{y}=30$ min · Signed misses cancel}};
+% LEFT PANEL: Mean line y = 30 with real touching squares
+\begin{scope}[shift={(0.85,1.25)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{常数猜平均数 $\bar y = 30$ · 正负误差相消，平方不再抵消}{Constant mean $\bar y=30$ · signed errors cancel, squares do not}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.35,0) node[right,tinylabel] {km};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.75) node[above,tinylabel] {\bi{分钟}{min}};
+  \foreach \k in {2,4,6,8} {\draw[rule] ({\k*0.68},0)--++(0,-0.08); \node[tinylabel,below] at ({\k*0.68},-0.06) {\k};}
+  \foreach \m in {10,30,50} {\draw[rule] (0,{\m*0.072})--++(-0.08,0); \node[tinylabel,left] at (-0.06,{\m*0.072}) {\m};}
 
-  % Equal-scale axes so squares look like TRUE geometric squares!
-  % 1 km = 0.72 cm (0..8 km -> 5.76 cm); 10 min = 0.72 cm (0..60 min -> 4.32 cm => 1 min = 0.072 cm)
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.10,0);
-  \node[tinylabel,rt] at (6.10,-0.62) {\itshape\bi{配送距离 $x$ (km)}{Distance $x$ (km)}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.68);
-  \node[tinylabel,lt] at (0.14,4.62) {\itshape\bi{分钟}{Minutes}};
+  % Mean horizontal dashed line at y=30
+  \draw[draw=ink,dashed,line width=.95pt] (0,2.160) -- (6.15,2.160);
+  \node[tinylabel,lt,fill=paper,inner sep=1pt] at (0.12,2.360) {\bi{平均值 30 分}{Mean = 30}};
 
-  \foreach \kx in {2,4,6,8} {
-    \draw[draw=muted,line width=.5pt] ({\kx*0.72},0.05) -- ({\kx*0.72},-0.05);
-    \node[font=\scriptsize,text=muted] at ({\kx*0.72},-0.26) {\kx};
-  }
-  \foreach \my in {10,30,50} {
-    \draw[draw=muted,line width=.5pt] (0.05,{\my*0.072}) -- (-0.05,{\my*0.072});
-    \node[font=\scriptsize,text=muted,left] at (-0.08,{\my*0.072}) {\my};
-  }
+  % Real touching squares at (0.5,8), (2.3,27), (8.0,51)
+  \draw[draw=smoke,fill=card,fill opacity=.75,line width=.75pt] (0.340,0.576) rectangle ++(1.584,1.584);
+  \draw[draw=ink,line width=.9pt] (0.340,0.576) -- (0.340,2.160);
 
-  % Big geometric error squares hanging off y = 30 (y_cm = 2.16)!
-  % Order 1: (0.5 km, 8 min) -> x=0.36, y=0.576, side = 2.16 - 0.576 = 1.584 cm (TRUE SQUARE!)
-  \fill[card] (0.36,0.576) rectangle ({0.36+1.584},2.16);
-  \draw[draw=smoke,line width=.65pt] (0.36,0.576) rectangle ({0.36+1.584},2.16);
-  \node[font=\scriptsize,text=muted] at ({0.36+1.02},1.58) {$(+22)^2$};
+  \draw[draw=smoke,fill=card,fill opacity=.75,line width=.65pt] (1.564,1.944) rectangle ++(0.216,0.216);
 
-  % Order at 8 km: (8.0 km, 51 min) -> x=5.76, y=3.672, side = 1.512 cm (TRUE SQUARE!)
-  \fill[card] ({5.76-1.512},2.16) rectangle (5.76,3.672);
-  \draw[draw=smoke,line width=.65pt] ({5.76-1.512},2.16) rectangle (5.76,3.672);
-  \node[font=\scriptsize,text=muted] at ({5.76-1.02},2.42) {$(-21)^2$};
+  \draw[draw=smoke,fill=card,fill opacity=.75,line width=.75pt] (3.928,2.160) rectangle ++(1.512,1.512);
+  \draw[draw=ink,line width=.9pt] (5.440,2.160) -- (5.440,3.672);
 
-  % Flat 30-min line
-  \draw[draw=ink,dashed,line width=1.1pt] (0,2.16) -- (5.92,2.16);
+  % All 20 identical dots
+  \foreach \px/\py in {0.340/0.576, 0.456/0.864, 0.558/1.440, 0.626/0.792, 0.666/0.648, 0.680/0.792, 0.938/0.864, 1.034/1.296, 1.129/1.224, 1.564/1.944, 2.530/2.880, 3.434/2.736, 3.563/2.880, 4.162/3.240, 4.631/2.952, 4.842/3.672, 5.297/3.312, 5.392/3.816, 5.440/3.672, 5.617/3.600} {\fill[ink] (\px,\py) circle (1.5pt);}
 
-  % 20 orders
-  \foreach \km/\mn in {0.5/8, 0.67/12, 0.82/20, 0.92/11, 0.98/9, 1/11, 1.38/12, 1.52/18, 1.66/17, 2.3/27, 3.72/40, 5.05/38, 5.24/40, 6.12/45, 6.81/41, 7.12/51, 7.79/46, 7.93/53, 8/51, 8.26/50} {
-    \fill[ink] ({\km*0.72},{\mn*0.072}) circle (1.6pt);
-  }
+  \node[font=\scriptsize,text=ink,align=center,fill=paper,fill opacity=.96,text opacity=1,inner sep=1.8pt,rounded corners=1.2pt] at (0.96,1.64) {$|e|=22$\\$22^2=484$};
+  \node[tinylabel,lt,fill=paper,fill opacity=.90,text opacity=1,inner sep=1.2pt] at (1.98,2.024) {$3^2=9$};
+  \node[font=\scriptsize,text=ink,align=center,fill=paper,fill opacity=.92,text opacity=1,inner sep=1.5pt,rounded corners=1pt] at (4.684,2.40) {$|e|=21$\\$21^2=441$};
 
-  \node[tinylabel,lt] at (0.20,4.15) {\itshape\bi{平均有符号误差 $=0$（近单高估与远单低估相消）}{Mean signed error $=0$ (pluses \& minuses cancel)}};
-  \node[tinylabel,lt] at (2.25,0.42) {\textbf{MSE $\approx 270$} \itshape(\bi{典型偏差}{RMSE} $16.4$ \bi{分}{min})};
+  \node[tinylabel,lt] at (0,-0.68) {\bi{平均正方形面积 $\mathrm{MSE} \approx 269.7$（边长 $\mathrm{RMSE} \approx 16.4$ 分）}{Mean square area $\mathrm{MSE}\approx 269.7$ (side $\mathrm{RMSE}\approx 16.4$ min)}};
 \end{scope}
 
-% === RIGHT: Best-fit line y = 5.42x + 8.92 — tiny geometric squares average 19 ===
+\draw[draw=rule,line width=.55pt] (7.95,0.65) -- (7.95,7.05);
+
+% RIGHT PANEL: Best line y = 5.42x + 8.92 with real touching terracotta squares + RMSE side comparison
 \begin{scope}[shift={(8.75,1.25)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,5.52) {\bi{最佳拟合直线 $\widehat{y}=5.42x+8.92$ · 正方形面积骤减}{Best-fit line $\widehat{y}=5.42x+8.92$ · Tiny error squares}};
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{最佳直线 $\widehat y = 5.42x + 8.92$ · 挂在线上的小正方形骤缩}{Best line $\widehat y=5.42x+8.92$ · squares shrink sharply}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.35,0) node[right,tinylabel] {km};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.75) node[above,tinylabel] {\bi{分钟}{min}};
+  \foreach \k in {2,4,6,8} {\draw[rule] ({\k*0.68},0)--++(0,-0.08); \node[tinylabel,below] at ({\k*0.68},-0.06) {\k};}
+  \foreach \m in {10,30,50} {\draw[rule] (0,{\m*0.072})--++(-0.08,0); \node[tinylabel,left] at (-0.06,{\m*0.072}) {\m};}
 
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.10,0);
-  \node[tinylabel,rt] at (6.10,-0.62) {\itshape\bi{配送距离 $x$ (km)}{Distance $x$ (km)}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.68);
-  \node[tinylabel,lt] at (0.14,4.62) {\itshape\bi{分钟}{Minutes}};
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.340,0.576) rectangle ++(0.262,0.262);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.456,0.864) rectangle ++(0.040,0.040);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.558,0.962) rectangle ++(0.478,0.478);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.626,0.792) rectangle ++(0.209,0.209);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.666,0.648) rectangle ++(0.377,0.377);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.680,0.792) rectangle ++(0.241,0.241);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (0.938,0.864) rectangle ++(0.317,0.317);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (1.034,1.236) rectangle ++(0.060,0.060);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (1.129,1.224) rectangle ++(0.066,0.066);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (1.564,1.540) rectangle ++(0.404,0.404);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (2.530,2.094) rectangle ++(0.786,0.786);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (3.434,2.613) rectangle ++(0.123,0.123);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (3.563,2.687) rectangle ++(0.193,0.193);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (4.162,3.030) rectangle ++(0.210,0.210);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (4.283,2.952) rectangle ++(0.347,0.347);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (4.590,3.420) rectangle ++(0.252,0.252);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (4.927,3.312) rectangle ++(0.370,0.370);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (5.313,3.736) rectangle ++(0.080,0.080);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (5.348,3.672) rectangle ++(0.092,0.092);
+  \draw[draw=clay,fill=soft,fill opacity=.55,line width=.55pt] (5.352,3.600) rectangle ++(0.265,0.265);
+  \draw[draw=clay,line width=1.25pt] (0,0.643) -- (5.848,3.998);
+  % Slope triangle +5.42 / 1 km
+  \draw[draw=ink,densely dashed,line width=.65pt] (2.040,1.813) -- (2.720,1.813) -- (2.720,2.203);
+  \node[tinylabel,lt] at (2.774,1.989) {$+5.42$};
 
-  \foreach \kx in {2,4,6,8} {
-    \draw[draw=muted,line width=.5pt] ({\kx*0.72},0.05) -- ({\kx*0.72},-0.05);
-    \node[font=\scriptsize,text=muted] at ({\kx*0.72},-0.26) {\kx};
-  }
-  \foreach \my in {10,30,50} {
-    \draw[draw=muted,line width=.5pt] (0.05,{\my*0.072}) -- (-0.05,{\my*0.072});
-    \node[font=\scriptsize,text=muted,left] at (-0.08,{\my*0.072}) {\my};
-  }
+  \foreach \px/\py in {0.340/0.576, 0.456/0.864, 0.558/1.440, 0.626/0.792, 0.666/0.648, 0.680/0.792, 0.938/0.864, 1.034/1.296, 1.129/1.224, 1.564/1.944, 2.530/2.880, 3.434/2.736, 3.563/2.880, 4.162/3.240, 4.631/2.952, 4.842/3.672, 5.297/3.312, 5.392/3.816, 5.440/3.672, 5.617/3.600} {\fill[ink] (\px,\py) circle (1.5pt);}
 
-  % Tiny terracotta-edged residual squares hanging off best-fit line y_hat = 5.42*km + 8.92!
-  \foreach \km/\mn in {0.5/8, 0.67/12, 0.82/20, 0.92/11, 0.98/9, 1/11, 1.38/12, 1.52/18, 1.66/17, 2.3/27, 3.72/40, 5.05/38, 5.24/40, 6.12/45, 6.81/41, 7.12/51, 7.79/46, 7.93/53, 8/51, 8.26/50} {
-    \pgfmathsetmacro{\px}{\km*0.72}
-    \pgfmathsetmacro{\py}{\mn*0.072}
-    \pgfmathsetmacro{\ly}{(5.42*\km + 8.92)*0.072}
-    \pgfmathsetmacro{\sd}{abs(\py - \ly)}
-    \fill[soft,opacity=.75] (\px,\py) rectangle ({\px+\sd},\ly);
-    \draw[draw=clay,line width=.55pt] (\px,\py) rectangle ({\px+\sd},\ly);
-  }
+  % Direct average-square area comparison inset (16.4 vs 4.3 side)
+  \draw[draw=smoke,fill=card,line width=.65pt] (3.95,0.28) rectangle ++(1.18,1.18);
+  \node[font=\tiny,text=muted] at (4.54,1.18) {270};
+  \draw[draw=clay,fill=soft,line width=.75pt] (3.95,0.28) rectangle ++(0.31,0.31);
+  \node[tinylabel,lt] at (5.22,0.88) {16.4};
+  \node[tinylabel,text=clay,lt] at (4.34,0.44) {4.3};
 
-  % Best-fit line in crisp ink
-  \draw[draw=ink,line width=1.35pt] (0,{8.92*0.072}) -- (6.00,{(5.42*8.33+8.92)*0.072});
-
-  % 20 orders
-  \foreach \km/\mn in {0.5/8, 0.67/12, 0.82/20, 0.92/11, 0.98/9, 1/11, 1.38/12, 1.52/18, 1.66/17, 2.3/27, 3.72/40, 5.05/38, 5.24/40, 6.12/45, 6.81/41, 7.12/51, 7.79/46, 7.93/53, 8/51, 8.26/50} {
-    \fill[ink] ({\km*0.72},{\mn*0.072}) circle (1.6pt);
-  }
-
-  % 8 km callout: predicted 52.3 vs actual 51
-  \draw[draw=muted,line width=.55pt,-{Stealth[length=2.4pt]}] (4.65,4.28) -- (5.68,3.74);
-  \node[tinylabel,rt] at (4.58,4.23) {\itshape\bi{8 km：猜 52.3 分（实际 51 分）}{8 km: predicts 52.3 vs 51 min}};
-
-  % Intercept & slope note + THE ONE TERRACOTTA FOCAL SCORE
-  \node[tinylabel,lt] at (0.25,3.50) {\itshape\bi{截距 $b=8.92$（备餐）}{Intercept $b=8.92$}};
-  \node[tinylabel,lt] at (0.25,3.05) {\itshape\bi{斜率 $w=5.42$（分/km）}{Slope $w=5.42$}};
-  \node[tinylabel,text=clay,lt] at (2.15,0.42) {\textbf{MSE $\approx 19$} \itshape(\bi{典型偏差降至}{RMSE drops to} \textbf{4.3 \bi{分}{min}})};
+  \node[tinylabel,text=clay,lt] at (0,-0.68) {\bi{平均正方形面积 $\mathrm{MSE} \approx 18.7$（边长 $\mathrm{RMSE} \approx 4.3$ 分）}{Mean square area $\mathrm{MSE}\approx 18.7$ (side $\mathrm{RMSE}\approx 4.3$ min)}};
 \end{scope}
-
 \end{tikzpicture}
 \end{document}

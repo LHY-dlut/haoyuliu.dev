@@ -1,102 +1,82 @@
 \input{latex/study-diagrams.tex}
 \begin{document}
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
-\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.6);
+\path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,8.4);
 
-\node[font=\footnotesize\bfseries,lt] at (0.75,7.05) {\bi{无标签的 600 笔灰点 · K-means 质心迭代、糟糕初值卡死与肘部法}{Four centers for 600 orders}};
-
-% Shared unlabeled TRUE N-S RIVER city dots (4.3 x 3.85; river at x = 2.85)
-\newcommand{\unlabeledcity}{%
-  \draw[draw=rule,line width=.55pt] (0,0) rectangle (4.30,3.85);
-  \draw[draw=smoke,line width=.65pt] (2.78,0.08) -- (2.78,3.77);
-  \draw[draw=smoke,line width=.65pt] (2.92,0.08) -- (2.92,3.77);
-  % Downtown crowd around (1.88, 2.05)
-  \foreach \x/\y in {1.45/2.15, 1.72/2.42, 2.05/2.08, 1.62/1.75, 1.98/1.68, 2.25/2.25, 1.85/2.02, 2.38/1.88, 2.48/2.18, 1.52/1.95} {
-    \fill[muted] (\x,\y) circle (1.3pt);
-  }
-  % SW suburbs around (0.68, 0.78)
-  \foreach \x/\y in {0.42/0.78, 0.68/1.02, 0.58/0.52, 0.92/0.72, 0.80/0.92, 0.52/0.95} {
-    \fill[muted] (\x,\y) circle (1.3pt);
-  }
-  % NE university across river around (3.65, 3.25)
-  \foreach \x/\y in {3.35/3.22, 3.62/3.45, 3.88/3.28, 3.55/3.02, 3.82/3.08} {
-    \fill[muted] (\x,\y) circle (1.3pt);
-  }
-  % Thin N-S riverside strip just east of river (x = 3.18, y = 0.65..2.85)
-  \foreach \y in {0.68, 1.02, 1.36, 1.70, 2.04, 2.38, 2.72} {
-    \fill[muted] (3.18,\y) circle (1.3pt);
-  }
-  % A few lonely outer houses
-  \foreach \lx/\ly in {0.32/3.35, 1.85/0.32, 4.02/0.42} {
-    \fill[smoke] (\lx,\ly) circle (1.2pt);
-  }
-}
-
-% === PANEL 1: Good Start / K-means++ (15 rounds -> Inertia = 2,096, splits river strip!) ===
-\begin{scope}[shift={(0.75,1.95)}]
-  \node[tinylabel,lt] at (0,4.22) {\textbf{\bi{1. 正常收敛（15 轮 · 总惯性 2,096）}{1. 15 rounds, $J=2{,}096$}}};
-  \unlabeledcity
-  % Voronoi boundaries: cuts river strip at y=2.22 (north 1/3 joins university!), south part grabs 29 downtown orders!
-  \draw[draw=ink,dashed,line width=.75pt] (0.05,1.65) -- (2.35,1.15) -- (2.55,0.05);
-  \draw[draw=ink,dashed,line width=.75pt] (1.65,3.80) -- (2.42,2.45) -- (4.25,2.22);
-  \draw[draw=clay,line width=1.25pt] (2.22,0.95) -- (2.42,2.45);
-  \draw[draw=clay,line width=1.25pt] (2.42,2.45) -- (4.25,2.22);
-
-  % 4 converged centroids (SW & University pins = 2 great spots for 2nd kitchen!)
-  \foreach \cx/\cy in {0.68/0.78, 1.78/2.05, 3.55/3.05, 2.95/1.45} {
-    \fill[clay] (\cx,\cy) circle (2.5pt);
-  }
-  \node[font=\scriptsize,text=clay,lt] at (0.10,\bi{1.09}{1.32}) {\bi{候选店址}{New site?}};
-  \node[tinylabel,lt,align=left] at (0,-1.05) {\itshape\bi{北段并入大学城，南段\\纳入河西的 29 笔订单。}{The strip splits and takes in\\29 downtown orders.}};
+% TOP LEFT: Good start (15 rounds, J=2096, kitchen square + BOTH SW & NE second-kitchen highlights!)
+\begin{scope}[shift={(0.55,3.75)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,4.42) {\bi{1. 正常收敛（15 轮 · 簇内平方和 $J \approx 2,096$）}{1. Good start (15 rounds · inertia $J\approx 2,096$)}};
+  \draw[draw=rule,rounded corners=2pt,line width=.5pt] (0,0) rectangle (6.75,4.15);
+  \begin{scope}
+  \clip (0.04,0.06) rectangle (6.71,4.04);
+  \fill[card] (4.33,0.05) rectangle (4.59,4.10);
+  \draw[draw=smoke,line width=.5pt] (4.33,0.05)--(4.33,4.10) (4.59,0.05)--(4.59,4.10);
+  \foreach \px/\py in {2.84/2.21, 2.21/2.78, 3.11/2.24, 3.14/1.98, 3.71/2.35, 3.26/2.05, 3.06/2.36, 3.02/2.42, 3.16/2.02, 3.66/2.99, 2.89/2.76, 2.59/2.18, 2.62/2.76, 3.77/2.65, 2.79/2.43, 3.00/1.87, 3.58/2.53, 2.82/2.80, 3.63/2.45, 2.91/2.58, 3.04/2.08, 3.13/2.23, 2.73/1.61, 2.74/1.39, 2.77/2.73, 2.96/2.22, 2.60/2.18, 2.30/1.75, 3.21/1.77, 3.33/2.32, 2.91/2.00, 2.80/2.43, 3.36/3.09, 3.08/2.22, 2.68/1.58, 2.17/2.08, 3.27/2.35, 3.57/2.65, 3.28/2.91, 2.66/2.47, 2.90/2.60, 3.71/2.78, 3.41/2.89, 3.04/3.12, 3.78/2.97, 3.35/2.20, 2.75/2.85, 3.28/2.19, 2.67/1.98, 3.58/2.46, 3.65/3.19, 3.75/2.46, 2.79/2.78, 3.08/4.01, 3.29/4.04, 3.17/3.94, 2.97/3.96, 0.87/2.58, 2.32/4.10, 1.80/4.11, 0.86/3.53, 2.60/4.04, 1.30/3.07, 1.31/3.57, 1.57/3.40, 1.27/3.47, 1.02/3.58, 2.38/4.11} {\path[fill=ink] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {3.66/1.95, 3.39/1.79, 3.22/1.42, 3.41/1.79, 4.20/1.70, 4.20/2.50, 4.03/1.82, 4.20/1.81, 3.94/2.32, 4.03/2.01, 4.16/1.74, 3.51/1.49, 3.63/1.14, 3.83/1.92, 4.09/2.19, 3.36/1.80, 3.83/2.32, 3.93/1.87, 3.13/1.57, 3.76/1.38, 4.16/1.40, 4.18/2.36, 3.23/1.68, 3.78/1.40, 3.03/1.04, 3.83/1.63, 4.20/1.64, 4.86/2.20, 4.77/2.38, 4.90/2.13, 4.81/1.67, 4.83/2.29, 4.78/2.28, 4.79/2.45, 4.74/2.27, 4.79/1.71, 4.79/1.14, 4.70/2.17, 4.75/1.23, 4.80/2.15, 4.59/2.11, 4.81/1.56, 4.76/1.91, 4.84/1.62, 4.70/1.70, 4.82/1.92, 4.88/1.49, 4.79/2.02, 4.78/1.76, 4.76/1.69, 4.80/1.11, 4.78/1.40, 4.80/1.64, 4.95/1.60, 6.46/1.13, 6.09/1.23, 4.92/0.46, 4.09/0.08, 4.24/0.08} {\path[fill=clay] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {2.26/1.47, 2.84/1.04, 2.13/1.55, 2.73/1.04, 1.73/0.96, 1.69/1.21, 1.36/0.47, 1.59/0.57, 1.92/1.21, 1.03/0.54, 0.97/0.79, 1.70/0.51, 1.55/0.32, 1.68/0.79, 1.30/0.78, 1.57/0.89, 1.85/0.38, 0.89/0.49, 1.49/0.41, 2.12/0.83, 1.68/0.58, 1.30/0.95, 0.96/0.75, 1.80/1.10, 1.44/1.26, 0.51/0.87, 1.08/1.14, 1.63/1.08, 1.00/0.94, 1.62/1.11, 0.88/0.64, 1.32/1.13, 1.45/1.13, 0.50/0.74, 1.41/0.87, 0.52/1.06, 1.43/0.96, 0.76/1.69, 1.73/0.70, 2.01/0.36, 0.31/1.55, 3.28/0.08, 0.28/1.71, 1.45/0.90, 3.42/0.19, 1.50/0.21, 2.63/0.26} {\path[draw=ink,fill=paper,line width=.55pt] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {4.20/3.19, 4.75/2.66, 4.87/2.72, 4.86/3.14, 4.80/2.59, 4.82/2.89, 4.76/2.77, 4.70/2.84, 4.81/3.17, 4.82/3.21, 4.84/2.67, 4.70/2.78, 4.84/2.74, 4.75/2.56, 4.73/2.76, 4.78/2.66, 4.68/2.89, 4.86/3.00, 4.81/3.19, 4.89/2.87, 4.69/3.21, 4.63/2.74, 4.83/2.80, 4.87/3.09, 6.58/3.27, 5.84/3.38, 5.66/3.81, 5.91/3.68, 5.97/3.71, 5.02/3.67, 5.76/3.67, 6.10/3.68, 6.05/3.32, 5.96/3.56, 5.76/3.88, 5.62/3.43, 5.32/3.52, 6.18/3.20, 5.89/3.01, 5.55/3.68, 5.60/3.31, 5.67/3.81, 6.33/3.93, 6.04/3.66, 6.15/3.32, 5.45/3.88, 6.11/3.78, 5.88/3.39, 5.41/3.79, 6.18/3.33, 5.53/3.56, 6.11/3.50, 5.49/3.81, 6.01/3.43, 6.39/2.38, 4.41/3.60, 6.37/2.67, 6.06/2.24, 4.85/3.97, 5.38/3.06, 4.03/3.93, 5.75/2.98, 5.32/3.62, 6.64/1.82, 4.98/3.67, 5.85/3.03, 5.27/3.68, 5.64/3.30} {\path[draw=clay,fill=paper,line width=.55pt] (\px,\py) circle (1.15pt);}
+  \end{scope}
+  % Central kitchen square
+  \fill[ink] (3.29,1.96) rectangle (3.46,2.12);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (2.99,2.45) circle (3.2pt); \fill[clay] (2.99,2.45) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (4.16,1.78) circle (3.2pt); \fill[clay] (4.16,1.78) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (1.44,0.84) circle (3.2pt); \fill[clay] (1.44,0.84) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (5.42,3.28) circle (3.2pt); \fill[clay] (5.42,3.28) circle (1.2pt);
+  % BOTH second-kitchen candidates circled (clipped neatly inside map!)
+  \begin{scope}
+    \clip (0.04,0.06) rectangle (6.71,4.04);
+    \draw[draw=clay,dashed,line width=.8pt] (1.25,0.82) circle (0.62cm);
+    \draw[draw=clay,dashed,line width=.8pt] (5.77,3.56) circle (0.50cm);
+  \end{scope}
+  \node[tinylabel,text=clay,fill=paper,inner sep=1pt,lt] at (0.19,1.55) {\bi{候选新厨房 1}{2nd kitchen?}};
+  \node[tinylabel,text=clay,fill=paper,inner sep=1pt,rt] at (6.61,2.90) {\bi{候选新厨房 2}{2nd kitchen?}};
 \end{scope}
 
-% === PANEL 2: Bad Manual Initialization Stuck at Local Minimum (Inertia = 4,096) ===
-\begin{scope}[shift={(5.82,1.95)}]
-  \node[tinylabel,lt] at (0,4.22) {\textbf{\bi{2. 初值不佳（惯性 4,096）}{2. Poor start, $J=4{,}096$}}};
-  \unlabeledcity
-  % Two pins dropped in downtown split downtown in two; 0 pins in suburbs!
-  \draw[draw=muted,dashed,line width=.8pt] (1.88,0.05) -- (1.88,3.80);
-  \draw[draw=muted,dashed,line width=.8pt] (1.88,2.48) -- (4.25,2.48);
-  \draw[draw=muted,dashed,line width=.8pt] (2.65,0.05) -- (2.65,2.48);
-
-  \foreach \cx/\cy in {1.35/1.62, 2.22/2.08, 3.62/3.22, 3.18/1.45} {
-    \fill[ink] (\cx,\cy) circle (2.4pt);
-  }
-  \draw[draw=clay,dashed,line width=.85pt] (0.68,0.78) circle (0.48cm);
-  \node[font=\scriptsize\bfseries,text=clay,lt] at (0.04,1.60) {\bi{郊区无中心}{No pin}};
-  \node[tinylabel,lt,align=left] at (0,-1.05) {\itshape\bi{两枚图钉平分市中心，\\西南郊区没有图钉。}{Two pins downtown,\\none in the suburbs.}};
+% TOP RIGHT: TRUE bad start (2 pins in downtown E/W vertical split, 0 in SW suburbs, J=4096!)
+\begin{scope}[shift={(8.65,3.75)}]
+  \node[font=\footnotesize\bfseries,text=clay,lt] at (0,4.42) {\bi{2. 差初值卡死局部最优（市中心竖劈两半 · $J \approx 4,096$）}{2. Bad start trapped (downtown split E/W · $J\approx 4,096$)}};
+  \draw[draw=clay,rounded corners=2pt,line width=.55pt] (0,0) rectangle (6.75,4.15);
+  \begin{scope}
+  \clip (0,0) rectangle (6.75,4.15);
+  \fill[card] (4.33,0.05) rectangle (4.59,4.10);
+  \draw[draw=smoke,line width=.5pt] (4.33,0.05)--(4.33,4.10) (4.59,0.05)--(4.59,4.10);
+  \foreach \px/\py in {2.26/1.47, 2.84/1.04, 2.13/1.55, 2.73/1.04, 1.73/0.96, 1.69/1.21, 1.36/0.47, 1.59/0.57, 1.92/1.21, 1.03/0.54, 0.97/0.79, 1.70/0.51, 1.55/0.32, 1.68/0.79, 1.30/0.78, 1.57/0.89, 1.85/0.38, 0.89/0.49, 1.49/0.41, 2.12/0.83, 1.68/0.58, 1.30/0.95, 0.96/0.75, 1.80/1.10, 1.44/1.26, 0.51/0.87, 1.08/1.14, 1.63/1.08, 1.00/0.94, 1.62/1.11, 0.88/0.64, 1.32/1.13, 1.45/1.13, 0.50/0.74, 1.41/0.87, 0.52/1.06, 1.43/0.96, 0.76/1.69, 1.73/0.70, 2.01/0.36, 0.31/1.55, 3.28/0.08, 0.28/1.71, 1.45/0.90, 3.42/0.19, 1.50/0.21, 2.63/0.26} {\path[fill=ink] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {2.84/2.21, 2.21/2.78, 3.11/2.24, 3.14/1.98, 3.71/2.35, 3.26/2.05, 3.06/2.36, 3.02/2.42, 3.16/2.02, 3.66/2.99, 2.89/2.76, 2.59/2.18, 2.62/2.76, 3.77/2.65, 2.79/2.43, 3.00/1.87, 3.58/2.53, 2.82/2.80, 3.63/2.45, 2.91/2.58, 3.04/2.08, 3.13/2.23, 2.73/1.61, 2.74/1.39, 2.77/2.73, 2.96/2.22, 2.60/2.18, 2.30/1.75, 3.21/1.77, 3.33/2.32, 2.91/2.00, 2.80/2.43, 3.36/3.09, 3.08/2.22, 2.68/1.58, 2.17/2.08, 3.27/2.35, 3.57/2.65, 3.28/2.91, 2.66/2.47, 2.90/2.60, 3.71/2.78, 3.41/2.89, 3.04/3.12, 3.78/2.97, 3.35/2.20, 2.75/2.85, 3.28/2.19, 2.67/1.98, 3.58/2.46, 3.65/3.19, 3.75/2.46, 2.79/2.78, 3.08/4.01, 3.29/4.04, 3.17/3.94, 2.97/3.96, 0.87/2.58, 2.32/4.10, 1.80/4.11, 0.86/3.53, 2.60/4.04, 1.30/3.07, 1.31/3.57, 1.57/3.40, 1.27/3.47, 1.02/3.58, 2.38/4.11} {\path[fill=clay] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {4.20/3.19, 4.75/2.66, 4.87/2.72, 4.86/3.14, 4.80/2.59, 4.82/2.89, 4.76/2.77, 4.70/2.84, 4.81/3.17, 4.82/3.21, 4.84/2.67, 4.70/2.78, 4.84/2.74, 4.75/2.56, 4.73/2.76, 4.78/2.66, 4.68/2.89, 4.86/3.00, 4.81/3.19, 4.89/2.87, 4.69/3.21, 4.63/2.74, 4.83/2.80, 4.87/3.09, 6.58/3.27, 5.84/3.38, 5.66/3.81, 5.91/3.68, 5.97/3.71, 5.02/3.67, 5.76/3.67, 6.10/3.68, 6.05/3.32, 5.96/3.56, 5.76/3.88, 5.62/3.43, 5.32/3.52, 6.18/3.20, 5.89/3.01, 5.55/3.68, 5.60/3.31, 5.67/3.81, 6.33/3.93, 6.04/3.66, 6.15/3.32, 5.45/3.88, 6.11/3.78, 5.88/3.39, 5.41/3.79, 6.18/3.33, 5.53/3.56, 6.11/3.50, 5.49/3.81, 6.01/3.43, 6.39/2.38, 4.41/3.60, 6.37/2.67, 6.06/2.24, 4.85/3.97, 5.38/3.06, 4.03/3.93, 5.75/2.98, 5.32/3.62, 6.64/1.82, 4.98/3.67, 5.85/3.03, 5.27/3.68, 5.64/3.30} {\path[draw=ink,fill=paper,line width=.55pt] (\px,\py) circle (1.15pt);}
+  \foreach \px/\py in {3.66/1.95, 3.39/1.79, 3.22/1.42, 3.41/1.79, 4.20/1.70, 4.20/2.50, 4.03/1.82, 4.20/1.81, 3.94/2.32, 4.03/2.01, 4.16/1.74, 3.51/1.49, 3.63/1.14, 3.83/1.92, 4.09/2.19, 3.36/1.80, 3.83/2.32, 3.93/1.87, 3.13/1.57, 3.76/1.38, 4.16/1.40, 4.18/2.36, 3.23/1.68, 3.78/1.40, 3.03/1.04, 3.83/1.63, 4.20/1.64, 4.86/2.20, 4.77/2.38, 4.90/2.13, 4.81/1.67, 4.83/2.29, 4.78/2.28, 4.79/2.45, 4.74/2.27, 4.79/1.71, 4.79/1.14, 4.70/2.17, 4.75/1.23, 4.80/2.15, 4.59/2.11, 4.81/1.56, 4.76/1.91, 4.84/1.62, 4.70/1.70, 4.82/1.92, 4.88/1.49, 4.79/2.02, 4.78/1.76, 4.76/1.69, 4.80/1.11, 4.78/1.40, 4.80/1.64, 4.95/1.60, 6.46/1.13, 6.09/1.23, 4.92/0.46, 4.09/0.08, 4.24/0.08} {\path[draw=clay,fill=paper,line width=.55pt] (\px,\py) circle (1.15pt);}
+  \end{scope}
+  \fill[ink] (3.29,1.96) rectangle (3.46,2.12);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (1.44,0.84) circle (3.2pt); \fill[clay] (1.44,0.84) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (2.99,2.45) circle (3.2pt); \fill[clay] (2.99,2.45) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (5.42,3.28) circle (3.2pt); \fill[clay] (5.42,3.28) circle (1.2pt);
+  \draw[draw=clay,fill=paper,line width=1.1pt] (4.16,1.78) circle (3.2pt); \fill[clay] (4.16,1.78) circle (1.2pt);
+  % Vertical Voronoi split line through downtown!
+  \draw[draw=clay,dashed,line width=.9pt] (3.24,0.08) -- (3.02,4.07);
+  \node[tinylabel,text=clay,lt,fill=paper,fill opacity=.95,text opacity=1,inner sep=1.8pt,rounded corners=1pt] at (2.48,0.34) {\bi{西南郊区空缺无图钉}{No pin in SW suburbs}};
 \end{scope}
 
-% === PANEL 3: Elbow Method across k = 1..8 (Inertia 10542 -> 969) ===
-\begin{scope}[shift={(11.05,1.95)}]
-  \node[tinylabel,lt] at (0,4.22) {\textbf{\bi{3. 肘部法选簇数 $k$}{3. Elbow curve for $k$}}};
+\draw[draw=rule,line width=.5pt] (0.55,3.35) -- (15.45,3.35);
 
-  % Axes: k = 1..8 -> x = (k-1)*0.56 (0..3.92 cm); Inertia 0..11000 -> y = J / 3000 (0..3.67 cm)
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0,0) -- (4.25,0);
-  \node[font=\scriptsize,text=muted,rt] at (4.25,-0.52) {\itshape\bi{质心数 $k$}{Centroids $k$}};
-  \draw[draw=muted,line width=.7pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,3.85);
-  \node[font=\scriptsize,text=muted,lt] at (0.12,3.80) {\itshape\bi{总平方距离 $J$}{Inertia $J$}};
-
-  \foreach \k in {1,...,8} {
-    \pgfmathsetmacro{\kx}{(\k-1)*0.54}
-    \node[font=\scriptsize,text=muted] at (\kx,-0.22) {\k};
+% BOTTOM LEFT: Elbow curve with explicit y-axis ticks (0, 5k, 10k)
+\begin{scope}[shift={(1.15,0.68)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,2.35) {\bi{3. 肘部法选 $k$（$k=4$ 后收益陡降）}{3. Elbow method ($k=4$ bend)}};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (8.65,0) node[right,tinylabel] {$k$};
+  \draw[draw=muted,line width=.65pt,-{Stealth[length=2.8pt]}] (0,0) -- (0,2.10);
+  \node[tinylabel,lt] at (0.14,2.00) {$J$};
+  \foreach \y/\lbl in {0/0, 0.89/5k, 1.78/10k} {\draw[rule] (0,\y)--++(-0.08,0); \node[tinylabel,left] at (-0.06,\y) {\lbl};}
+  \draw[draw=ink,line width=1.1pt] plot coordinates {(0.00,1.88) (1.17,1.05) (2.34,0.56) (3.51,0.37) (4.69,0.30) (5.86,0.23) (7.03,0.20) (8.20,0.17)};
+  \foreach \k/\j in {1/10542,2/5912,3/3131,4/2096,5/1674,6/1300,7/1116,8/969} {
+    \fill[ink] ({(\k-1)/7*8.2},{\j/11500*2.05}) circle (1.7pt);
+    \node[tinylabel,below] at ({(\k-1)/7*8.2},-0.05) {\k};
   }
-
-  % Exact lecture inertia curve: 10542, 5912, 3131, 2096, 1674, 1300, 1116, 969
-  \draw[draw=ink,line width=1.25pt]
-    (0,3.51) -- (0.54,1.97) -- (1.08,1.04) -- (1.62,0.70) -- (2.16,0.56) -- (2.70,0.43) -- (3.24,0.37) -- (3.78,0.32);
-  \foreach \kx/\jy in {0/3.51, 0.54/1.97, 1.08/1.04, 2.16/0.56, 2.70/0.43, 3.24/0.37, 3.78/0.32} {
-    \fill[ink] (\kx,\jy) circle (1.8pt);
-  }
-
-  % THE ONE TERRACOTTA ELBOW at k = 4 (J = 2,096)
-  \draw[draw=clay,dashed,line width=.7pt] (1.62,0) -- (1.62,0.70);
-  \fill[clay] (1.62,0.70) circle (2.9pt);
-  \draw[draw=clay,line width=.7pt,-{Stealth[length=2.6pt]}] (2.35,1.65) -- (1.74,0.82);
-  \node[font=\scriptsize\bfseries,text=clay,lt] at (1.55,1.88) {\bi{肘部拐点 $k=4$}{Elbow $k=4$}};
-  \node[font=\scriptsize,text=clay,lt] at (1.55,1.48) {($J \approx 2{,}096$)};
-  \node[tinylabel,lt,align=left] at (0,-1.05) {\itshape\bi{加到四枚后，平方和\\下降的速度放缓。}{Gains slow after\\four centers.}};
+  \fill[clay] (3.51,0.37) circle (2.6pt);
+  \node[tinylabel,text=clay,above right] at (3.51,0.43) {\textbf{\bi{$k=4$ 拐点 (2,096)}{$k=4$ elbow (2,096)}}};
 \end{scope}
 
+% BOTTOM RIGHT: K-means++ smart initialization summary
+\begin{scope}[shift={(10.05,0.68)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,2.35) {\bi{4. 破解差初值：多次重跑与 K-means++}{4. Fixing bad starts: \texttt{n\_init} \& K-means++}};
+  \node[tinylabel,lt,align=left] at (0,1.10) {\bi{• 多次随机起点（\texttt{n\_init}），留 $J$ 最小者\\• \textbf{K-means++}：按 $P(i)\propto D_i^2$ 抽下一枚图钉\\• 距已有中心 4 km 比 1 km 抽中率高 \textbf{16 倍}\\• 西南郊区由此抢占到独立初始质心}{• Try multiple starts (\texttt{n\_init}), keep lowest $J$\\• \textbf{K-means++}: draw next pin with $P(i)\propto D_i^2$\\• 4 km away is \textbf{16$\times$} more likely than 1 km\\• Faraway suburbs naturally get their own pin}};
+\end{scope}
 \end{tikzpicture}
 \end{document}

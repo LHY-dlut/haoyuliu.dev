@@ -3,97 +3,65 @@
 \begin{tikzpicture}[font=\normalsize,text=ink,>=Stealth]
 \path[fill=paper,draw=rule,line width=.65pt,rounded corners=4pt] (0,0) rectangle (16,7.4);
 
-% === LEFT: Binary flags shift 1 line into 4 parallel curves + negative d^2 bends past 5 km ring road ===
-\begin{scope}[shift={(0.95,1.18)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,5.58) {\bi{哑变量平移成四条线 $+$ 平方项 $d^2$ 压弯环路远端}{Binary flags (4 shifted curves) + $d^2$ ring-road bend}};
+% LEFT: Paired doublet curves (+6.2 rain gap vs +1.4 rush shift) + ring-road bend + 20 scatter points
+\begin{scope}[shift={(0.85,1.15)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{哑变量拉开四条平行曲线 · 平方项压弯 5 km 后的环路}{Flags shift into two pairs · $d^2$ bends the ring road}};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (6.95,0) node[right,tinylabel] {km};
+  \draw[draw=muted,line width=.7pt,-{Stealth[length=3pt]}] (0,0) -- (0,4.95) node[above,tinylabel] {\bi{分钟}{min}};
+  \foreach \k in {2,4,6,8} {\draw[rule] ({\k*0.78},0)--++(0,-0.08); \node[tinylabel,below] at ({\k*0.78},-0.06) {\k};}
+  \draw[draw=rule,dashed,line width=.6pt] (3.900,0) -- (3.900,4.65);
+  \node[tinylabel,below] at (3.900,4.60) {\itshape\bi{5 km 环路}{5 km ring}};
 
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (6.55,0);
-  \node[tinylabel,rt] at (6.55,-0.58) {\itshape\bi{距离 $d$ (km)}{Distance $d$ (km)}};
-  \draw[draw=muted,line width=.75pt,-{Stealth[length=3.2pt]}] (0,0) -- (0,4.85);
-  \node[tinylabel,lt] at (0.14,4.78) {\itshape\bi{分钟}{Minutes}};
+  % 20 scatter points
+  \foreach \px/\py in {0.390/0.544, 0.523/0.816, 0.640/1.360, 0.718/0.748, 0.764/0.612, 0.780/0.748, 1.076/0.816, 1.186/1.224, 1.295/1.156, 1.794/1.836, 2.902/2.720, 3.939/2.584, 4.087/2.720, 4.774/3.060, 5.312/2.788, 5.554/3.468, 6.076/3.128, 6.185/3.604, 6.240/3.468, 6.443/3.400} {\fill[smoke] (\px,\py) circle (1.45pt);}
 
-  \foreach \kx in {2,4,5,6,8} {
-    \draw[draw=muted,line width=.5pt] ({\kx*0.76},0.05) -- ({\kx*0.76},-0.05);
-    \node[font=\scriptsize,text=muted] at ({\kx*0.76},-0.24) {\kx};
-  }
+  % Lower pair: dry off-peak & dry rush (+1.4 closely spaced)
+  \draw[draw=muted,line width=.9pt] plot[smooth] coordinates {(0.312,0.578) (0.624,0.794) (0.936,1.001) (1.248,1.200) (1.560,1.390) (1.872,1.572) (2.184,1.745) (2.496,1.910) (2.808,2.066) (3.120,2.214) (3.432,2.353) (3.744,2.484) (4.056,2.607) (4.368,2.721) (4.680,2.826) (4.992,2.923) (5.304,3.011) (5.616,3.091) (5.928,3.163) (6.240,3.226) (6.552,3.280)};
+  \draw[draw=ink,dashed,line width=.85pt] plot[smooth] coordinates {(0.312,0.673) (0.624,0.889) (0.936,1.096) (1.248,1.295) (1.560,1.485) (1.872,1.667) (2.184,1.840) (2.496,2.005) (2.808,2.161) (3.120,2.309) (3.432,2.449) (3.744,2.580) (4.056,2.702) (4.368,2.816) (4.680,2.921) (4.992,3.018) (5.304,3.107) (5.616,3.187) (5.928,3.258) (6.240,3.321) (6.552,3.376)};
+  % Upper pair: rainy off-peak & rainy rush (+6.2 clear jump!)
+  \draw[draw=clay,dashed,line width=.95pt] plot[smooth] coordinates {(0.312,0.999) (0.624,1.215) (0.936,1.422) (1.248,1.621) (1.560,1.812) (1.872,1.993) (2.184,2.167) (2.496,2.331) (2.808,2.488) (3.120,2.636) (3.432,2.775) (3.744,2.906) (4.056,3.028) (4.368,3.142) (4.680,3.248) (4.992,3.345) (5.304,3.433) (5.616,3.513) (5.928,3.585) (6.240,3.648) (6.552,3.702)};
+  \draw[draw=clay,line width=1.25pt] plot[smooth] coordinates {(0.312,1.095) (0.624,1.310) (0.936,1.518) (1.248,1.716) (1.560,1.907) (1.872,2.089) (2.184,2.262) (2.496,2.427) (2.808,2.583) (3.120,2.731) (3.432,2.870) (3.744,3.001) (4.056,3.124) (4.368,3.237) (4.680,3.343) (4.992,3.440) (5.304,3.528) (5.616,3.608) (5.928,3.680) (6.240,3.743) (6.552,3.797)};
 
-  % Vertical dashed ring-road threshold at d = 5 km (x = 3.80)
-  \draw[draw=rule,dashed,line width=.7pt] (3.80,0) -- (3.80,4.55);
-  \node[tinylabel,text=muted,lt] at (3.90,0.34) {\itshape\bi{5 km 拐上环路}{5 km ring road}};
-
-  % Unbent straight baseline for reference (faint dotted)
-  \draw[draw=rule,dotted,line width=.8pt] (0.20,0.62) -- (6.08,4.28);
-
-  % 4 parallel bent curves: base y_cm(d) = 0.52 + 0.56*d - 0.032*d^2, plus shifts:
-  % 1. Dry & quiet (+0)
-  \draw[draw=muted,line width=.9pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{0.48 + 0.52*\x - 0.028*\x*\x});
-  % 2. Rush hour (+1.4 min -> +0.16 cm)
-  \draw[draw=smoke,dashed,line width=.85pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{0.66 + 0.52*\x - 0.028*\x*\x});
-  % 3. Rain (+6.2 min -> +0.58 cm)
-  \draw[draw=ink,line width=1.15pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{1.06 + 0.52*\x - 0.028*\x*\x});
-  % 4. Rain + Rush hour (+7.6 min -> +0.74 cm, TERRACOTTA highlight)
-  \draw[draw=clay,line width=1.35pt] plot[domain=0.25:8.0,samples=35] ({\x*0.76},{1.24 + 0.52*\x - 0.028*\x*\x});
-
-  % Sample dots colored by regime (open = dry, filled clay/ink = rainy/rush)
-  \foreach \km/\yy in {0.8/0.82, 1.8/1.30, 3.1/1.82, 4.6/2.26, 6.4/2.65, 7.6/2.82} {
-    \draw[draw=muted,fill=paper,line width=.7pt] ({\km*0.76},\yy) circle (1.55pt);
-  }
-  \foreach \km/\yy in {1.1/1.75, 2.4/2.38, 3.6/2.85, 5.2/3.22, 6.8/3.52, 7.8/3.62} {
-    \fill[clay] ({\km*0.76},\yy) circle (1.65pt);
-  }
-
-  % Clean stacked right-side / upper-left labels (zero collision)
-  \node[tinylabel,text=clay,lt] at (0.35,4.32) {\textbf{\bi{雨 $+$ 高峰}{Rain + rush}} \itshape($+7.6$ \bi{分}{min})};
-  \node[tinylabel,lt] at (0.35,3.88) {\textbf{\bi{仅下雨}{Rain}} \itshape($+6.2$ \bi{分}{min})};
-  \node[tinylabel,text=muted,lt] at (0.35,3.44) {\itshape\bi{高峰加 1.4 分，平峰为基准}{Rush (+1.4) \& dry off-peak}};
-  \node[tinylabel,rt] at (6.45,2.28) {\itshape$w_2 d^2 \approx -0.52\,d^2$};
+  % Gap callout showing +6.2 >> +1.4 cleanly separated from curves
+  \draw[draw=clay,line width=.7pt,{Stealth[length=2.5pt]}-{Stealth[length=2.5pt]}] (3.276,2.380) -- (3.276,2.706);
+  \draw[draw=clay,line width=.45pt] (2.68,3.25) -- (3.25,2.58);
+  \node[tinylabel,text=clay,rt,fill=paper,fill opacity=.95,text opacity=1,inner sep=1.5pt] at (2.66,3.30) {\bi{下雨 +6.2 分}{Rain +6.2}};
+  \node[tinylabel,text=clay,rt] at (6.396,4.137) {\bi{雨+高峰 (+7.6)}{Rain+rush}};
+  \node[tinylabel,rt,fill=paper,fill opacity=.92,text opacity=1,inner sep=1.4pt] at (6.396,2.08) {\bi{晴+平峰 (基准)}{Dry off-peak}};
 \end{scope}
 
-% Vertical divider
-\draw[draw=rule,line width=.55pt] (8.35,0.65) -- (8.35,6.85);
+\draw[draw=rule,line width=.55pt] (8.65,0.65) -- (8.65,6.85);
 
-% === RIGHT: Plain hour 0..23 breaks midnight vs. 24-hour clock dial (sin, cos) ===
-\begin{scope}[shift={(8.85,0.75)}]
-  \node[font=\footnotesize\bfseries,lt] at (0,6.01) {\bi{时刻编码 · 直线拉断午夜 vs. 24 小时表盘}{Encoding hour · Broken line vs. 24h clock face}};
+% RIGHT: Broken straight hour line vs 24-hour clock circle with across (sin) and up (cos)
+\begin{scope}[shift={(9.10,1.15)}]
+  \node[font=\footnotesize\bfseries,lt] at (0,5.55) {\bi{把时刻折回 24 小时表盘 · 守住午夜相邻}{Wrap the hour around a 24-hour clock}};
 
-  % Top: broken raw 0..23 number line (03_plain_hour.png)
-  \node[tinylabel,lt] at (0,5.42) {\itshape\bi{直接输数字 $0\dots 23$：23 点与 0 点凭空隔开 23 小时}{Raw number $0\dots 23$: puts 23:00 and 00:00 23 apart}};
-  \draw[draw=muted,line width=.8pt] (0.25,4.85) -- (6.05,4.85);
-  \fill[ink] (0.25,4.85) circle (2.2pt); \node[font=\scriptsize,below] at (0.25,4.76) {0:00};
-  \fill[muted] (3.15,4.85) circle (1.8pt); \node[font=\scriptsize,text=muted,below] at (3.15,4.76) {12:00};
-  \fill[ink] (5.80,4.85) circle (2.2pt); \node[font=\scriptsize,below] at (5.80,4.76) {23:00};
-  \draw[{Stealth[length=2.8pt]}-{Stealth[length=2.8pt]},draw=smoke,dashed,line width=.7pt] (0.35,5.06) -- (5.70,5.06);
-  \node[font=\scriptsize,text=muted,fill=paper,inner xsep=2pt] at (3.02,5.06) {$\Delta h = 23$};
+  % Top: straight 0..23 line breaking midnight
+  \draw[draw=muted,line width=.75pt] (0.35,4.82) -- (5.85,4.82);
+  \fill[ink] (0.35,4.82) circle (2.2pt); \node[tinylabel,above] at (0.35,4.90) {0:00};
+  \fill[ink] (3.10,4.82) circle (1.6pt); \node[tinylabel,above] at (3.10,4.90) {12:00};
+  \fill[clay] (5.85,4.82) circle (2.2pt); \node[tinylabel,text=clay,above] at (5.85,4.90) {23:00};
+  \node[tinylabel,below] at (3.10,4.72) {\bi{当普通数字看：23 点和 0 点隔了 23 单位}{As plain numbers: 23 and 0 sit 23 units apart}};
 
-  % Bottom: 24h unit circle (center at (2.55, 2.05), radius 1.48 cm)
-  \begin{scope}[shift={(2.45,2.02)}]
-    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (-1.88,0) -- (2.05,0);
-    \node[font=\scriptsize,text=muted,right] at (2.05,0) {\itshape across ($\sin$)};
-    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (0,-1.78) -- (0,1.88);
-    \draw[draw=ink,line width=.95pt] (0,0) circle (1.45cm);
-
-    % THE ONE TERRACOTTA FOCAL ARC: 23:00 (angle 105 deg) right next to 00:00 (angle 90 deg)!
-    \draw[draw=clay,line width=1.8pt] (0,1.45) arc[start angle=90,end angle=105,radius=1.45];
-    \fill[clay] (0,1.45) circle (2.4pt);
-    \fill[clay] ({1.45*cos(105)},{1.45*sin(105)}) circle (2.4pt);
-
-    % Other clock landmarks: 06:00 (1,0), 12:00 (0,-1), 18:00 (-1,0)
-    \fill[muted] (1.45,0) circle (1.9pt);
-    \fill[muted] (0,-1.45) circle (1.9pt);
-    \fill[muted] (-1.45,0) circle (1.9pt);
-
-    % Clock hands to 23:00 and 00:00
-    \draw[draw=clay,line width=.8pt] (0,0) -- ({1.45*cos(105)},{1.45*sin(105)});
-    \draw[draw=ink,line width=.75pt] (0,0) -- (0,1.45);
-
-    % Clean outer labels with plenty of room
-    \node[font=\scriptsize\bfseries,text=clay,lt] at (0.16,1.68) {0:00 $(0,\,1)$};
-    \node[font=\scriptsize\bfseries,text=clay,rt] at (-0.46,1.52) {23:00 $(-0.26,\,0.97)$};
-    \node[font=\scriptsize,text=muted,lt] at (1.52,-0.28) {6:00 $(1,\,0)$};
-    \node[font=\scriptsize,text=muted,lt] at (0.16,-1.68) {12:00 $(0,\,-1)$};
-    \node[font=\scriptsize,text=muted,rt] at (-1.52,-0.28) {18:00};
+  % Bottom: 24-hour clock face lowered cleanly so up=cos never touches the text above!
+  \begin{scope}[shift={(2.95,1.72)}]
+    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (-1.85,0) -- (1.92,0);
+    \node[tinylabel,anchor=south west,inner sep=1.5pt] at (1.45,0.08) {$\mathrm{across}=\sin$};
+    \draw[draw=rule,line width=.55pt,-{Stealth[length=2.8pt]}] (0,-1.72) -- (0,1.78);
+    \node[tinylabel,lt] at (0.10,1.74) {$\mathrm{up}=\cos$};
+    \draw[draw=ink,line width=.9pt] (0,0) circle (1.35cm);
+    \foreach \h in {0,3,6,9,12,15,18,21} {\draw[muted] ({90-\h*15}:1.27)--({90-\h*15}:1.35);}
+    % 0:00 at (0, 1.35)
+    \fill[ink] (0,1.35) circle (2.2pt);
+    \node[tinylabel,lt] at (0.20,1.48) {0:00 $(0,1)$};
+    % 23:00 at (-0.2588*1.35, 0.9659*1.35) = (-0.35, 1.30)
+    \fill[clay] (-0.35,1.30) circle (2.3pt);
+    \node[tinylabel,text=clay,rt] at (-0.48,1.36) {23:00 $(-0.26,0.97)$};
+    \draw[draw=clay,line width=.9pt] (90:1.35) arc (90:105:1.35);
+    % 6:00 and 12:00
+    \fill[muted] (1.35,0) circle (1.7pt); \node[tinylabel,below right] at (1.32,-0.08) {6:00 $(1,0)$};
+    \fill[muted] (0,-1.35) circle (1.7pt); \node[tinylabel,lt] at (0.14,-1.44) {12:00 $(0,-1)$};
   \end{scope}
 \end{scope}
-
 \end{tikzpicture}
 \end{document}
